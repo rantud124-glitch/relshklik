@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "799625499820",
+    "project_id": "relsh-klik",
+    "storage_bucket": "relsh-klik.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:799625499820:android:1e27db2fd3adf12cd1fb09",
+        "android_client_info": {
+          "package_name": "com.relshklik.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD85CHOijzkCjUzx9a2Ta2ltF4TomEofvY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
