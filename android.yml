@@ -1,0 +1,42 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare web files
+        run: |
+          mkdir -p www
+          cp index.html app.js firebase-config.js privacy.html www/
+      - name: Create Capacitor Android project
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/android @capacitor/cli @capacitor-firebase/authentication
+          npx cap init relshklik com.relshklik.app --web-dir=www
+          npx cap add android
+          cp google-services.json android/app/
+          npx cap sync android
+      - name: Add Google services plugin
+        run: |
+          sed -i "s/dependencies {/dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'/" android/build.gradle
+          echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Show debug SHA-1
+        run: keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relsh-klik-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
