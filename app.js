@@ -1,6 +1,6 @@
 // Relsh Klik: Firebase version (login, shared posts, chat, followers, report/block/delete)
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithPhoneNumber,RecaptchaVerifier,PhoneAuthProvider,signInWithCredential,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {initializeFirestore,collection,doc,getDoc,setDoc,deleteDoc,addDoc,query,where,orderBy,limit,onSnapshot,getDocs,getCountFromServer,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 
@@ -19,7 +19,7 @@ const db=initializeFirestore(app0,{experimentalAutoDetectLongPolling:true});
 
 const $=id=>document.getElementById(id);
 const S={uid:null,me:null,users:{},posts:[],following:{},followersN:0,blocked:{},chats:[],tab:'home',cat:'All'};
-const mem={step:'phone',phone:'',busy:false};
+const mem={step:'login',busy:false};
 const meta={};            // postId -> {likes,liked,comments}
 let unsubs=[],unsubThread=null,unsubCm=null,pending=false;
 
@@ -55,11 +55,9 @@ const IC={
 const ic=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;$('app').appendChild(e);setTimeout(()=>e.remove(),2600)}
 function errMsg(e){const c=(e&&e.code)||'';
-  if(c.includes('invalid-phone'))return 'That phone number is not valid';
+  if(c.includes('popup-closed')||c.includes('cancel'))return 'Login cancelled';
   if(c.includes('too-many-requests'))return 'Too many tries. Please wait a while and try again';
-  if(c.includes('invalid-verification-code')||c.includes('invalid-credential'))return 'That code is not right. Try again';
-  if(c.includes('code-expired'))return 'Code expired. Ask for a new one';
-  if(c.includes('quota'))return 'SMS limit reached for today. Try tomorrow';
+  if(c.includes('invalid-credential'))return 'Login failed. Please try again';
   if(c.includes('permission-denied'))return 'Not allowed. Please log in again';
   if(c.includes('network'))return 'No internet. Please check and retry';
   return 'Something went wrong. Please try again'}
@@ -67,40 +65,24 @@ const shareURL=(cap,u)=>'https://wa.me/?text='+encodeURIComponent(`Look at this 
 
 /* ---------- auth ---------- */
 const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-let FA=null,recaptcha=null;
+let FA=null;
 function nativeAuth(){if(!FA)FA=window.Capacitor.registerPlugin('FirebaseAuthentication');return FA}
-async function sendCode(phone){
-  const num='+91'+phone;
+async function googleLogin(){
   if(isNative()){
-    const p=nativeAuth();
-    const got=new Promise((res,rej)=>{
-      p.addListener('phoneCodeSent',e=>res(e.verificationId));
-      p.addListener('phoneVerificationFailed',e=>rej(new Error(e&&e.message||'failed')));
-    });
-    got.catch(()=>{});
-    const r=await p.signInWithPhoneNumber({phoneNumber:num});
-    mem.vid=(r&&r.verificationId)||await got;
+    const r=await nativeAuth().signInWithGoogle();
+    const t=r&&r.credential&&r.credential.idToken;
+    if(!t)throw new Error('no-token');
+    await signInWithCredential(auth,GoogleAuthProvider.credential(t));
   }else{
-    if(recaptcha){try{recaptcha.clear()}catch(_){}}
-    recaptcha=new RecaptchaVerifier(auth,'rc',{size:'invisible'});
-    mem.conf=await signInWithPhoneNumber(auth,num,recaptcha);
+    await signInWithPopup(auth,new GoogleAuthProvider());
   }
-}
-async function checkCode(code){
-  if(isNative())await signInWithCredential(auth,PhoneAuthProvider.credential(mem.vid,code));
-  else await mem.conf.confirm(code);
 }
 function authView(){
   let h='<div class="auth"><div class="mascot">🐥</div><h1>Relsh Klik</h1>';
-  if(mem.step==='phone'){
-    h+=`<p>Share photos with friends. Log in with your phone number.</p>
-    <div class="field"><span>+91</span><input id="ph" type="tel" inputmode="numeric" maxlength="10" placeholder="Phone number" autocomplete="tel-national" value="${esc(mem.phone)}"></div>
-    <button class="btn" id="sendotp">${mem.busy?'Sending...':'Send code'}</button>
-    <div class="small" style="margin-top:10px">By continuing you accept our <a href="privacy.html">Privacy Policy and Rules</a>.</div><div id="rc"></div>`;
-  }else if(mem.step==='otp'){
-    h+=`<p>Enter the 6-digit code sent by SMS to +91 ${esc(mem.phone)}</p>
-    <div class="field"><input id="otp" class="otp" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></div>
-    <button class="btn" id="verify">${mem.busy?'Checking...':'Verify'}</button><button class="small" id="chg">Change number</button>`;
+  if(mem.step==='login'){
+    h+=`<p>Share photos with friends. Log in with your Google account.</p>
+    <button class="btn" id="glogin">${mem.busy?'Please wait...':'Continue with Google'}</button>
+    <div class="small" style="margin-top:10px">By continuing you accept our <a href="privacy.html">Privacy Policy and Rules</a>.</div>`;
   }else{
     h+=`<p>Set up your profile</p>
     <div class="field"><input id="nm" maxlength="24" placeholder="Your name"></div>
@@ -111,17 +93,11 @@ function authView(){
   return h+'</div>';
 }
 function authBind(){
-  if($('sendotp'))$('sendotp').onclick=async()=>{
-    const v=$('ph').value.replace(/\D/g,'');
-    if(!/^[6-9]\d{9}$/.test(v)){toast('Enter a valid 10-digit mobile number');return}
-    mem.phone=v;mem.busy=true;render(true);
-    try{await sendCode(v);mem.step='otp'}catch(e){toast(errMsg(e));recaptcha=null}
-    mem.busy=false;render(true)};
-  if($('verify'))$('verify').onclick=async()=>{
-    const c=$('otp').value.replace(/\D/g,'');if(c.length<6){toast('Enter the 6-digit code');return}
+  if($('glogin'))$('glogin').onclick=async()=>{
+    if(mem.busy)return;
     mem.busy=true;render(true);
-    try{await checkCode(c)}catch(e){toast(errMsg(e));mem.busy=false;render(true)}};
-  if($('chg'))$('chg').onclick=()=>{mem.step='phone';render(true)};
+    try{await googleLogin()}catch(e){toast(errMsg(e))}
+    mem.busy=false;render(true)};
   if($('lo'))$('lo').onclick=()=>signOut(auth);
   if($('pk'))$('pk').onclick=e=>{const b=e.target.closest('.chip');if(b)b.classList.toggle('on')};
   if($('fin'))$('fin').onclick=async()=>{
@@ -408,7 +384,7 @@ app.addEventListener('submit',e=>{
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
-  if(!u){S.uid=null;S.me=null;stopData();mem.step='phone';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=false;render(true);return}
+  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
