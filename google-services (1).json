@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "799625499820",
+    "project_id": "relsh-klik",
+    "storage_bucket": "relsh-klik.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:799625499820:android:1e27db2fd3adf12cd1fb09",
+        "android_client_info": {
+          "package_name": "com.relshklik.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "799625499820-3739t2dprru62snjt84ns4nans40rdvm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.relshklik.app",
+            "certificate_hash": "9316b74c5d5c2f1bcb253487556686e9551d2a4d"
+          }
+        },
+        {
+          "client_id": "799625499820-d03gf95kaul6fruiv2g2pvd5batalunq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD85CHOijzkCjUzx9a2Ta2ltF4TomEofvY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "799625499820-d03gf95kaul6fruiv2g2pvd5batalunq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
