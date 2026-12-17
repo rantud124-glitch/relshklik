@@ -35,6 +35,7 @@ jobs:
           npx cap add android
           cp google-services.json android/app/
           sed -i "s/ext {/ext {\n    rgcfaIncludeGoogle = true/" android/variables.gradle
+                    sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android/variables.gradle
           npx cap sync android
 
       - name: Add Google services plugin
