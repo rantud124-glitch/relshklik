@@ -62,7 +62,7 @@ function errMsg(e){const c=(e&&e.code)||'';
   if(c.includes('network'))return 'No internet. Please check and retry';
   return 'Something went wrong. Please try again'}
 const shareURL=(cap,u)=>'https://wa.me/?text='+encodeURIComponent(`Look at this on Relsh Klik 🐥\n${u.name} (@${u.handle}): ${cap||''}\n${PLAY_LINK}`);
-
+{const _o=errMsg;errMsg=e=>{alert(String(e&&(e.message||e.code)||e));return _o(e)}}
 /* ---------- auth ---------- */
 const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 let FA=null;
