@@ -22,7 +22,7 @@ const S={uid:null,me:null,users:{},posts:[],following:{},followersN:0,blocked:{}
 const mem={step:'login',busy:false};
 const meta={};            // postId -> {likes,liked,comments}
 let unsubs=[],unsubThread=null,unsubCm=null,pending=false;
-
+nativeAuth=function(){const C=window.Capacitor;return C.Plugins&&C.Plugins.FirebaseAuthentication?C.Plugins.FirebaseAuthentication:C.registerPlugin('FirebaseAuthentication')};
 /* ---------- helpers ---------- */
 const esc=t=>{const d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML};
 const dfmt=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
