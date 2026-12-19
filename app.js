@@ -22,7 +22,7 @@ const S={uid:null,me:null,users:{},posts:[],following:{},followersN:0,blocked:{}
 const mem={step:'login',busy:false};
 const meta={};            // postId -> {likes,liked,comments}
 let unsubs=[],unsubThread=null,unsubCm=null,pending=false;
-nativeAuth=function(){const C=window.Capacitor;return C.Plugins&&C.Plugins.FirebaseAuthentication?C.Plugins.FirebaseAuthentication:C.registerPlugin('FirebaseAuthentication')};
+
 /* ---------- helpers ---------- */
 const esc=t=>{const d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML};
 const dfmt=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
@@ -50,8 +50,17 @@ const IC={
  bm:'<path d="M6 3h12v18l-6-5-6 5z"/>',
  menu:'<path d="M4 7h16M4 12h16M4 17h10"/>',
  grid:'<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
- wa:'<path d="M21 12a9 9 0 0 1-13.400 7.800L3 21l1.300-4.400A9 9 0 1 1 21 12z"/><path d="M9 8.500c0 3.500 3 6.500 6.500 6.500l1-1.500-2-1-1 .8c-1-.5-2-1.500-2.500-2.500l.8-1-1-2z"/>'
+ wa:'<path d="M21 12a9 9 0 0 1-13.400 7.800L3 21l1.300-4.400A9 9 0 1 1 21 12z"/><path d="M9 8.500c0 3.500 3 6.500 6.500 6.500l1-1.500-2-1-1 .8c-1-.5-2-1.500-2.500-2.500l.8-1-1-2z"/>',
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.700 21a2 2 0 0 1-3.400 0"/>',
+ spark:'<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16l.7 1.800L21.500 18.500l-1.800.7L19 21l-.7-1.800-1.800-.7 1.800-.7z"/>',
+ share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/>',
+ hub:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6"/><circle cx="17.500" cy="9" r="2.500"/><path d="M17 14.200c2.600.2 4.500 2 4.500 5"/>',
+ filter:'<path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+ note:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
 };
+const LOGO=(n)=>`<svg class="logo-mark" width="${n}" height="${n}" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 11l2.500 4.500L24 8l6.500 7.500L33 11l-1.200 7H16.200z" fill="#ff6b63"/><circle cx="24" cy="30" r="15" fill="none" stroke="#14a39a" stroke-width="3"/>${[0,1,2,3,4,5].map(i=>`<path d="M24 16.500L31.500 24.500L24 30Z" transform="rotate(${i*60} 24 30)" fill="${i%2?'#ff6b63':'#14a39a'}" opacity="${i%2?'.95':'.9'}"/>`).join('')}</svg>`;
+const GLOGO='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.600 1.200 9.100 3.500l6.800-6.800C35.800 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.100C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.500H24v9h12.700c-.6 3-2.300 5.500-4.800 7.200l7.600 5.900c4.400-4.100 7-10.100 7-17.600z"/><path fill="#FBBC05" d="M10.500 28.700c-.5-1.500-.8-3.100-.8-4.700s.3-3.200.8-4.700l-7.900-6.100C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.600-4.200-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>';
+
 const ic=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;$('app').appendChild(e);setTimeout(()=>e.remove(),2600)}
 function errMsg(e){const c=(e&&e.code)||'';
@@ -62,11 +71,11 @@ function errMsg(e){const c=(e&&e.code)||'';
   if(c.includes('network'))return 'No internet. Please check and retry';
   return 'Something went wrong. Please try again'}
 const shareURL=(cap,u)=>'https://wa.me/?text='+encodeURIComponent(`Look at this on Relsh Klik 🐥\n${u.name} (@${u.handle}): ${cap||''}\n${PLAY_LINK}`);
-{const _o=errMsg;errMsg=e=>{alert(String(e&&(e.message||e.code)||e));return _o(e)}}
+
 /* ---------- auth ---------- */
 const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 let FA=null;
-function nativeAuth(){if(!FA)FA=window.Capacitor.registerPlugin('FirebaseAuthentication');return FA}
+function nativeAuth(){if(!FA){const C=window.Capacitor;FA=(C.Plugins&&C.Plugins.FirebaseAuthentication)||C.registerPlugin('FirebaseAuthentication')}return FA}
 async function googleLogin(){
   if(isNative()){
     const r=await nativeAuth().signInWithGoogle();
@@ -78,19 +87,18 @@ async function googleLogin(){
   }
 }
 function authView(){
-  let h='<div class="auth"><div class="mascot">🐥</div><h1>Relsh Klik</h1>';
   if(mem.step==='login'){
-    h+=`<p>Share photos with friends. Log in with your Google account.</p>
-    <button class="btn" id="glogin">${mem.busy?'Please wait...':'Continue with Google'}</button>
-    <div class="small" style="margin-top:10px">By continuing you accept our <a href="privacy.html">Privacy Policy and Rules</a>.</div>`;
-  }else{
-    h+=`<p>Set up your profile</p>
+    return `<div class="welcome"><div class="wave" aria-hidden="true"></div>
+    <div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div>
+    <h1>Welcome to Relsh Klik</h1><p>Share photos, clips, and moments with your circle.</p>
+    <div class="wcard"><button class="gbtn" id="glogin">${GLOGO}<span>${mem.busy?'Please wait...':'Continue with Google'}</span></button></div>
+    <div class="small wnote">By continuing, you agree to our <a href="privacy.html">Terms and Privacy Policy</a>.</div></div>`;
+  }
+  return `<div class="auth"><div class="wbrand small">${LOGO(52)}<b>Relsh Klik</b></div><h1>Set up your profile</h1>
     <div class="field"><input id="nm" maxlength="24" placeholder="Your name"></div>
     <div class="field"><span>@</span><input id="hd" maxlength="20" placeholder="username" autocapitalize="none"></div>
     <div class="small">Pick what you like (like channels on YouTube)</div><div class="pick" id="pk">${CATS.slice(1).map(c=>`<button class="chip" data-c="${c}">${c}</button>`).join('')}</div>
-    <button class="btn" id="fin">${mem.busy?'Saving...':'Start'}</button><button class="small" id="lo">Log out</button>`;
-  }
-  return h+'</div>';
+    <button class="btn" id="fin">${mem.busy?'Saving...':'Start'}</button><button class="small" id="lo">Log out</button></div>`;
 }
 function authBind(){
   if($('glogin'))$('glogin').onclick=async()=>{
@@ -143,21 +151,23 @@ function postHTML(p){
   const art=okImg(p.img)?`<img alt="Post by ${esc(u.name)}" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${a[1]},${a[2]})">${a[0]}</div>`;
   const f=S.following[p.authorId];
   return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}</small></div>
-   ${mine?'':`<button class="btn sm ${f?'ghost':''}" data-fol="${p.authorId}">${f?'Following':'Follow'}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
-   <div class="art">${art}<span class="tag">${esc(p.cat)}</span></div>
-   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Like">${ic('heart')}<span>${fmt(m.likes)}</span></button>
-   <button data-cm="${p.id}" aria-label="Comments">${ic('cmt')}<span>${m.comments}</span></button>
-   <a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('wa')}Share</a></div>
+   ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
+   <div class="art">${art}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
+   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fmt(m.likes)} Spark</span></button>
+   <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments} Thoughts</span></button>
+   <a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('share')}</a></div>
    <div class="pcap"><b>${esc(u.handle)}</b> ${esc(p.cap)}</div></article>`;
 }
 function homeView(){
   const chips=`<div class="chips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
   const list=S.posts.filter(p=>visible(p)&&(S.cat==='All'||p.cat===S.cat));
-  return chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap + to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
+  return chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap Create to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
 }
 function reelsView(){
-  return `<div class="emptyp" style="padding-top:60px"><div class="eic">🎬</div><h3>Reels are coming soon</h3><p>Video upload needs extra storage. It will arrive in a later update.</p></div>`;
+  return `<div class="clips"><div class="ctoggle"><button class="on">Clips</button><button data-clipsoon="1">Circle</button></div>
+   <div class="cglass"><div class="eic">${ic('reel')}</div><h3>Clips are coming soon</h3><p>Short videos need extra storage. They will arrive in a later update. Until then, share photos in Feed.</p></div></div>`;
 }
+const hubSeg=t=>`<div class="hubseg"><button data-nav="me" class="${t==='me'?'on':''}">Profile</button><button data-nav="chat" class="${t==='chat'?'on':''}">Messages</button></div>`;
 function chatId(a,b){return [a,b].sort().join('_')}
 function chatView(){
   if(mem.thread){
@@ -168,12 +178,12 @@ function chatView(){
   }
   const chats=S.chats.filter(c=>c.last).sort((a,b)=>ms(b.updatedAt)-ms(a.updatedAt)).map(c=>({c,u:user(c.members.find(x=>x!==S.uid))})).filter(x=>!S.blocked[x.u.id]);
   const others=otherUsers();
-  return `<h2 style="margin:4px 2px 12px">Messages</h2>`+
-   (chats.length?chats.map(x=>`<button class="row" data-th="${x.u.id}">${avatar(x.u,48)}<div class="grow"><b>${esc(x.u.name)}</b><small>${esc(x.c.last)}</small></div></button>`).join(''):`<div class="empty">No chats yet. Pick someone below to say hi.</div>`)+
-   `<div class="sec">Start a chat</div>`+(others.length?others.map(u=>`<button class="row" data-th="${u.id}">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div></button>`).join(''):'<div class="empty">Nobody else has joined yet. Invite friends with WhatsApp!</div>');
+  return hubSeg('chat')+`<div class="mhead"><h2>Messages</h2><button class="cbtn solid" id="newchat">+ New Chat</button></div>`+
+   (chats.length?chats.map(x=>`<button class="row" data-th="${x.u.id}">${avatar(x.u,48)}<div class="grow"><b>${esc(x.u.name)}</b><small>${esc(x.c.last)}</small></div></button>`).join(''):`<div class="empty">No chats yet. Tap New Chat to say hi.</div>`)+
+   `<div class="sec" id="startchat">Start a chat</div>`+(others.length?others.map(u=>`<button class="row" data-th="${u.id}">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div></button>`).join(''):'<div class="empty">Nobody else has joined yet. Invite friends with WhatsApp!</div>');
 }
 function personRow(u,extra=''){const f=S.following[u.id];
-  return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)} · ${esc((u.cats||[]).slice(0,2).join(', '))}</small></div><button class="btn sm ${f?'ghost':''}" data-fol="${u.id}">${f?'Following':'Follow'}</button>${extra}</div>`}
+  return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)} · ${esc((u.cats||[]).slice(0,2).join(', '))}</small></div><button class="cbtn ${f?'on':''}" data-fol="${u.id}">${f?'Connected':'+ Connect'}</button>${extra}</div>`}
 function resultsHTML(q){
   q=(q||'').trim().toLowerCase();
   const cats=CATS.slice(1).filter(c=>!q||c.toLowerCase().includes(q));
@@ -185,39 +195,42 @@ function resultsHTML(q){
   if(posts.length)h+=`<div class="sec" style="margin:8px 2px 4px">Posts</div>`+posts.map(p=>`<button class="row" data-sc="${p.cat}">${avatar(user(p.authorId),48)}<div class="grow"><b>@${esc(user(p.authorId).handle)}</b><small>${esc(p.cap)}</small></div></button>`).join('');
   return h||`<div class="empty">No results for "${esc(q)}". Try a channel like Music or Food.</div>`;
 }
+const XCATS=['Trending',...CATS.slice(1)];
 function exploreBody(q){
   if((q||'').trim())return resultsHTML(q);
-  const tiles=S.posts.filter(p=>visible(p)&&okImg(p.img)).slice(0,18);
+  const x=mem.xcat||'Trending';
+  const tiles=S.posts.filter(p=>visible(p)&&okImg(p.img)&&(x==='Trending'||p.cat===x)).slice(0,30);
   const people=otherUsers().slice(0,6);
-  return (tiles.length?`<div class="egrid">${tiles.map(p=>`<button class="etile" data-sc="${p.cat}" aria-label="${p.cat}">${`<img alt="" src="${p.img}">`}</button>`).join('')}</div>`:'<div class="empty">Photos from everyone will show here.</div>')+
-   (people.length?`<div class="sec">People to follow</div>`+people.map(u=>personRow(u)).join(''):'');
+  return (tiles.length?`<div class="mgrid">${tiles.map(p=>`<button class="mtile" data-sc="${p.cat}" aria-label="${p.cat}"><img alt="" src="${p.img}"><span class="mtag">${esc(p.cat)}</span></button>`).join('')}</div>`:`<div class="empty">${x==='Trending'?'Photos from everyone will show here.':'Nothing in '+esc(x)+' yet.'}</div>`)+
+   (people.length?`<div class="sec">People to Connect</div>`+people.map(u=>personRow(u)).join(''):'');
 }
 function exploreView(){
-  return `<div class="sfield" style="margin-top:4px">${ic('search')}<input id="sq" type="search" autocomplete="off" placeholder="Search channels and people" aria-label="Search"></div><div id="sres">${exploreBody('')}</div>`;
+  return `<div class="sfield" style="margin-top:4px">${ic('search')}<input id="sq" type="search" autocomplete="off" placeholder="Search Relsh Klik..." aria-label="Search"><span class="fic">${ic('filter')}</span></div>
+   <div class="chips" style="margin-top:8px">${XCATS.map(c=>`<button class="chip ${(mem.xcat||'Trending')===c?'on':''}" data-xs="${c}">${c}</button>`).join('')}</div><div id="sres">${exploreBody('')}</div>`;
 }
 function profileView(){
   const me=user(S.uid);Object.assign(me,S.me||{});const mine=S.posts.filter(p=>p.authorId===S.uid);
-  const wa='https://wa.me/?text='+encodeURIComponent(`Follow me on Relsh Klik: @${me.handle}\n${PLAY_LINK}`);
-  const grid=mine.length?`<div class="grid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="art">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
-   `<div class="emptyp"><div class="eic">📸</div><h3>Create your first post</h3><p>Share your first moment on Relsh Klik.</p><button class="btn" id="fp">Create</button></div>`;
-  return `<div class="phrow"><b>@${esc(me.handle)}</b><button class="iconbtn" id="menu" aria-label="Menu">${ic('menu')}</button></div>
-   <div class="phd">${avatar(me,78)}<div class="stats"><div><b>${mine.length}</b><small>posts</small></div><div><b>${fmt(S.followersN)}</b><small>followers</small></div><div><b>${Object.keys(S.following).length}</b><small>following</small></div></div></div>
-   <div class="pname"><b>${esc(me.name)}</b><span style="color:var(--muted)">${esc(me.bio||'')}</span><div>${(me.cats||[]).length?me.cats.map(c=>`<span class="pill">${esc(c)}</span>`).join(''):'<span class="pill">All</span>'}</div></div>
-   <div class="dash"><b>Your dashboard</b><span>${fmt(S.followersN)} followers · ${mine.length} posts</span></div>
-   <div class="pbtns"><button id="editp">Edit profile</button><a id="shp" target="_blank" rel="noopener" href="${wa}">Share profile</a></div>
-   <div class="ptabs"><button class="on" aria-label="Posts">${ic('grid')}</button></div>${grid}
-   <div class="sec">People to follow</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>');
+  const wa='https://wa.me/?text='+encodeURIComponent(`Connect with me on Relsh Klik: @${me.handle}\n${PLAY_LINK}`);
+  const grid=mine.length?`<div class="pgrid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="ptile">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
+   `<div class="emptyp"><div class="eic">${ic('reel')}</div><h3>Create your first post</h3><p>Share your first moment on Relsh Klik.</p><button class="btn" id="fp">Create</button></div>`;
+  return hubSeg('me')+`<div class="pcard"><div class="banner"><button class="iconbtn" id="menu" aria-label="Menu">${ic('menu')}</button></div>
+   <div class="pbody"><div class="pav">${avatar(me,76)}</div><div class="pinfo"><h2>${esc(me.name)}</h2><div class="phandle">@${esc(me.handle)}${(me.cats||[]).length?`<span class="pill">${ic('note')}${esc(me.cats[0])}</span>`:''}</div></div>
+   <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
+   <div class="pbtns2"><button id="editp">Edit Profile</button><a id="shp" class="solid" target="_blank" rel="noopener" href="${wa}">Share Profile</a></div></div></div>
+   <div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
+   <div class="ptabs2"><button class="on">${ic('grid')}Posts</button><button data-clipsoon="1">${ic('reel')}Clips</button></div>${grid}
+   <div class="sec">People to Connect</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>');
 }
 const sheet=inner=>`<div class="sheet"><div>${inner}</div></div>`;
 const head=(t,id)=>`<div style="display:flex;justify-content:space-between;align-items:center"><h2>${t}</h2><button class="iconbtn" id="${id}" aria-label="Close">✕</button></div>`;
 function createSheet(){
-  return sheet(head('New post','sx')+`<label class="drop" for="file">${mem.media?`<img alt="Preview" src="${mem.media}">`:'Tap to choose a photo from your phone'}</label><input type="file" id="file" hidden accept="image/*">
+  return sheet(head('Create','sx')+`<label class="drop" for="file">${mem.media?`<img alt="Preview" src="${mem.media}">`:'Tap to choose a photo from your phone'}</label><input type="file" id="file" hidden accept="image/*">
    <textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
-   <div class="small" style="margin:6px 0">Video reels are coming in a later update.</div><button class="btn" id="share">${mem.busy?'Posting...':'Share'}</button>`);
+   <div class="small" style="margin:6px 0">Clips (video) are coming in a later update.</div><button class="btn" id="share">${mem.busy?'Posting...':'Share'}</button>`);
 }
 function cmSheet(){
   const rows=(mem.cmts||[]).map(c=>`<div class="cmrow"><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div>`).join('');
-  return sheet(head('Comments','cmx')+`<div class="cmlist">${rows||'<div class="empty">No comments yet.</div>'}</div><form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Add a comment" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>`);
+  return sheet(head('Thoughts','cmx')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div><form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>`);
 }
 function pmSheet(){
   const t=mem.pm;if(!t)return '';
@@ -229,7 +242,7 @@ function pmSheet(){
 }
 function aboutSheet(){
   return sheet(head('About Relsh Klik','aboutx')+`<div class="about"><div class="ver"><span>Version</span><b>${VER}</b></div><div class="ver"><span>Released</span><b>${dfmt(REL)}</b></div><div class="ver"><span>Next update (every 2 months)</span><b>${dfmt(NEXT)}</b></div>
-   <p class="small" style="text-align:left">${daysLeft()} days to go. Planned: reels (video), stories, and notifications.</p></div>`);
+   <p class="small" style="text-align:left">${daysLeft()} days to go. Planned: clips (video), moments, and notifications.</p></div>`);
 }
 function menuSheet(){
   return sheet(head('Menu','menux')+`<button class="mrow" id="theme">${ic('moon')}Dark or light mode</button><button class="mrow" id="about">${ic('grid')}App info and updates</button>
@@ -252,9 +265,10 @@ function render(force){
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
-  const nav=[['home','home'],['reels','reel'],['chat','chat'],['explore','search'],['me','user']];
-  app.innerHTML=`<div class="top"><button class="iconbtn" id="plus" aria-label="Create">${ic('plus')}</button><div class="logo">Relsh Klik<span>.</span></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('heart')}</button></div>
-   <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${t===n[0]?'on':''}" aria-label="${n[0]}">${ic(n[1])}</button>`).join('')}</nav>`+
+  const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
+  const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+   <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
@@ -286,7 +300,7 @@ async function toggleFollow(id){
   if(f)S.following[id]=true;else delete S.following[id];render(true);
   try{const b=writeBatch(db);const a=doc(db,'users',S.uid,'following',id),c=doc(db,'users',id,'followers',S.uid);
     if(f){b.set(a,{at:serverTimestamp()});b.set(c,{at:serverTimestamp()})}else{b.delete(a);b.delete(c)}
-    await b.commit();toast(f?'You follow '+user(id).name+' ✅':'Unfollowed')}catch(e){toast(errMsg(e))}
+    await b.commit();toast(f?'Connected with '+user(id).name+' ✅':'Disconnected')}catch(e){toast(errMsg(e))}
 }
 async function toggleLike(id){
   const m=meta[id]||(meta[id]={likes:0,liked:false,comments:0});m.liked=!m.liked;m.likes+=m.liked?1:-1;render(true);
@@ -343,6 +357,9 @@ const app=$('app');
 app.addEventListener('click',e=>{
   const t=e.target;let b;
   if((b=t.closest('[data-nav]'))){S.tab=b.dataset.nav;if(mem.thread)closeThread();else render(true);return}
+  if((b=t.closest('[data-xs]'))){mem.xcat=b.dataset.xs;render(true);return}
+  if(t.closest('[data-clipsoon]')){toast('Clips are coming in a later update');return}
+  if(t.closest('#newchat')){const el=$('startchat');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.closest('#theme')){const r=document.documentElement,d=r.getAttribute('data-theme'),dark=d?d==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.setAttribute('data-theme',dark?'light':'dark');return}
   if((b=t.closest('[data-cat]'))){S.cat=b.dataset.cat;render(true);return}
   if((b=t.closest('[data-like]'))){toggleLike(b.dataset.like);return}
