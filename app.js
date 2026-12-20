@@ -183,7 +183,7 @@ function reelHTML(p){
 function reelsView(){
   const all=S.posts.filter(p=>p.kind==='video'&&okVid(p.vid)&&visible(p));
   const list=mem.cf==='circle'?all.filter(p=>p.authorId===S.uid||S.following[p.authorId]):all;
-  const tg=`<div class="ctoggle"><button data-cf="all" class="${mem.cf==='circle'?'':'on'}">Clips</button><button data-cf="circle" class="${mem.cf==='circle'?'on':''}">Circle</button></div><button class="gbtn ${mem.gest?'on':''}" data-gest="1">\u270b Hands-free ${mem.gest?'ON':'OFF'}</button>`;
+  const tg=`<button class="cplus" data-newclip="1" aria-label="Create">+</button><div class="ctoggle"><button data-cf="all" class="${mem.cf==='circle'?'':'on'}">Clips</button><button data-cf="circle" class="${mem.cf==='circle'?'on':''}">Circle</button></div><button class="cplus" data-newclip="1" aria-label="New clip">+</button><button class="gbtn ${mem.gest?'on':''}" data-gest="1"><i>\u270b</i><span class="gl"> Hands-free ${mem.gest?'ON':'OFF'}</span></button>`;
   if(!list.length)return `<div class="clips">${tg}<div class="cglass"><img class="eimg" src="${LOGOIMG}" alt=""><h3>${mem.cf==='circle'?'No clips from your Circle yet':'No clips yet'}</h3><p>${mem.cf==='circle'?'Connect with people to see their clips here.':'Be the first to share a short video.'}</p><button class="btn" data-newclip="1">Create a clip</button></div></div>`;
   return `<div class="clips">${tg}<div class="reels">${list.map(reelHTML).join('')}</div></div>`;
 }
@@ -288,7 +288,7 @@ function typing(){const a=document.activeElement;return !!(a&&$('app').contains(
 function rr(){if(typing()){pending=true;return}if(S.tab==='reels'&&!mem.sheet&&!mem.cpost&&document.querySelector('.reel video'))return;render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){pending=false;render()}},250));
 function render(force){
-  const app=$('app');pending=false;if(mem.gest&&S.tab!=='reels')stopGesture();
+  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);if(mem.gest&&S.tab!=='reels')stopGesture();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
@@ -461,35 +461,34 @@ async function deleteAccount(){
 /* ---------- RK_GEST: hands-free control with the front camera (hand tracking) ---------- */
 const GV='0.10.14';
 const gs={on:false,stream:null,vid:null,cv:null,pip:null,hl:null,raf:0,last:0,g:null};
+/*RK_G2*/
 function handInfo(L){
   const d=(a,b)=>Math.hypot(L[a].x-L[b].x,L[a].y-L[b].y);
-  const ext=(t,p)=>d(t,0)>d(p,0)*1.12;
-  const f=[ext(8,6),ext(12,10),ext(16,14),ext(20,18)],n=f.filter(Boolean).length;
-  return {open:n>=3,pointer:f[0]&&!f[1]&&!f[2]&&!f[3],fist:n===0,y:(L[0].y+L[5].y+L[9].y+L[13].y+L[17].y)/5,size:d(0,9)};
+  const ext=(t,p)=>d(t,0)>d(p,0)*1.08;
+  const f=[ext(8,6),ext(12,10),ext(16,14),ext(20,18)],n=f.filter(Boolean).length,size=d(0,9)||.1;
+  const pinch=d(4,8)<size*0.38&&n>=1;
+  return {open:n>=3,pointer:f[0]&&!f[1]&&!f[2]&&!f[3],fist:n===0&&!pinch,pinch,y:(L[0].y+L[5].y+L[9].y+L[13].y+L[17].y)/5,ty:L[8].y,size};
 }
-function newG(){return {seen:0,hist:[],sz:[],taps:[],cool:0,tapCool:0,ptT:0,fistT:0}}
+function newG(){return {seen:0,hist:[],cool:0,pinT:0,fistT:0,stT:0,stY:0}}
 function gestStep(g,info,t){
-  if(!info){g.seen=0;g.hist=[];g.sz=[];g.ptT=0;g.fistT=0;return null}
+  if(!info){g.seen=0;g.hist=[];g.pinT=0;g.fistT=0;g.stT=0;return null}
   if(!g.seen)g.seen=t;
-  if(t-g.seen<600||t<g.cool)return null;
-  if(info.open){
-    g.hist.push([t,info.y]);while(g.hist.length&&t-g.hist[0][0]>550)g.hist.shift();
+  if(t-g.seen<350||t<g.cool)return null;
+  /* up / down move with one finger or open hand: like dragging on the screen */
+  if(!info.fist&&!info.pinch){
+    const y=info.pointer?info.ty:info.y;
+    g.hist.push([t,y]);while(g.hist.length&&t-g.hist[0][0]>500)g.hist.shift();
     const o=g.hist[0];
-    if(o&&t-o[0]>=150){const dy=info.y-o[1];
-      if(dy<-0.2&&!(g.blk==='next'&&t<g.blkT)){g.hist=[];g.cool=t+1000;g.blk='prev';g.blkT=t+2200;return 'next'}
-      if(dy>0.2&&!(g.blk==='prev'&&t<g.blkT)){g.hist=[];g.cool=t+1000;g.blk='next';g.blkT=t+2200;return 'prev'}
-      if(Math.abs(dy)>0.2)g.hist=[]}
+    if(o&&t-o[0]>=120){const dy=y-o[1];
+      if(dy<-0.11&&!(g.blk==='next'&&t<g.blkT)){g.hist=[];g.cool=t+700;g.blk='prev';g.blkT=t+2000;return 'next'}
+      if(dy>0.11&&!(g.blk==='prev'&&t<g.blkT)){g.hist=[];g.cool=t+700;g.blk='next';g.blkT=t+2000;return 'prev'}}
   }else g.hist=[];
+  /* like: pinch thumb+finger, or hold one finger still */
+  if(info.pinch){if(!g.pinT)g.pinT=t;if(t-g.pinT>300){g.pinT=0;g.cool=t+2500;return 'like'}}else g.pinT=0;
   if(info.pointer){
-    g.sz.push([t,info.size]);while(g.sz.length&&t-g.sz[0][0]>450)g.sz.shift();
-    const mn=Math.min(...g.sz.map(x=>x[1]));
-    if(info.size/mn>1.3&&t>g.tapCool){
-      g.taps=g.taps.filter(x=>t-x<1300);g.taps.push(t);g.tapCool=t+350;g.sz=[];g.ptT=0;
-      if(g.taps.length>=2){g.taps=[];g.cool=t+1200;return 'like'}
-      return 'tap'}
-    if(!g.ptT)g.ptT=t;
-    if(t-g.ptT>1800){g.ptT=0;g.cool=t+1500;return 'like'}
-  }else{g.sz=[];g.ptT=0}
+    if(!g.stT||Math.abs(info.ty-g.stY)>0.05){g.stT=t;g.stY=info.ty}
+    if(t-g.stT>1600){g.stT=0;g.cool=t+1500;return 'like'}
+  }else g.stT=0;
   if(info.fist){if(!g.fistT)g.fistT=t;if(t-g.fistT>800){g.fistT=0;g.cool=t+1200;return 'pause'}}else g.fistT=0;
   return null;
 }
@@ -521,28 +520,30 @@ function gLoop(){
   const L=r&&r.landmarks&&r.landmarks[0];
   const c=gs.cv.getContext('2d');c.clearRect(0,0,gs.cv.width,gs.cv.height);
   if(L){c.fillStyle='#ff6b63';L.forEach(p=>{c.beginPath();c.arc(p.x*gs.cv.width,p.y*gs.cv.height,2.5,0,7);c.fill()})}
-  const a=gestStep(gs.g,L?handInfo(L):null,now);if(a)gAct(a);
+  const hi=L?handInfo(L):null;
+  const lb=gs.pip&&gs.pip.querySelector('.glab');if(lb)lb.textContent=!hi?'Haath dikhao':hi.pinch?'\ud83d\udc4c Like':hi.fist?'\u270a Pause':hi.pointer?'\u261d\ufe0f Ungli':hi.open?'\u270b Haath':'...';
+  const a=gestStep(gs.g,hi,now);if(a)gAct(a);
 }
 function stopGesture(){
   gs.on=false;mem.gest=false;cancelAnimationFrame(gs.raf);
   if(gs.stream)gs.stream.getTracks().forEach(t=>t.stop());gs.stream=null;
   if(gs.pip)gs.pip.remove();gs.pip=gs.vid=gs.cv=null;
-  const b=document.querySelector('[data-gest]');if(b){b.classList.remove('on');b.textContent='\u270b Hands-free OFF'}
+  const b=document.querySelector('[data-gest]');if(b){b.classList.remove('on');b.innerHTML='<i>\u270b</i><span class="gl"> Hands-free OFF</span>'}
 }
 async function startGesture(){
   if(gs.on)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Camera is not supported here');return}
   gs.on=true;mem.gest=true;
-  const b=document.querySelector('[data-gest]');if(b){b.classList.add('on');b.textContent='\u270b Hands-free ON'}
+  const b=document.querySelector('[data-gest]');if(b){b.classList.add('on');b.innerHTML='<i>\u270b</i><span class="gl"> Hands-free ON</span>'}
   try{
     gs.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});
     const pip=document.createElement('div');pip.id='gpip';
-    pip.innerHTML='<video playsinline muted autoplay></video><canvas width="96" height="128"></canvas>';document.body.appendChild(pip);
+    pip.innerHTML='<video playsinline muted autoplay></video><canvas width="96" height="128"></canvas><div class="glab">Haath dikhao</div>';document.body.appendChild(pip);
     gs.pip=pip;gs.vid=pip.querySelector('video');gs.cv=pip.querySelector('canvas');gs.vid.srcObject=gs.stream;
     toast('Loading hand tracking... (first time takes a few seconds)');
     await loadHands();
     if(!gs.on)return;
-    gs.g=newG();toast('Hands-free ON: hand up = next, hand down = back, point + tap twice = Spark, fist = pause');
+    gs.g=newG();toast('Hands-free ON: ungli/haath upar = next, neeche = back, \ud83d\udc4c pinch = Spark, mutthi = pause');
     gs.raf=requestAnimationFrame(gLoop);
   }catch(e){stopGesture();toast((e&&e.name==='NotAllowedError')?'Please allow camera to use hands-free':'Hands-free could not start. Check internet and try again')}
 }
@@ -640,6 +641,28 @@ st.textContent+=`
 .tlogo{width:20px;height:20px;border-radius:6px}
 .vt{position:relative;padding:0;border:0}.vplay{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center}.vplay svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.4}
 .clips{position:relative}.clips .reels{flex:1;min-height:0;border-radius:22px;margin:0;background:#0b1220}
+/*RK_FULL*/
+body.inclips{overflow:hidden}
+body.inclips .top{display:none}
+body.inclips .view{overflow:hidden;padding:0;margin:0}
+body.inclips .clips{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;background:#0b1220;color:#fff;display:flex;flex-direction:column}
+body.inclips .clips .reels{position:absolute;inset:0;height:100%;border-radius:0;margin:0}
+body.inclips .clips .reel{height:100%}
+body.inclips .clips .reel video{object-fit:cover;width:100%;height:100%}
+body.inclips .ctoggle{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:8;background:rgba(0,0,0,.35);border:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.inclips .ctoggle button{color:#fff;background:none}body.inclips .ctoggle button.on{background:rgba(255,255,255,.92);color:#0b1220}
+body.inclips .gbtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;z-index:8;padding:7px 12px;font-size:12px;background:rgba(0,0,0,.4);color:#fff;border:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.inclips .gbtn.on{background:var(--teal)}
+body.inclips .gbtn .gl{display:none}body.inclips .gbtn i{font-style:normal}body.inclips .gbtn{width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:19px;border-radius:50%;top:calc(env(safe-area-inset-top,0px) + 8px)}
+.cplus{display:none}
+body.inclips .cplus{display:grid;place-items:center;position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;z-index:8;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;border:0;font-size:26px;line-height:1;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.inclips .rside{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+body.inclips .rinfo{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.inclips .nav{position:fixed;left:10px;right:10px;bottom:0;margin:0 0 max(8px,env(safe-area-inset-bottom,0px));z-index:20;background:rgba(11,18,32,.55);border:0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+body.inclips .nav button{color:rgba(255,255,255,.8)}body.inclips .nav button.on{background:rgba(255,255,255,.18);color:#fff}
+body.inclips #gpip{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+body.inclips .cglass{margin:auto;color:#fff;text-align:center;padding:24px;max-width:320px;position:relative;z-index:6}
+
 .clips .reel{display:block;font-size:inherit;background:#0b1220}.clips .reel video{object-fit:contain;background:#0b1220}
 .rside{position:absolute;right:10px;bottom:90px;display:grid;gap:16px;justify-items:center;z-index:2}
 .rside button,.rside a{display:grid;justify-items:center;gap:2px;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.7);background:none;border:0}
@@ -658,7 +681,7 @@ st.textContent+=`
 `;st.textContent+=`
 .gbtn{align-self:center;padding:7px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;font-size:13px}.gbtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 #gpip{position:fixed;left:12px;bottom:calc(104px + env(safe-area-inset-bottom,0px));width:96px;height:128px;border-radius:16px;overflow:hidden;z-index:60;border:2px solid var(--teal);background:#000;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-#gpip video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}#gpip canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}#gpip.tap{border-color:#ff6b63;box-shadow:0 0 0 4px rgba(255,107,99,.5)}
+#gpip video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}#gpip canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}#gpip .glab{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:2px 0}#gpip.tap{border-color:#ff6b63;box-shadow:0 0 0 4px rgba(255,107,99,.5)}
 `;document.head.appendChild(st);
 let sc=1,tx=0,ty=0,im=null,d0=0,s0=1,px=0,py=0,lastTap=0;
 const ap=()=>{if(im)im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
