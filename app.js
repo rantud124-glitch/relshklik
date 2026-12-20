@@ -412,3 +412,34 @@ onAuthStateChanged(auth,async u=>{
   render(true);
 });
 render(true);
+
+/* photo viewer: tap a photo to see it full size, pinch to zoom */
+(()=>{
+const st=document.createElement('style');
+st.textContent='.art:has(img){aspect-ratio:auto!important;margin:0!important;border-radius:0!important}.art:has(img) img{width:100%;height:auto;max-height:none;object-fit:contain;background:var(--soft)}#pv{position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}#pv img{max-width:100%;max-height:100%;transform-origin:center;will-change:transform;user-select:none;-webkit-user-drag:none}#pvx{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:100000;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:26px;line-height:44px;text-align:center}';
+document.head.appendChild(st);
+let sc=1,tx=0,ty=0,im=null,d0=0,s0=1,px=0,py=0,lastTap=0;
+const ap=()=>{if(im)im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
+const close=()=>{const v=document.getElementById('pv');if(v)v.remove();const x=document.getElementById('pvx');if(x)x.remove();im=null};
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+document.addEventListener('click',e=>{
+  const i=e.target.closest&&e.target.closest('.art img,.ptile img');
+  if(!i||document.getElementById('pv'))return;
+  const v=document.createElement('div');v.id='pv';
+  im=document.createElement('img');im.src=i.src;im.alt='Photo';v.appendChild(im);
+  const x=document.createElement('button');x.id='pvx';x.textContent='\u00d7';x.setAttribute('aria-label','Close');x.onclick=close;
+  document.body.appendChild(v);document.body.appendChild(x);
+  sc=1;tx=0;ty=0;ap();
+  v.addEventListener('touchstart',t=>{
+    if(t.touches.length===2){d0=dist(t.touches);s0=sc}
+    else if(t.touches.length===1){px=t.touches[0].clientX;py=t.touches[0].clientY;
+      const n=Date.now();if(n-lastTap<300){sc=sc>1?1:2.5;tx=0;ty=0;ap()}lastTap=n}
+  },{passive:true});
+  v.addEventListener('touchmove',t=>{
+    t.preventDefault();
+    if(t.touches.length===2){sc=Math.min(6,Math.max(1,s0*dist(t.touches)/d0));if(sc===1){tx=0;ty=0}ap()}
+    else if(t.touches.length===1&&sc>1){tx+=t.touches[0].clientX-px;ty+=t.touches[0].clientY-py;px=t.touches[0].clientX;py=t.touches[0].clientY;ap()}
+  },{passive:false});
+  v.addEventListener('click',e2=>{if(e2.target===v&&sc===1)close()});
+});
+})();
