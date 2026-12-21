@@ -233,7 +233,7 @@ function profileView(){
   const wa='https://wa.me/?text='+encodeURIComponent(`Connect with me on Relsh Klik: @${me.handle}\n${PLAY_LINK}`);
   const myVids=S.posts.filter(p=>p.authorId===S.uid&&p.kind==='video'&&okVid(p.vid));
   const grid=mine.length?`<div class="pgrid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="ptile">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
-   `<div class="emptyp"><div class="eic">${ic('reel')}</div><h3>Create your first post</h3><p>Share your first moment on Relsh Klik.</p><button class="btn" id="fp">Create</button></div>`;
+   `<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Create your first post</h3><p>Share your first moment on Relsh Klik.</p><button class="btn" id="fp">Create</button></div>`;
   return hubSeg('me')+`<div class="pcard"><div class="banner"><button class="iconbtn" id="menu" aria-label="Menu">${ic('menu')}</button></div>
    <div class="pbody"><div class="pav" id="pav">${avatar(me,76)}<span class="pedit">${ic('plus')}</span></div><div class="pinfo"><h2>${esc(me.name)}</h2><div class="phandle">@${esc(me.handle)}${(me.cats||[]).length?`<span class="pill">${ic('note')}${esc(me.cats[0])}</span>`:''}</div></div>
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
@@ -287,14 +287,16 @@ function delSheet(){
 function typing(){const a=document.activeElement;return !!(a&&$('app').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value&&a.type!=='file')}
 function rr(){if(typing()){pending=true;return}if(S.tab==='reels'&&!mem.sheet&&!mem.cpost&&document.querySelector('.reel video'))return;render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){pending=false;render()}},250));
-function render(force){
+function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
+addEventListener('resize',setG);
+function render(force){setG();
   const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);if(mem.gest&&S.tab!=='reels')stopGesture();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v5</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -642,6 +644,10 @@ st.textContent+=`
 .vt{position:relative;padding:0;border:0}.vplay{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center}.vplay svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.4}
 .clips{position:relative}.clips .reels{flex:1;min-height:0;border-radius:22px;margin:0;background:#0b1220}
 /*RK_FULL*/
+.view{margin-left:calc(-1*var(--g,0px));margin-right:calc(-1*var(--g,0px));padding-left:var(--g,0px);padding-right:var(--g,0px)}
+.post{margin-left:calc(-1*var(--g,0px))!important;margin-right:calc(-1*var(--g,0px))!important;border-radius:0!important;border-left:0!important;border-right:0!important;box-shadow:none!important}
+.emptyp .eiclogo{background:none!important;box-shadow:none!important;width:auto;height:auto;transform:none}
+.emptyp .eiclogo svg,.emptyp .eiclogo img{width:84px;height:84px;stroke:none!important;stroke-width:0!important}
 body.inclips{overflow:hidden}
 body.inclips .top{display:none}
 body.inclips .view{overflow:hidden;padding:0;margin:0}
