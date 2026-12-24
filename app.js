@@ -1,9 +1,10 @@
 // Relsh Klik: Firebase version (login, shared posts, chat, followers, report/block/delete)
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,collection,doc,getDoc,setDoc,deleteDoc,addDoc,query,where,orderBy,limit,onSnapshot,getDocs,getCountFromServer,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,collection,doc,getDoc,setDoc,deleteDoc,addDoc,query,where,orderBy,limit,onSnapshot,getDocs,getCountFromServer,serverTimestamp,writeBatch,increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 
+try{const r0=new URLSearchParams(location.search).get('ref');if(r0)localStorage.setItem('rk.ref',r0)}catch(_){}
 const PLAY_LINK='https://play.google.com/store/apps/details?id=com.yourname.relshklik'; // change after the app is live
 const CATS=['All','Music','Food','Travel','Comedy','Fashion','Gaming','Study','Pets','Fitness'];
 const ART={Music:['🎧','#ff9ccf','#b79cff'],Food:['🍕','#ffc857','#ff7a59'],Travel:['🌄','#6cc3ff','#b79cff'],Comedy:['😹','#ffd36e','#ff8fb8'],
@@ -124,6 +125,8 @@ function authBind(){
     mem.busy=true;render(true);
     try{
       const profile={name:n,handle:h,cats,em:EMS[hash(S.uid)%EMS.length],bio:'New on Relsh Klik ✨',createdAt:serverTimestamp()};
+      try{const r1=localStorage.getItem('rk.ref');if(r1&&r1!==S.uid){const g=await getDoc(doc(db,'users',r1));if(g.exists())profile.refBy=r1}}catch(_){}
+      profile.coins=0;
       await setDoc(doc(db,'users',S.uid),profile);
       S.me={...profile};startData();
     }catch(e){toast(errMsg(e))}
@@ -136,7 +139,7 @@ function stopData(){unsubs.forEach(u=>u());unsubs=[];if(unsubThread)unsubThread(
 function startData(){
   stopData();const uid=S.uid,D=(d,s)=>d.data({serverTimestamps:'estimate'});
   const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,e=>{if(e.code!=='permission-denied')toast(errMsg(e))}));
-  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid])S.me=S.users[uid];rr()});
+  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme()}rr()});
   sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(60)),s=>{S.posts=s.docs.map(d=>({id:d.id,...D(d)}));S.posts.forEach(p=>ensureMeta(p.id));rr()});
   sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>S.following[d.id]=true);rr()});
   sub(collection(db,'users',uid,'followers'),s=>{S.followersN=s.size;rr()});
@@ -159,14 +162,14 @@ function visible(p){
   return true;
 }
 function fl(n){return uset(S.uid).hidecnt?'':fmt(n)}
-const otherUsers=()=>Object.keys(S.users).filter(id=>id!==S.uid&&!S.blocked[id]).map(user);
+const otherUsers=()=>Object.keys(S.users).filter(id=>id!==S.uid&&!S.blocked[id]).map(user).sort((a,b)=>((b.rw&&b.rw.gold)?1:0)-((a.rw&&a.rw.gold)?1:0));
 
 /* ---------- views ---------- */
 function postHTML(p){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0},mine=p.authorId===S.uid,a=ART[p.cat]||ART.Music;
   const art=okImg(p.img)?`<img alt="Post by ${esc(u.name)}" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${a[1]},${a[2]})">${a[0]}</div>`;
   const f=S.following[p.authorId];
-  return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}</small></div>
+  return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}${bdg(p.authorId)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}</small></div>
    ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
    <div class="art">${art}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button>
@@ -176,7 +179,7 @@ function postHTML(p){
 }
 function homeView(){
   const chips=`<div class="chips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
-  const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&(S.cat==='All'||p.cat===S.cat));
+  const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&(S.cat==='All'||p.cat===S.cat)).sort((a,b)=>bst(b.authorId)-bst(a.authorId));
   return chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap Create to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
 }
 function reelHTML(p){
@@ -243,11 +246,11 @@ function profileView(){
   const grid=mine.length?`<div class="pgrid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="ptile">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
    `<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Create your first post</h3><p>Share your first moment on Relsh Klik.</p><button class="btn" id="fp">Create</button></div>`;
   return hubSeg('me')+`<div class="pcard"><div class="banner"><button class="iconbtn" id="menu" aria-label="Menu">${ic('menu')}</button></div>
-   <div class="pbody"><div class="pav" id="pav">${avatar(me,76)}<span class="pedit">${ic('plus')}</span></div><div class="pinfo"><h2>${esc(me.name)}</h2><div class="phandle">@${esc(me.handle)}${(me.cats||[]).length?`<span class="pill">${ic('note')}${esc(me.cats[0])}</span>`:''}</div></div>
+   <div class="pbody"><div class="pav" id="pav">${avatar(me,76)}<span class="pedit">${ic('plus')}</span></div><div class="pinfo"><h2>${esc(me.name)}</h2><div class="phandle">@${esc(me.handle)}${bdg(S.uid)}${(me.cats||[]).length?`<span class="pill">${ic('note')}${esc(me.cats[0])}</span>`:''}</div></div>
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
    <div class="pbtns2"><button id="editp">Edit Profile</button><a id="shp" class="solid" target="_blank" rel="noopener" href="${wa}">Share Profile</a></div></div></div>
    <div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
-   <div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
+   <button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
    <div class="sec">People to Connect</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>');
 }
 const sheet=inner=>`<div class="sheet"><div>${inner}</div></div>`;
@@ -300,15 +303,15 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.edit||mem.del));ensureFab();
+  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v11</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v12</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -361,14 +364,14 @@ function bindCreate(){
       try{const r=await uploadVideo(mem.vfile,p=>{const b=$('share');if(b)b.textContent='Uploading '+p+'%'});
         if(!okVid(r.secure_url))throw new Error('Upload failed');
         await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new clip \u2728',vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:'video',createdAt:serverTimestamp()});
-        mem.sheet=false;mem.capDraft='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab='reels';mem.cf='all';toast('Clip posted! \ud83c\udf89')}
+        mem.sheet=false;mem.capDraft='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab='reels';mem.cf='all';toast('Clip posted! \ud83c\udf89');rewardFirstPost()}
       catch(e){toast(errMsg(e))}
       mem.busy=false;render(true);return}
     if(!mem.media){toast('Choose a photo first');return}
     if(mem.media.length>900000){toast('Photo is too big. Try another one');return}
     mem.busy=true;render(true);
     try{await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new post \u2728',img:mem.media,kind:'photo',createdAt:serverTimestamp()});
-      mem.sheet=false;mem.media=null;mem.capDraft='';S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89')}catch(e){toast(errMsg(e))}
+      mem.sheet=false;mem.media=null;mem.capDraft='';S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
 }
 /* in-app camera recorder (front camera by default) */
@@ -421,7 +424,7 @@ async function toggleFollow(id){
 async function toggleLike(id){
   const m=meta[id]||(meta[id]={likes:0,liked:false,comments:0});m.liked=!m.liked;m.likes+=m.liked?1:-1;
   const rb=S.tab==='reels'&&document.querySelector(`.reel [data-like="${id}"]`);if(rb){rb.classList.toggle('liked',m.liked);const sp=rb.querySelector('span');if(sp)sp.textContent=fl(m.likes)}else render(true);
-  try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked)await setDoc(r,{at:serverTimestamp()});else await deleteDoc(r)}catch(e){toast(errMsg(e))}
+  try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked){await setDoc(r,{at:serverTimestamp()});sparkBonus(id,m.likes)}else await deleteDoc(r)}catch(e){toast(errMsg(e))}
 }
 function openComments(id){
   mem.cpost=id;mem.cmts=[];if(unsubCm)unsubCm();
@@ -870,9 +873,80 @@ app.addEventListener('click',e=>{
 body.sheetopen #ghf,body.sheetopen #gvf{display:none!important}
 `;document.head.appendChild(st)}
 
+/* ---------- RK_COINS: Spark Coins, invite link, rewards, leaderboard ---------- */
+const COIN_RW=[
+ {k:'early',c:100,t:'\u2b50 Early Member badge',d:'Profile par \u2b50 badge'},
+ {k:'boost',c:300,t:'\ud83d\ude80 Boost 24 ghante',d:'Aapki posts 24 ghante Feed mein sabse upar'},
+ {k:'theme',c:500,t:'\ud83c\udfa8 Khaas rang',d:'App ka rang badlo'},
+ {k:'gold',c:1000,t:'\ud83c\udfc6 Top Inviter gold badge',d:'Gold badge, aur Search mein naam upar'}];
+const THEMES=['#7c3aed','#e11d6a','#d97706'];
+const invLink=()=>location.origin+location.pathname.replace(/index\.html$/,'')+'?ref='+S.uid;
+function bdg(id){const r=(id===S.uid?S.me:S.users[id])||{},w=r.rw||{};return (w.gold?' \ud83c\udfc6':'')+(w.early?' \u2b50':'')}
+function bst(id){const r=(id===S.uid?S.me:S.users[id])||{};return r.boostUntil>Date.now()?1:0}
+function applyTheme(){const w=(S.me&&S.me.rw)||{},c=w.theme&&THEMES[w.tc||0];const el=document.documentElement;if(c)el.style.setProperty('--teal',c);else el.style.removeProperty('--teal')}
+async function rewardFirstPost(){
+  const me=S.me||{};if(!me.refBy||me.refPaid)return;me.refPaid=true;
+  try{const b=writeBatch(db);
+    b.set(doc(db,'users',S.uid),{refPaid:true,coins:increment(20)},{merge:true});
+    b.set(doc(db,'users',me.refBy),{coins:increment(50),refN:increment(1)},{merge:true});
+    await b.commit();toast('\ud83c\udf89 Dost ki wajah se +20 coins!')}catch(e){me.refPaid=false}
+}
+function dailyBonus(){
+  const d=new Date().toLocaleDateString('en-CA');
+  if(mem.dayDone||!S.me||S.me.lastDaily===d)return;mem.dayDone=true;
+  setDoc(doc(db,'users',S.uid),{lastDaily:d,coins:increment(2)},{merge:true}).then(()=>toast('+2 coins (roz ka bonus)')).catch(()=>{});
+}
+function sparkBonus(postId,count){
+  const p=S.posts.find(x=>x.id===postId);if(!p||p.authorId===S.uid||count<=0||count%10)return;
+  setDoc(doc(db,'users',p.authorId),{coins:increment(5)},{merge:true}).catch(()=>{});
+}
+async function redeem(k){
+  const r=COIN_RW.find(x=>x.k===k),me=S.me||{},coins=me.coins||0,w=me.rw||{};
+  if(!r)return;if(coins<r.c){toast('Abhi '+(r.c-coins)+' coins aur chahiye');return}
+  if(k!=='boost'&&w[k]){return}
+  const patch={coins:increment(-r.c)};
+  if(k==='boost'){patch.boostUntil=Date.now()+864e5;me.boostUntil=patch.boostUntil}
+  else{patch.rw={[k]:true};me.rw=Object.assign({},w,{[k]:true})}
+  me.coins=coins-r.c;S.me=me;
+  try{await setDoc(doc(db,'users',S.uid),patch,{merge:true});toast('Mil gaya! '+r.t)}catch(e){toast(errMsg(e))}
+  applyTheme();render(true);
+}
+function invSheet(){
+  const me=S.me||{},coins=me.coins||0,w=me.rw||{},link=invLink();
+  const wa='https://wa.me/?text='+encodeURIComponent('Mere saath Relsh Klik par aao! Is link se judoge to hum dono ko coins milenge \ud83c\udf81\n'+link);
+  const rw=COIN_RW.map(r=>{const own=r.k!=='boost'&&w[r.k];
+    const act=own?'<span class="zbadge live">Mil gaya \u2705</span>':`<button class="btn sm ${coins>=r.c?'':'ghost'}" data-rw="${r.k}">${r.c} coins</button>`;
+    const th=r.k==='theme'&&w.theme?`<div class="throw">${THEMES.map((c,i)=>`<button class="thdot ${(w.tc||0)===i?'on':''}" data-tc="${i}" style="background:${c}" aria-label="Rang ${i+1}"></button>`).join('')}</div>`:'';
+    return `<div class="zrow"><span><b>${r.t}</b><small>${r.d}</small>${th}</span>${act}</div>`}).join('');
+  const top=Object.keys(S.users).map(id=>({id,n:S.users[id].refN||0})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
+  const lb=top.length?top.map((x,i)=>{const u=user(x.id);return `<div class="zrow"><span class="zu"><i class="zn">${i+1}</i>${avatar(u,30)}<b>${esc(u.name)}${bdg(x.id)}</b></span><span class="zbadge live">${x.n} dost</span></div>`}).join(''):'<div class="empty">Abhi kisi ne invite nahin kiya. Pehle aap bano!</div>';
+  return sheet(head('Invite aur Kamao','invx')+`<div class="coinbox"><b>${coins}</b><small>Spark Coins</small><span>${me.refN||0} dost aapke link se aaye</span></div>
+   <input class="plain" readonly id="invlink" value="${esc(link)}"><div style="display:flex;gap:8px"><a class="btn sm" style="flex:1;text-align:center" target="_blank" rel="noopener" href="${wa}">WhatsApp par bhejo</a><button class="btn sm ghost" style="flex:1" id="invcopy">Link copy</button></div>
+   <div class="zsec">Coins kaise milte hain</div><div class="small" style="text-align:left">\ud83d\udc65 Dost aapke link se aaye aur apni pehli post daale: aapko +50, dost ko +20<br>\ud83d\udcc5 Roz app kholo: +2<br>\u2728 Aapki post par 10 Spark: +5</div>
+   <div class="zsec">Inaam</div>${rw}<div class="zsec">Top Inviters</div>${lb}<div class="small" style="text-align:left">Coins abhi sirf app ke andar ke inaam ke liye hain, asli paise ke liye nahin.</div>`);
+}
+app.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(t.closest('#invbtn')){mem.menu=false;mem.inv=true;render(true);return}
+  if(!mem.inv)return;
+  if(t.closest('#invx')){mem.inv=false;render(true);return}
+  if((b=t.closest('[data-rw]'))){redeem(b.dataset.rw);return}
+  if((b=t.closest('[data-tc]'))){const i=+b.dataset.tc,w=Object.assign({},(S.me||{}).rw,{tc:i});S.me.rw=w;setDoc(doc(db,'users',S.uid),{rw:{tc:i}},{merge:true}).catch(()=>{});applyTheme();render(true);return}
+  if(t.closest('#invcopy')){const l=invLink(),ok=()=>toast('Link copy ho gaya');
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(ok,()=>{const i=$('invlink');i.select();toast('Link chuna gaya. Copy dabao')});
+    else{const i=$('invlink');i.select();try{document.execCommand('copy');ok()}catch(_){}}return}
+});
+{const st=document.createElement('style');st.textContent=`
+.coinbox{display:grid;justify-items:center;gap:2px;padding:14px;border-radius:20px;background:linear-gradient(135deg,var(--teal),var(--coral));color:#fff}
+.coinbox b{font-size:34px;line-height:1}.coinbox small{font-weight:700;opacity:.9}.coinbox span{font-size:12px;opacity:.95;margin-top:4px}
+.invcard{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:10px 0;padding:12px 14px;border-radius:18px;border:0;color:#fff;font-weight:800;background:linear-gradient(135deg,var(--teal),var(--coral));text-align:left}
+.invcard small{display:block;font-weight:600;opacity:.92;font-size:11.5px;margin-top:2px}.invcard i{font-style:normal;font-size:22px}
+.throw{display:flex;gap:10px;margin-top:8px}.thdot{width:28px;height:28px;border-radius:50%;border:3px solid transparent}.thdot.on{border-color:var(--fg)}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
-  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=false;render(true);return}
+  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=false;mem.dayDone=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
