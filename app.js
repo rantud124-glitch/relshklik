@@ -46,6 +46,7 @@ function avatar(u,size){if(okImg(u.pic))return `<div class="av" style="width:${s
   return `<div class="av" style="background:${BGS[hash(u.id||u.handle)%BGS.length]};width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px">${esc(u.em||'🙂')}</div>`}
 const IC={
  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ stage:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
  reel:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M10 8.5v7l6-3.5z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  chat:'<path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.2-4.5A8 8 0 1 1 21 12z"/>',
@@ -179,7 +180,7 @@ function postHTML(p){
 }
 function homeView(){
   const chips=`<div class="chips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
-  const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&(S.cat==='All'||p.cat===S.cat)).sort((a,b)=>bst(b.authorId)-bst(a.authorId));
+  const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&p.kind!=='long'&&(S.cat==='All'||p.cat===S.cat)).sort((a,b)=>bst(b.authorId)-bst(a.authorId));
   return chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap Create to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
 }
 function reelHTML(p){
@@ -240,7 +241,7 @@ function exploreView(){
    <div class="chips" style="margin-top:8px">${XCATS.map(c=>`<button class="chip ${(mem.xcat||'Trending')===c?'on':''}" data-xs="${c}">${c}</button>`).join('')}</div><div id="sres">${exploreBody('')}</div>`;
 }
 function profileView(){
-  const me=user(S.uid);Object.assign(me,S.me||{});const mine=S.posts.filter(p=>p.authorId===S.uid&&p.kind!=='video');
+  const me=user(S.uid);Object.assign(me,S.me||{});const mine=S.posts.filter(p=>p.authorId===S.uid&&p.kind!=='video'&&p.kind!=='long');
   const wa='https://wa.me/?text='+encodeURIComponent(`Connect with me on Relsh Klik: @${me.handle}\n${PLAY_LINK}`);
   const myVids=S.posts.filter(p=>p.authorId===S.uid&&p.kind==='video'&&okVid(p.vid));
   const grid=mine.length?`<div class="pgrid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="ptile">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
@@ -256,14 +257,14 @@ function profileView(){
 const sheet=inner=>`<div class="sheet"><div>${inner}</div></div>`;
 const head=(t,id)=>`<div style="display:flex;justify-content:space-between;align-items:center"><h2>${t}</h2><button class="iconbtn" id="${id}" aria-label="Close">✕</button></div>`;
 function createSheet(){
-  const clip=mem.cm==='clip';
-  const modes=`<div class="modes"><button data-mode="photo" class="${clip?'':'on'}">${ic('grid')}Photo</button><button data-mode="clip" class="${clip?'on':''}"><img src="${LOGOIMG}" alt="">Clip</button></div>`;
+  const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
+  const modes=`<div class="modes"><button data-mode="photo" class="${clip?'':'on'}">${ic('grid')}Photo</button><button data-mode="clip" class="${mem.cm==='clip'?'on':''}"><img src="${LOGOIMG}" alt="">Clip</button><button data-mode="long" class="${lg?'on':''}">${ic('stage')}Lambi</button></div>`;
   const media=clip?
-   `${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt=""><button class="btn" id="recbtn" type="button">Record with camera</button><label class="btn ghost" for="vfile">Choose video from phone</label><input type="file" id="vfile" hidden accept="video/*"></div>`}
+   `${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Record with camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Choose video from phone</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
     ${mem.vurl?`<button class="small" id="vclear" type="button">Remove this video</button>`:''}${CLOUD?'':'<div class="small">Video setup is not finished yet.</div>'}`:
    `<label class="drop" for="file">${mem.media?`<img alt="Preview" src="${mem.media}">`:'Tap to choose a photo from your phone'}</label><input type="file" id="file" hidden accept="image/*">`;
   return sheet(head('Create','sx')+modes+media+
-   `<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
+   `<textarea id="cap" maxlength="200" placeholder="${lg?'Video ka title likho...':'Write a caption...'}"></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
    <button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
 }
 function cmSheet(){
@@ -298,20 +299,20 @@ function delSheet(){
 
 /* ---------- shell ---------- */
 function typing(){const a=document.activeElement;return !!(a&&$('app').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value&&a.type!=='file')}
-function rr(){if(typing()){pending=true;return}if(S.tab==='reels'&&!mem.sheet&&!mem.cpost&&document.querySelector('.reel video'))return;render()}
+function rr(){if(typing()){pending=true;return}if(mem.play)return;if(S.tab==='reels'&&!mem.sheet&&!mem.cpost&&document.querySelector('.reel video'))return;render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){pending=false;render()}},250));
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.edit||mem.del));ensureFab();
+  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
-  const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
-  const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
+  const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
+  const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v12</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v13</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -332,9 +333,10 @@ function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Ima
   const m=720,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)}
 function setVid(f,cb){
+  const LIM=mem.cm==='long'?600:120;
   if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){}
   const u=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
-  v.onloadedmetadata=()=>{const d=v.duration;if(isFinite(d)&&d>120){URL.revokeObjectURL(u);toast('Video is too long (max 2 minutes)');return}mem.vfile=f;mem.vurl=u;mem.vdur=isFinite(d)?Math.round(d):0;cb()};
+  v.onloadedmetadata=()=>{const d=v.duration;if(isFinite(d)&&d>LIM){URL.revokeObjectURL(u);toast(mem.cm==='long'?'Video 10 minute se lambi hai':'Video is too long (max 2 minutes)');return}mem.vfile=f;mem.vurl=u;mem.vdur=isFinite(d)?Math.round(d):0;cb()};
   v.onerror=()=>{URL.revokeObjectURL(u);toast('Cannot open this video. Try another one')};v.src=u;
 }
 function uploadVideo(file,onp){return new Promise((res,rej)=>{
@@ -344,12 +346,12 @@ function uploadVideo(file,onp){return new Promise((res,rej)=>{
   x.onerror=()=>rej(new Error('No internet. Try again'));
   const f=new FormData();f.append('file',file);f.append('upload_preset',PRESET);x.send(f)})}
 function bindCreate(){
-  const clip=mem.cm==='clip';
+  const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
   $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=null;mem.capDraft='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
   $('pc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;[...$('pc').children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};
   if($('file'))$('file').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;shrink(f,u=>{mem.media=u;render(true)})};
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
-    if(f.size>40*1048576){toast('Video is too big (max 40 MB). Choose a shorter one');return}
+    const MB=mem.cm==='long'?100:40;if(f.size>MB*1048576){toast('Video is too big (max '+MB+' MB). Choose a shorter one');return}
     mem.capDraft=$('cap').value;setVid(f,()=>render(true))};
   if($('vclear'))$('vclear').onclick=()=>{mem.capDraft=$('cap').value;if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
   if($('recbtn'))$('recbtn').onclick=()=>{mem.capDraft=$('cap').value;openRecorder()};
@@ -363,8 +365,8 @@ function bindCreate(){
       mem.busy=true;const sb=$('share');sb.textContent='Uploading 0%';sb.disabled=true;
       try{const r=await uploadVideo(mem.vfile,p=>{const b=$('share');if(b)b.textContent='Uploading '+p+'%'});
         if(!okVid(r.secure_url))throw new Error('Upload failed');
-        await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new clip \u2728',vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:'video',createdAt:serverTimestamp()});
-        mem.sheet=false;mem.capDraft='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab='reels';mem.cf='all';toast('Clip posted! \ud83c\udf89');rewardFirstPost()}
+        await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',createdAt:serverTimestamp()});
+        mem.sheet=false;mem.capDraft='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost()}
       catch(e){toast(errMsg(e))}
       mem.busy=false;render(true);return}
     if(!mem.media){toast('Choose a photo first');return}
@@ -423,7 +425,7 @@ async function toggleFollow(id){
 }
 async function toggleLike(id){
   const m=meta[id]||(meta[id]={likes:0,liked:false,comments:0});m.liked=!m.liked;m.likes+=m.liked?1:-1;
-  const rb=S.tab==='reels'&&document.querySelector(`.reel [data-like="${id}"]`);if(rb){rb.classList.toggle('liked',m.liked);const sp=rb.querySelector('span');if(sp)sp.textContent=fl(m.likes)}else render(true);
+  const rb=S.tab==='reels'&&document.querySelector(`.reel [data-like="${id}"]`);const pb=mem.play&&document.querySelector('.splayer [data-like="'+id+'"]');if(pb){pb.classList.toggle('liked',m.liked);const sp=pb.querySelector('span');if(sp)sp.textContent=fl(m.likes)+' Spark'}else if(rb){rb.classList.toggle('liked',m.liked);const sp=rb.querySelector('span');if(sp)sp.textContent=fl(m.likes)}else render(true);
   try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked){await setDoc(r,{at:serverTimestamp()});sparkBonus(id,m.likes)}else await deleteDoc(r)}catch(e){toast(errMsg(e))}
 }
 function openComments(id){
@@ -516,7 +518,7 @@ function gestStep(g,info,t,clips){
   return null;
 }
 window.__rkGest={handInfo,gestStep,newG};
-const GNAME={home:'Feed',reels:'Clips',explore:'Search',me:'Hub'};
+const GNAME={home:'Feed',reels:'Clips',stage:'Stage',explore:'Search',me:'Hub'};
 function gAct(a){
   if(a&&a.indexOf('go:')===0){const t=a.slice(3);const b=document.querySelector('.nav [data-nav="'+t+'"]');if(b&&S.tab!==t){b.click();toast('\u2192 '+(GNAME[t]||t))}return}
   const nr=document.querySelector('.reels');if(!nr)return;
@@ -692,6 +694,7 @@ const VCMD=[
  [/\b(voice off|mic off|band karo|mic band|voice band)\b/,'off'],
  [/\b(pause|play|resume|ruko|rukho|chalao|stop video)\b/,'pause'],
  [/\b(like|spark|pasand|love)\b/,'like'],
+ [/\b(stage|lambi video|long video|cinema|film|films)\b/,'go:stage'],
  [/\b(clips?|reels?|video|videos)\b/,'go:reels'],
  [/\b(search|explore|khojo|khoj)\b/,'go:explore'],
  [/\b(hub|profile)\b/,'go:me'],
@@ -944,9 +947,48 @@ app.addEventListener('click',e=>{
 .throw{display:flex;gap:10px;margin-top:8px}.thdot{width:28px;height:28px;border-radius:50%;border:3px solid transparent}.thdot.on{border-color:var(--fg)}
 `;document.head.appendChild(st)}
 
+/* ---------- RK_STAGE: long videos (up to 10 minutes) ---------- */
+const thumbL=s=>s.replace('/upload/','/upload/so_2,w_640,h_360,c_fill,f_jpg/').replace(/\.[A-Za-z0-9]+$/,'.jpg');
+const durTxt=d=>{d=Math.round(d||0);return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
+function stageView(){
+  const list=S.posts.filter(p=>p.kind==='long'&&okVid(p.vid)&&visible(p));
+  const cards=list.map(p=>{const u=user(p.authorId);return `<article class="scard"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumbL(p.vid))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
+   <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)} · ${ago(p.createdAt)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div></article>`}).join('');
+  return `<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>`+
+   (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Stage abhi khali hai</h3><p>Apni pehli lambi video daalo. Kahani, tutorial, vlog, kuch bhi.</p><button class="btn" data-newlong>Video daalo</button></div>`);
+}
+function playSheet(){
+  const p=S.posts.find(x=>x.id===mem.play);if(!p)return '';
+  const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0};
+  const wa='https://wa.me/?text='+encodeURIComponent(p.cap+'\nRelsh Klik par dekho: '+location.origin+location.pathname);
+  return `<div class="splayer"><div class="spbar"><button class="iconbtn" id="spx" aria-label="Close">\u2715</button></div>
+   <video src="${esc(p.vid)}" controls playsinline autoplay></video>
+   <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)} · ${ago(p.createdAt)}</small>
+   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button><a class="wa" target="_blank" rel="noopener" href="${wa}" aria-label="Share on WhatsApp">${ic('share')}</a></div></div></div>`;
+}
+app.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if((b=t.closest('[data-newlong]'))){mem.cm='long';mem.sheet=true;render(true);return}
+  if((b=t.closest('[data-play]'))){mem.play=b.dataset.play;render(true);return}
+  if(t.closest('#spx')){mem.play=null;render(true);return}
+});
+{const st=document.createElement('style');st.textContent=`
+.stagehd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}.stagehd h3{margin:0;font-size:20px}.stagehd small{color:var(--muted);font-weight:600;font-size:12px}
+.scard{margin:0 0 16px}.sthumb{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#0b1220;padding:0;border:0}
+.sthumb>img{width:100%;height:100%;object-fit:cover;display:block}
+.sdur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px}
+.spill{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);color:#0b1220;font-size:12px;font-weight:800;padding:4px 10px 4px 5px;border-radius:99px}.spill img{width:18px;height:18px;border-radius:6px}
+.smeta{display:flex;align-items:center;gap:10px;padding:8px 2px 0}.smeta small{display:block;color:var(--muted);font-size:11.5px;font-weight:600}.stt{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.splayer{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:flex;flex-direction:column}
+.splayer video{width:100%;max-height:60%;background:#000;flex:none}
+.spbar{padding:max(10px,env(safe-area-inset-top)) 12px 6px;display:flex}.spbar .iconbtn{background:rgba(255,255,255,.18);color:#fff;border:0}
+.spinfo{padding:12px 16px;display:grid;gap:6px;overflow-y:auto}.spinfo h3{margin:0;font-size:17px}.spinfo small{opacity:.75}.spinfo .pact button,.spinfo .pact a{color:#fff}.spinfo .pact svg{stroke:#fff}
+body.sheetopen #ghf,body.sheetopen #gvf{display:none!important}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
-  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=false;mem.dayDone=false;render(true);return}
+  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=false;mem.dayDone=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
