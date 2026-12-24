@@ -264,7 +264,7 @@ function createSheet(){
     ${mem.vurl?`<button class="small" id="vclear" type="button">Remove this video</button>`:''}${CLOUD?'':'<div class="small">Video setup is not finished yet.</div>'}`:
    `<label class="drop" for="file">${mem.media?`<img alt="Preview" src="${mem.media}">`:'Tap to choose a photo from your phone'}</label><input type="file" id="file" hidden accept="image/*">`;
   return sheet(head('Create','sx')+modes+media+
-   `<textarea id="cap" maxlength="200" placeholder="${lg?'Video ka title likho...':'Write a caption...'}"></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
+   (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
    <button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
 }
 function cmSheet(){
@@ -310,7 +310,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v13</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v14</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -347,26 +347,29 @@ function uploadVideo(file,onp){return new Promise((res,rej)=>{
   const f=new FormData();f.append('file',file);f.append('upload_preset',PRESET);x.send(f)})}
 function bindCreate(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
-  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=null;mem.capDraft='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
+  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=null;mem.capDraft='';mem.ld=null;mem.thumb=null;if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
   $('pc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;[...$('pc').children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};
-  if($('file'))$('file').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;shrink(f,u=>{mem.media=u;render(true)})};
+  if($('file'))$('file').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;saveLd();shrink(f,u=>{mem.media=u;render(true)})};
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
     const MB=mem.cm==='long'?100:40;if(f.size>MB*1048576){toast('Video is too big (max '+MB+' MB). Choose a shorter one');return}
-    mem.capDraft=$('cap').value;setVid(f,()=>render(true))};
-  if($('vclear'))$('vclear').onclick=()=>{mem.capDraft=$('cap').value;if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
-  if($('recbtn'))$('recbtn').onclick=()=>{mem.capDraft=$('cap').value;openRecorder()};
+    mem.capDraft=$('cap').value;saveLd();setVid(f,()=>render(true))};
+  if($('tfile'))$('tfile').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;saveLd();shrink(f,u=>{mem.thumb=u;render(true)})};
+  if(lg&&mem.ld){}
+  if($('vclear'))$('vclear').onclick=()=>{mem.capDraft=$('cap').value;saveLd();if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
+  if($('recbtn'))$('recbtn').onclick=()=>{mem.capDraft=$('cap').value;saveLd();openRecorder()};
   if(mem.capDraft)$('cap').value=mem.capDraft;
   $('share').onclick=async()=>{
     if(mem.busy)return;
     const cap=$('cap').value.trim(),cat=($('pc').querySelector('.on')||{}).dataset.c||'Music';
     if(clip){
       if(!mem.vfile){toast('Record or choose a video first');return}
+      if(lg&&!cap){toast('Pehle video ka title likho');return}
       if(!CLOUD){toast('Video setup is not finished yet');return}
       mem.busy=true;const sb=$('share');sb.textContent='Uploading 0%';sb.disabled=true;
       try{const r=await uploadVideo(mem.vfile,p=>{const b=$('share');if(b)b.textContent='Uploading '+p+'%'});
         if(!okVid(r.secure_url))throw new Error('Upload failed');
-        await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',createdAt:serverTimestamp()});
-        mem.sheet=false;mem.capDraft='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost()}
+        await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',...(lg?{desc:($('ldesc').value||'').trim().slice(0,1000),lang:$('llang').value,tags:($('ltags').value||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5),vis:$('lvis').value,...(mem.thumb?{thumb:mem.thumb}:{})}:{}),createdAt:serverTimestamp()});
+        mem.sheet=false;mem.capDraft='';mem.ld=null;mem.thumb=null;try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost()}
       catch(e){toast(errMsg(e))}
       mem.busy=false;render(true);return}
     if(!mem.media){toast('Choose a photo first');return}
@@ -736,7 +739,7 @@ app.addEventListener('click',e=>{
   if((b=t.closest('[data-xs]'))){mem.xcat=b.dataset.xs;render(true);return}
   if(t.closest('[data-gest]')){if(mem.gest)stopGesture();else startGesture();return}
   if((b=t.closest('[data-cf]'))){mem.cf=b.dataset.cf;render(true);return}
-  if((b=t.closest('[data-mode]'))){const c=$('cap');if(c)mem.capDraft=c.value;mem.cm=b.dataset.mode;render(true);return}
+  if((b=t.closest('[data-mode]'))){const c=$('cap');if(c)mem.capDraft=c.value;saveLd();mem.cm=b.dataset.mode;render(true);return}
   if(t.closest('[data-newclip]')){mem.cm='clip';mem.sheet=true;render(true);return}
   if((b=t.closest('[data-pt]'))){mem.pt=b.dataset.pt;render(true);return}
   if((b=t.closest('[data-pv]'))){mem.focus=b.dataset.pv;mem.cf='all';S.tab='reels';render(true);return}
@@ -951,19 +954,23 @@ app.addEventListener('click',e=>{
 const thumbL=s=>s.replace('/upload/','/upload/so_2,w_640,h_360,c_fill,f_jpg/').replace(/\.[A-Za-z0-9]+$/,'.jpg');
 const durTxt=d=>{d=Math.round(d||0);return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
 function stageView(){
-  const list=S.posts.filter(p=>p.kind==='long'&&okVid(p.vid)&&visible(p));
-  const cards=list.map(p=>{const u=user(p.authorId);return `<article class="scard"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumbL(p.vid))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
-   <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)} · ${ago(p.createdAt)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div></article>`}).join('');
-  return `<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>`+
-   (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Stage abhi khali hai</h3><p>Apni pehli lambi video daalo. Kahani, tutorial, vlog, kuch bhi.</p><button class="btn" data-newlong>Video daalo</button></div>`);
+  const list=stageList(),sc=mem.sc||'All';
+  const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
+  const cards=list.map(p=>{const u=user(p.authorId),q=((p.cap||'')+' '+(p.desc||'')+' '+(p.tags||[]).join(' ')+' '+u.handle).toLowerCase();return `<article class="scard" data-q="${esc(q)}"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumb(p))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
+   <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''} · ${ago(p.createdAt)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div></article>`}).join('');
+  return `<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>
+   <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos">
+   <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">Sab</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
+   <div class="tip">\ud83c\udfa4 Voice: bolo "stage", "like", "pause", "next"</div>`+
+   (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>${sc==='All'?'Stage abhi khali hai':'Is category mein abhi koi video nahin'}</h3><p>Apni lambi video daalo. Kahani, tutorial, vlog, kuch bhi.</p><button class="btn" data-newlong>Video daalo</button></div>`);
 }
 function playSheet(){
   const p=S.posts.find(x=>x.id===mem.play);if(!p)return '';
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0};
   const wa='https://wa.me/?text='+encodeURIComponent(p.cap+'\nRelsh Klik par dekho: '+location.origin+location.pathname);
   return `<div class="splayer"><div class="spbar"><button class="iconbtn" id="spx" aria-label="Close">\u2715</button></div>
-   <video src="${esc(p.vid)}" controls playsinline autoplay></video>
-   <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)} · ${ago(p.createdAt)}</small>
+   <video src="${esc(p.vid)}" ${p.thumb&&okImg(p.thumb)?`poster="${p.thumb}"`:''} controls playsinline autoplay></video>
+   <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · \ud83c\udf99\ufe0f '+esc(p.lang):''} · ${ago(p.createdAt)}</small>${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button><a class="wa" target="_blank" rel="noopener" href="${wa}" aria-label="Share on WhatsApp">${ic('share')}</a></div></div></div>`;
 }
 app.addEventListener('click',e=>{
@@ -984,6 +991,51 @@ app.addEventListener('click',e=>{
 .spbar{padding:max(10px,env(safe-area-inset-top)) 12px 6px;display:flex}.spbar .iconbtn{background:rgba(255,255,255,.18);color:#fff;border:0}
 .spinfo{padding:12px 16px;display:grid;gap:6px;overflow-y:auto}.spinfo h3{margin:0;font-size:17px}.spinfo small{opacity:.75}.spinfo .pact button,.spinfo .pact a{color:#fff}.spinfo .pact svg{stroke:#fff}
 body.sheetopen #ghf,body.sheetopen #gvf{display:none!important}
+`;document.head.appendChild(st)}
+
+/* ---------- RK_STAGE2: full upload form, categories, search for long videos ---------- */
+const LONGCATS=['Cars and vehicles','Comedy','Education','Entertainment','Film and animation','Gaming','How-to and style','Music','News and politics','Non-profits and activism','People and blogs','Pets and animals','Science and technology','Sport','Travel and events'];
+const LANGS=['Hindi','English','Bhojpuri','Bengali','Marathi','Tamil','Telugu','Gujarati','Punjabi','Urdu','Other'];
+const VISL=[['public','Public: sab dekh sakte hain'],['conn','Sirf mere Connections'],['priv','Private: sirf main']];
+function canSee(p){return p.vis==='priv'?p.authorId===S.uid:p.vis==='conn'?(p.authorId===S.uid||!!S.following[p.authorId]):true}
+function saveLd(){
+  if(!$('ldesc'))return;const on=document.querySelector('#pc .chip.on');
+  mem.ld={desc:$('ldesc').value,lang:$('llang').value,tags:$('ltags').value,vis:$('lvis').value,cat:on?on.dataset.c:'Entertainment'};
+}
+function longForm(){
+  const d=mem.ld||{};
+  return `<div class="small">Title (zaroori)</div><input class="plain" id="cap" maxlength="100" placeholder="Video ka title">
+   <div class="tip">Achha title: 5 se 10 shabd. Video ka asli topic pehle likho. Jhoota ya bhramak title mat likho.</div>
+   <div class="small">Description</div><textarea class="plain" id="ldesc" maxlength="1000" placeholder="Video kis bare mein hai?">${esc(d.desc||'')}</textarea>
+   <div class="tip">Pehli 2 line mein batao video mein kya hai. Phir chahe to samay (0:00 shuruaat, 2:30 ...) aur links likho.</div>
+   <div class="small">Category</div><div class="pick" id="pc">${LONGCATS.map(c=>`<button class="chip ${(d.cat||'Entertainment')===c?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
+   <div class="small">Video ki bhasha (awaaz)</div><select class="plain" id="llang">${LANGS.map(l=>`<option ${(d.lang||'Hindi')===l?'selected':''}>${l}</option>`).join('')}</select>
+   <div class="small">Tags (comma se alag, 5 tak)</div><input class="plain" id="ltags" maxlength="80" placeholder="jaise: recipe, ghar, aasan" value="${esc(d.tags||'')}">
+   <div class="small">Kaun dekh sakta hai</div><select class="plain" id="lvis">${VISL.map(v=>`<option value="${v[0]}" ${(d.vis||'public')===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select>
+   <div class="small">Thumbnail (video ka cover)</div>${mem.thumb?`<div class="thumbrow"><img src="${mem.thumb}" alt="Thumbnail"><button class="small" id="tclear" type="button">Hata do</button></div>`:`<label class="btn ghost sm" for="tfile" style="text-align:center;display:block">Apni thumbnail chuno</label><div class="tip">Na chuno to video ka ek pal khud cover ban jayega.</div>`}<input type="file" id="tfile" hidden accept="image/*">`;
+}
+function stageList(){
+  const c=mem.sc||'All';
+  return S.posts.filter(p=>p.kind==='long'&&okVid(p.vid)&&visible(p)&&canSee(p)&&(c==='All'||p.cat===c));
+}
+app.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if((b=t.closest('[data-stc]'))){mem.sc=b.dataset.stc;render(true);return}
+  if(t.closest('#tclear')){saveLd();mem.thumb=null;render(true);return}
+});
+app.addEventListener('input',e=>{
+  if(e.target.id!=='sq')return;const q=e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.scard').forEach(c=>{c.hidden=!!q&&!(c.dataset.q||'').includes(q)});
+});
+{const st=document.createElement('style');st.textContent=`
+.tip{font-size:11px;color:var(--muted);margin:-4px 0 2px;line-height:1.35}
+select.plain{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);color:var(--fg);font:inherit;font-size:13px}
+.thumbrow{display:flex;align-items:center;gap:12px}.thumbrow img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+.cathscroll{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.cathscroll::-webkit-scrollbar{display:none}.cathscroll .chip{flex:none;white-space:nowrap}
+.sq{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--card);color:var(--fg);font:inherit;font-size:13px;margin:0 0 10px}
+.scard[hidden]{display:none!important}
+.spinfo details{font-size:13px;opacity:.95}.spinfo summary{font-weight:700;cursor:pointer}.spdesc{white-space:pre-wrap;margin-top:6px;font-size:13px;opacity:.9}
+.sptags{display:flex;gap:6px;flex-wrap:wrap}.sptags span{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.16)}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
