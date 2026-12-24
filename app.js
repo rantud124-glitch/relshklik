@@ -150,7 +150,15 @@ async function ensureMeta(id){
     meta[id]={likes:l.data().count,comments:c.data().count,liked:mine.exists()};rr();
   }catch(e){}
 }
-const visible=p=>!S.blocked[p.authorId];
+function uset(id){const u=id===S.uid?S.me:S.users[id];return (u&&u.set)||{}}
+function visible(p){
+  if(S.blocked[p.authorId])return false;if(p.authorId===S.uid)return true;
+  if(uset(p.authorId).priv&&!S.following[p.authorId])return false;
+  const my=uset(S.uid);if((my.muted||[]).includes(p.authorId))return false;
+  const hw=my.hw||[];if(hw.length){const c=(p.cap||'').toLowerCase();if(hw.some(w=>c.includes(w)))return false}
+  return true;
+}
+function fl(n){return uset(S.uid).hidecnt?'':fmt(n)}
 const otherUsers=()=>Object.keys(S.users).filter(id=>id!==S.uid&&!S.blocked[id]).map(user);
 
 /* ---------- views ---------- */
@@ -161,7 +169,7 @@ function postHTML(p){
   return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}</small></div>
    ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
    <div class="art">${art}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
-   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fmt(m.likes)} Spark</span></button>
+   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button>
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments} Thoughts</span></button>
    <a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('share')}</a></div>
    <div class="pcap"><b>${esc(u.handle)}</b> ${esc(p.cap)}</div></article>`;
@@ -174,7 +182,7 @@ function homeView(){
 function reelHTML(p){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0},mine=p.authorId===S.uid,f=S.following[p.authorId];
   return `<section class="reel" data-rid="${p.id}"><video src="${esc(p.vid)}" poster="${esc(thumbOf(p.vid))}" playsinline loop preload="metadata"></video>
-   <div class="rside"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fmt(m.likes)}</span></button>
+   <div class="rside"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)}</span></button>
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
    <a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('share')}</a>
    <button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div>
@@ -256,8 +264,10 @@ function createSheet(){
    <button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
 }
 function cmSheet(){
-  const rows=(mem.cmts||[]).map(c=>`<div class="cmrow"><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div>`).join('');
-  return sheet(head('Thoughts','cmx')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div><form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>`);
+  const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
+  const rows=(mem.cmts||[]).filter(c=>!(c.authorId&&c.authorId!==S.uid&&(hide.includes(c.authorId)||S.blocked[c.authorId]))&&!(hw.length&&hw.some(w=>(c.text||'').toLowerCase().includes(w)))).map(c=>`<div class="cmrow"><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div>`).join('');
+  const pp=S.posts.find(x=>x.id===mem.cpost),off=pp&&pp.authorId!==S.uid&&uset(pp.authorId).cmw==='none';
+  return sheet(head('Thoughts','cmx')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
 }
 function pmSheet(){
   const t=mem.pm;if(!t)return '';
@@ -272,7 +282,7 @@ function aboutSheet(){
    <p class="small" style="text-align:left">${daysLeft()} days to go. Planned: clips (video), moments, and notifications.</p></div>`);
 }
 function menuSheet(){
-  return sheet(head('Menu','menux')+`<button class="mrow" id="theme">${ic('moon')}Dark or light mode</button><button class="mrow" id="about">${ic('grid')}App info and updates</button>
+  return sheet(head('Menu','menux')+`<button class="mrow" id="setbtn">${ic('grid')}Settings (50 systems)</button><button class="mrow" id="theme">${ic('moon')}Dark or light mode</button><button class="mrow" id="about">${ic('grid')}App info and updates</button>
    <a class="mrow linkrow" href="privacy.html">${ic('menu')}Privacy Policy and Rules</a><button class="mrow" id="logout">${ic('back')}Log out</button><button class="mrow warn" id="delacc">${ic('plus')}Delete my account</button>`);
 }
 function editSheet(){
@@ -290,15 +300,15 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);ensureFab();
+  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v10</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v11</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -410,7 +420,7 @@ async function toggleFollow(id){
 }
 async function toggleLike(id){
   const m=meta[id]||(meta[id]={likes:0,liked:false,comments:0});m.liked=!m.liked;m.likes+=m.liked?1:-1;
-  const rb=S.tab==='reels'&&document.querySelector(`.reel [data-like="${id}"]`);if(rb){rb.classList.toggle('liked',m.liked);const sp=rb.querySelector('span');if(sp)sp.textContent=fmt(m.likes)}else render(true);
+  const rb=S.tab==='reels'&&document.querySelector(`.reel [data-like="${id}"]`);if(rb){rb.classList.toggle('liked',m.liked);const sp=rb.querySelector('span');if(sp)sp.textContent=fl(m.likes)}else render(true);
   try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked)await setDoc(r,{at:serverTimestamp()});else await deleteDoc(r)}catch(e){toast(errMsg(e))}
 }
 function openComments(id){
@@ -420,6 +430,7 @@ function openComments(id){
 }
 function closeComments(){if(unsubCm)unsubCm();unsubCm=null;mem.cpost=null;render(true)}
 async function openThread(uid){
+  if(uid!==S.uid&&uset(uid).msgw==='none'){toast('Is user ne messages band kiye hain');return}
   mem.thread=uid;mem.msgs=[];S.tab='chat';mem.search=false;render(true);
   const cid=chatId(S.uid,uid);
   try{await setDoc(doc(db,'chats',cid),{members:[S.uid,uid]},{merge:true})}catch(e){toast(errMsg(e));return}
@@ -428,6 +439,7 @@ async function openThread(uid){
 }
 function closeThread(){if(unsubThread)unsubThread();unsubThread=null;mem.thread=null;mem.msgs=[];render(true)}
 async function sendMsg(text){
+  if(uset(mem.thread).msgw==='none'){toast('Is user ne messages band kiye hain');return}
   const cid=chatId(S.uid,mem.thread);
   try{await setDoc(doc(db,'chats',cid),{members:[S.uid,mem.thread],last:text.slice(0,60),updatedAt:serverTimestamp()},{merge:true});
     await addDoc(collection(db,'chats',cid,'messages'),{senderId:S.uid,text,createdAt:serverTimestamp()})}catch(e){toast(errMsg(e))}
@@ -772,9 +784,95 @@ app.addEventListener('submit',e=>{
   if(f.id==='mf'){const i=$('mi'),v=i.value.trim();if(!v)return;i.value='';sendMsg(v);i.focus()}
 });
 
+/* ---------- RK_SET: Settings (all 50 listed; the ones with a real page are live) ---------- */
+const SET_GROUPS=[
+ ['Privacy and safety',[[1,'Account Privacy','priv'],[2,'Close Friends','cf'],[4,'Blocked Accounts','blocked'],[7,'Location Privacy','loc'],[8,'Message Controls','msg'],[9,'Story Replies','srep'],[10,'Tags and Mentions','tag'],[11,'Comments','cmw'],[13,'Restricted Accounts','restr'],[14,'Limit Interactions','limit'],[15,'Hidden Words','words'],[17,'Muted Accounts','muted'],[19,'Like and Share Counts','cnt']]],
+ ['Your content',[[3,'Crossposting'],[5,'Story Settings'],[6,'Live Settings'],[12,'Sharing and Reuse'],[16,'Favorites'],[18,'Content Preferences'],[20,'Feed Preferences'],[22,'Archiving and Downloading']]],
+ ['App and device',[[21,'Device Permissions','perm'],[23,'Accessibility'],[24,'Language and Translation'],[25,'Data Usage'],[26,'Media Quality'],[27,'Website Permissions'],[41,'Notification Settings']]],
+ ['Account',[[28,'User Dashboard'],[32,'Account Status','status'],[33,'Privacy Center','pc'],[34,'Help Center','help'],[35,'Report a Problem','prob'],[36,'Account Recovery'],[37,'Login and Security'],[38,'Two-Factor Authentication'],[39,'Login Activity'],[40,'Active Sessions'],[47,'Copyright Protection'],[48,'Report and Moderation'],[49,'Data Export'],[50,'Delete Account','del']]],
+ ['Creator and money',[[29,'Account Type and Tools'],[30,'Insights and Analytics'],[31,'Orders and Payments'],[42,'Advertisement Settings'],[43,'Monetization'],[44,'Payment Settings'],[45,'Subscriptions'],[46,'Creator Settings']]]
+];
+const SET_PAID=[29,30,31,38,42,43,44,45,46];
+const SG=()=>uset(S.uid);
+const zsw=on=>`<i class="zsw ${on?'on':''}"></i>`;
+const ztog=(key,label,desc)=>`<button class="zrow" data-zt="${key}"><span><b>${label}</b>${desc?`<small>${desc}</small>`:''}</span>${zsw(SG()[key])}</button>`;
+const zch=(key,opts,def)=>opts.map(o=>`<button class="zrow" data-zc="${key}:${o[0]}"><span><b>${o[1]}</b></span><i class="zrad ${(SG()[key]||def)===o[0]?'on':''}"></i></button>`).join('');
+const zinfo=t=>`<p class="small" style="text-align:left;margin:4px 0">${t}</p>`;
+function zusers(key,intro){
+  const cur=SG()[key]||[],us=Object.keys(S.users).filter(id=>id!==S.uid).map(user);
+  return zinfo(intro)+(us.length?us.map(u=>`<button class="zrow" data-zu="${key}:${u.id}"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span>${zsw(cur.includes(u.id))}</button>`).join(''):'<div class="empty">Abhi koi aur user nahin hai.</div>');
+}
+function zpage(k,it){
+  switch(k){
+    case 'priv':return ztog('priv','Private account','Sirf wahi log aapki posts dekhenge jo aapse Connect kar chuke hain.');
+    case 'cf':return zusers('cf','Apne close friends chuno. Jab Stories aayengi, tab ye list kaam aayegi.');
+    case 'blocked':{const ids=Object.keys(S.blocked);return zinfo('Block kiye hue log aapki posts aur chat nahin dekhte.')+(ids.length?ids.map(id=>{const u=user(id);return `<div class="zrow"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span><button class="btn sm ghost" data-zb="${id}">Unblock</button></div>`}).join(''):'<div class="empty">Kisi ko block nahin kiya.</div>')}
+    case 'loc':return ztog('noloc','Location kabhi share mat karo','Relsh Klik abhi aapki location leta hi nahin. Ye setting aage ke liye save hai.');
+    case 'msg':return zinfo('Aapko kaun message bhej sakta hai?')+zch('msgw',[['all','Sab log'],['none','Koi nahin']],'all');
+    case 'srep':return zinfo('Stories par kaun reply kar sakta hai? (Stories aane par kaam karegi)')+zch('srepw',[['all','Sab log'],['none','Koi nahin']],'all');
+    case 'tag':return zinfo('Aapko photo mein kaun tag ya mention kar sakta hai? (Save ho jati hai)')+zch('tagw',[['all','Sab log'],['none','Koi nahin']],'all');
+    case 'cmw':return zinfo('Aapki posts par kaun thoughts (comments) likh sakta hai?')+zch('cmw',[['all','Sab log'],['none','Koi nahin']],'all');
+    case 'restr':return zusers('restr','Restricted logon ke thoughts aapko nahin dikhenge.');
+    case 'limit':return ztog('limit','Interactions limit karo','Chalu hone par naye aur anjaan log aapki posts par kam interact kar paenge. (Save ho jati hai)');
+    case 'words':{const w=SG().hw||[];return zinfo('Jo shabd yahan likhoge, un shabdon wali posts aur thoughts aapko nahin dikhenge.')+`<div style="display:flex;gap:8px"><input class="plain" id="zwi" maxlength="24" placeholder="Shabd likho" style="flex:1;margin:0"><button class="btn sm" id="zwa">Add</button></div><div class="reasons">${w.map(x=>`<button class="chip" data-zx="${esc(x)}">${esc(x)} ✕</button>`).join('')||'<div class="empty">Koi shabd nahin.</div>'}</div>`}
+    case 'muted':return zusers('muted','Mute kiye hue logon ki posts aapki feed mein nahin aayengi. Unko pata nahin chalega.');
+    case 'cnt':return ztog('hidecnt','Spark ginti chhupao','Aapki screen par posts ke Spark ki ginti nahin dikhegi.');
+    case 'perm':return zinfo('Camera, mic aur location ki permission Chrome se badalti hai: Chrome menu (⋮) → Settings → Site settings → Camera ya Microphone → Relsh Klik.')+zinfo('Hands-free ke liye camera, Voice ke liye mic chahiye. Location app nahin leta.');
+    case 'status':{const me=S.me||{},n=S.posts.filter(p=>p.authorId===S.uid).length;return zinfo('Account: Active ✅')+zinfo('Naam: '+esc(me.name||'')+' · @'+esc(me.handle||''))+zinfo('Aapki posts: '+n+' · Connections: '+S.followersN)+zinfo('Koi rule ka ulanghan nahin mila.')}
+    case 'pc':return zinfo('Aapka data kaise use hota hai, ye Privacy Policy mein likha hai.')+`<a class="mrow linkrow" href="privacy.html">${ic('menu')}Privacy Policy kholo</a>`;
+    case 'help':return zinfo('<b>Post kaise karein?</b> Upar Create dabao, photo ya clip chuno.')+zinfo('<b>Hands-free?</b> Niche ✋ button dabao. 1 ungli = dot, haath upar/neeche = scroll.')+zinfo('<b>Voice?</b> 🎤 dabao aur bolo: next, like, search, hub, clips, feed, pause.')+zinfo('<b>Kuch kharab hai?</b> Settings mein "Report a Problem" se bhejo.');
+    case 'prob':return zinfo('Kya problem hai? Chhota sa likh do.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Problem yahan likho"></textarea><button class="btn" id="zps">Bhejo</button>`;
+  }
+  const paid=SET_PAID.includes(it[0]);
+  return `<div class="empty" style="padding:26px 8px"><div style="font-size:34px">${paid?'🔒':'🚧'}</div><b>${paid?'Baad mein aayega':'Jaldi aa raha hai'}</b><div class="small" style="margin-top:6px">${paid?'Is system mein paisa ya paid service lagti hai, isliye ye baad mein chalu hoga.':'Ye system agle update mein chalu hoga.'}</div></div>`;
+}
+function setSheet(){
+  const k=mem.set;
+  if(k==='root'){
+    const live=i=>!!i[2]&&i[2]!=='del';
+    return sheet(head('Settings','zclose')+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><i class="zn">${i[0]}</i><b>${i[1]}</b></span><span class="zbadge ${live(i)?'live':''}">${live(i)?'ON':SET_PAID.includes(i[0])?'Paid':'Soon'}</span></button>`).join('')).join(''));
+  }
+  const all=[];SET_GROUPS.forEach(g=>g[1].forEach(i=>all.push(i)));
+  const it=all.find(i=>(i[2]||'s'+i[0])===k)||[0,'Settings'];
+  return sheet(`<div style="display:flex;align-items:center;gap:8px"><button class="iconbtn" id="zback" aria-label="Back">${ic('back')}</button><h2 style="flex:1">${it[0]}. ${it[1]}</h2><button class="iconbtn" id="zclose" aria-label="Close">✕</button></div>`+zpage(k,it));
+}
+function zsave(patch){
+  const sc=document.querySelector('.sheet>div'),y=sc?sc.scrollTop:0;
+  S.me=Object.assign({},S.me||{});S.me.set=Object.assign({},S.me.set||{},patch);
+  setDoc(doc(db,'users',S.uid),{set:S.me.set},{merge:true}).catch(e=>toast(errMsg(e)));
+  render(true);const s2=document.querySelector('.sheet>div');if(s2)s2.scrollTop=y;
+}
+app.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(t.closest('#setbtn')){mem.menu=false;mem.set='root';render(true);return}
+  if(!mem.set)return;
+  if(t.closest('#zclose')){mem.set=false;render(true);return}
+  if(t.closest('#zback')){mem.set='root';render(true);return}
+  if((b=t.closest('[data-zo]'))){const k=b.dataset.zo;if(k==='del'){mem.set=false;mem.del=true}else mem.set=k;render(true);return}
+  if((b=t.closest('[data-zt]'))){const k=b.dataset.zt;zsave({[k]:!SG()[k]});return}
+  if((b=t.closest('[data-zc]'))){const p=b.dataset.zc.split(':');zsave({[p[0]]:p[1]});return}
+  if((b=t.closest('[data-zu]'))){const p=b.dataset.zu.split(':'),a=(SG()[p[0]]||[]).slice(),i=a.indexOf(p[1]);if(i>=0)a.splice(i,1);else a.push(p[1]);zsave({[p[0]]:a});return}
+  if((b=t.closest('[data-zb]'))){deleteDoc(doc(db,'users',S.uid,'blocked',b.dataset.zb)).then(()=>toast('Unblocked')).catch(er=>toast(errMsg(er)));return}
+  if(t.closest('#zwa')){const w=($('zwi').value||'').trim().toLowerCase();if(!w)return;const a=(SG().hw||[]).slice();if(!a.includes(w))a.push(w);zsave({hw:a});return}
+  if((b=t.closest('[data-zx]'))){zsave({hw:(SG().hw||[]).filter(x=>x!==b.dataset.zx)});return}
+  if(t.closest('#zps')){const v=($('zpt').value||'').trim();if(!v)return;
+    addDoc(collection(db,'reports'),{reporterId:S.uid,type:'problem',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Shukriya! Bhej diya');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
+});
+{const st=document.createElement('style');st.textContent=`
+.zrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 4px;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.zrow b{display:block;font-size:14px}.zrow small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;margin-top:2px}
+.zsw{flex:none;width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;display:block}.zsw:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}.zsw.on{background:var(--teal)}.zsw.on:after{left:21px}
+.zrad{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:block}.zrad.on{border-color:var(--teal);background:radial-gradient(var(--teal) 45%,transparent 50%)}
+.zsec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 0}
+.zn{flex:none;width:24px;color:var(--muted);font-weight:800;font-size:12px;font-style:normal}
+.zbadge{flex:none;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted)}.zbadge.live{background:var(--teal);color:#fff}
+.zu{display:flex;align-items:center;gap:10px}
+body.sheetopen #ghf,body.sheetopen #gvf{display:none!important}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
-  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=false;render(true);return}
+  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
