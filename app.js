@@ -296,7 +296,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v9</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v10</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -564,8 +564,8 @@ function gFling(v){
   if(S.tab==='home'){
     const posts=[...sc.querySelectorAll('.post')],base=sc.getBoundingClientRect().top;
     const n=1;let tgt=null;
-    if(v>0){const c=posts.filter(p=>p.getBoundingClientRect().top-base>40);tgt=c[n-1]||c[c.length-1]}
-    else{const c=posts.filter(p=>p.getBoundingClientRect().top-base<-40).reverse();tgt=c[n-1]||c[c.length-1]||null;if(!tgt)sc.scrollTo({top:0,behavior:'smooth'})}
+    if(v>0){const c=posts.filter(p=>p.getBoundingClientRect().top-base>80);tgt=c[n-1]||c[c.length-1]}
+    else{const c=posts.filter(p=>p.getBoundingClientRect().top-base<-80).reverse();tgt=c[n-1]||c[c.length-1]||null;if(!tgt)sc.scrollTo({top:0,behavior:'smooth'})}
     if(tgt){sc.scrollTo({top:sc.scrollTop+tgt.getBoundingClientRect().top-base,behavior:'smooth'});gs.pend=0;return}
   }
   gs.mom=v*1.4;
@@ -639,6 +639,11 @@ function ensureFab(){
   if(!b){b=document.createElement('button');b.id='ghf';b.type='button';b.innerHTML='\u270b';b.setAttribute('aria-label','Hands-free');
     b.addEventListener('click',()=>{if(mem.gest)stopGesture();else startGesture()});document.body.appendChild(b)}
   b.hidden=!show;b.classList.toggle('on',!!mem.gest);
+  let m=document.getElementById('gvf');
+  if(!m){m=document.createElement('button');m.id='gvf';m.type='button';m.innerHTML='\ud83c\udfa4';m.setAttribute('aria-label','Voice control');
+    m.addEventListener('click',()=>{if(mem.voice)voiceOff();else voiceOn()});document.body.appendChild(m)}
+  m.hidden=!show;m.classList.toggle('on',!!mem.voice);
+  if(!show&&mem.voice){mem.voice=false;try{gs.vr&&gs.vr.stop()}catch(_){}gs.vr=null;m.classList.remove('on')}
 }
 function stopGesture(){
   gs.on=false;mem.gest=false;cancelAnimationFrame(gs.raf);
@@ -666,6 +671,44 @@ async function startGesture(){
     gs.raf=requestAnimationFrame(gLoop);
   }catch(e){stopGesture();toast((e&&e.name==='NotAllowedError')?'Please allow camera to use hands-free':'Hands-free could not start. Check internet and try again')}
 }
+
+/* ---------- voice control (Chrome speech recognition) ---------- */
+const VCMD=[
+ [/\b(voice off|mic off|band karo|mic band|voice band)\b/,'off'],
+ [/\b(pause|play|resume|ruko|rukho|chalao|stop video)\b/,'pause'],
+ [/\b(like|spark|pasand|love)\b/,'like'],
+ [/\b(clips?|reels?|video|videos)\b/,'go:reels'],
+ [/\b(search|explore|khojo|khoj)\b/,'go:explore'],
+ [/\b(hub|profile)\b/,'go:me'],
+ [/\b(feed|home)\b/,'go:home'],
+ [/\b(next|agla|aage|previous|pichla|peeche|back|pehle|neeche|niche|down|upar|up)\b/,'move']
+];
+function vMove(d){
+  if(document.body.classList.contains('inclips')){gAct(d>0?'next':'prev');return}
+  const sc=gScroller();if(!sc)return;
+  if(S.tab==='home')gFling(d>0?100:-100);else sc.scrollBy({top:d*innerHeight*0.8,behavior:'smooth'});
+}
+function vHear(txt){
+  txt=String(txt||'').toLowerCase().trim();if(!txt)return;
+  for(const [re,a] of VCMD){const m=txt.match(re);if(!m)continue;
+    const now=performance.now();if(a===gs.vlast&&now-(gs.vt||0)<900)return;gs.vlast=a;gs.vt=now;
+    if(a==='off'){voiceOff();toast('Voice OFF');return}
+    if(a==='move'){const w=m[1];const fw={next:1,agla:1,aage:1,previous:-1,pichla:-1,peeche:-1,back:-1,pehle:-1};
+      let d=fw[w];if(d==null){const dn=/^(neeche|niche|down)$/.test(w);d=document.body.classList.contains('inclips')?(dn?-1:1):(dn?1:-1)}
+      vMove(d);toast('\ud83c\udfa4 '+w);return}
+    gAct(a);toast('\ud83c\udfa4 '+m[1]);return}
+}
+function voiceOn(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Voice is not supported in this browser');return}
+  const r=new SR();r.lang='en-IN';r.continuous=true;r.interimResults=false;r.maxAlternatives=1;
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)vHear(e.results[i][0].transcript)}};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOff();toast('Please allow the microphone to use voice')}else if(e.error==='network')toast('Voice needs internet')};
+  r.onend=()=>{if(mem.voice&&gs.vr===r)setTimeout(()=>{try{if(mem.voice&&gs.vr===r)r.start()}catch(_){}},300)};
+  gs.vr=r;mem.voice=true;try{r.start()}catch(_){}
+  ensureFab();toast('Voice ON: bolo next, like, search, hub, clips, feed, pause');
+}
+function voiceOff(){mem.voice=false;const r=gs.vr;gs.vr=null;try{r&&r.stop()}catch(_){}ensureFab()}
 
 /* ---------- events ---------- */
 const app=$('app');
@@ -808,6 +851,9 @@ body.inclips .cglass{margin:auto;color:#fff;text-align:center;padding:24px;max-w
 #ghf.on{background:#12a594;color:#fff}
 .gbtn[data-gest]{display:none!important}
 #ghf[hidden]{display:none!important}
+#gvf{position:fixed;right:12px;bottom:calc(160px + env(safe-area-inset-bottom,0px));width:46px;height:46px;border-radius:50%;z-index:100001;background:#fff;color:#1c2b3a;font-size:21px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.22);border:2px solid #12a594}
+#gvf.on{background:#ff6b63;border-color:#ff6b63}#gvf[hidden]{display:none!important}
+body.inclips #gvf{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 58px)}
 #gdot{position:fixed;left:0;top:0;width:36px;height:36px;border-radius:50%;z-index:100002;pointer-events:none;opacity:0;--p:0%;background:conic-gradient(#12a594 var(--p),rgba(18,165,148,.28) 0);box-shadow:0 2px 10px rgba(0,0,0,.35);transition:opacity .12s}
 #gdot::before{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(255,255,255,.9)}
 #gdot::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#ff6b63}
