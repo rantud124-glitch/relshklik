@@ -290,13 +290,13 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);if(mem.gest&&S.tab!=='reels')stopGesture();
+  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v5</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v7</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -462,22 +462,30 @@ async function deleteAccount(){
 
 /* ---------- RK_GEST: hands-free control with the front camera (hand tracking) ---------- */
 const GV='0.10.14';
-const gs={on:false,stream:null,vid:null,cv:null,pip:null,hl:null,raf:0,last:0,g:null};
-/*RK_G2*/
+const gs={on:false,stream:null,vid:null,cv:null,pip:null,hl:null,raf:0,last:0,g:null,dot:null,has:false,px:0,py:0,tx:0,ty:0,ys:null,pend:0,mom:0,vel:0,drag:false,sizes:[],dh:[]};
+/*RK_G3*/
 function handInfo(L){
   const d=(a,b)=>Math.hypot(L[a].x-L[b].x,L[a].y-L[b].y);
   const ext=(t,p)=>d(t,0)>d(p,0)*1.08;
   const f=[ext(8,6),ext(12,10),ext(16,14),ext(20,18)],n=f.filter(Boolean).length,size=d(0,9)||.1;
+  const thumbOut=d(4,5)>size*0.65;
   const pinch=d(4,8)<size*0.38&&n>=1;
-  return {open:n>=3,pointer:f[0]&&!f[1]&&!f[2]&&!f[3],fist:n===0&&!pinch,pinch,y:(L[0].y+L[5].y+L[9].y+L[13].y+L[17].y)/5,ty:L[8].y,size};
+  return {n,open:n===4&&thumbOut,four:n===4&&!thumbOut,three:n===3&&f[0]&&f[1]&&f[2],two:n===2&&f[0]&&f[1],
+    pointer:n===1&&f[0],fist:n===0&&!pinch,pinch,y:(L[0].y+L[5].y+L[9].y+L[13].y+L[17].y)/5,ty:L[8].y,tx:L[8].x,size};
 }
-function newG(){return {seen:0,hist:[],cool:0,pinT:0,fistT:0,stT:0,stY:0}}
-function gestStep(g,info,t){
-  if(!info){g.seen=0;g.hist=[];g.pinT=0;g.fistT=0;g.stT=0;return null}
+function newG(){return {seen:0,hist:[],cool:0,pinT:0,fistT:0,hk:null,ht:0,hp:0,blk:null,blkT:0}}
+/* discrete actions; ctx.clips = we are on the Clips tab */
+function gestStep(g,info,t,clips){
+  if(clips===undefined)clips=true;
+  if(!info){g.seen=0;g.hist=[];g.pinT=0;g.fistT=0;g.hk=null;g.hp=0;return null}
   if(!g.seen)g.seen=t;
   if(t-g.seen<350||t<g.cool)return null;
-  /* up / down move with one finger or open hand: like dragging on the screen */
-  if(!info.fist&&!info.pinch){
+  /* show 2 / 3 / 4 fingers for 1 second = Clips / Search / Hub */
+  const k=info.two?'go:reels':info.three?'go:explore':info.four?'go:me':null;
+  if(k){if(g.hk!==k){g.hk=k;g.ht=t}g.hp=(t-g.ht)/1000;
+    if(t-g.ht>1000){g.hk=null;g.hp=0;g.cool=t+1500;g.hist=[];return k}return null}
+  g.hk=null;g.hp=0;
+  if(clips&&(info.open||info.pointer)){
     const y=info.pointer?info.ty:info.y;
     g.hist.push([t,y]);while(g.hist.length&&t-g.hist[0][0]>500)g.hist.shift();
     const o=g.hist[0];
@@ -485,24 +493,90 @@ function gestStep(g,info,t){
       if(dy<-0.11&&!(g.blk==='next'&&t<g.blkT)){g.hist=[];g.cool=t+700;g.blk='prev';g.blkT=t+2000;return 'next'}
       if(dy>0.11&&!(g.blk==='prev'&&t<g.blkT)){g.hist=[];g.cool=t+700;g.blk='next';g.blkT=t+2000;return 'prev'}}
   }else g.hist=[];
-  /* like: pinch thumb+finger, or hold one finger still */
-  if(info.pinch){if(!g.pinT)g.pinT=t;if(t-g.pinT>300){g.pinT=0;g.cool=t+2500;return 'like'}}else g.pinT=0;
-  if(info.pointer){
-    if(!g.stT||Math.abs(info.ty-g.stY)>0.05){g.stT=t;g.stY=info.ty}
-    if(t-g.stT>1600){g.stT=0;g.cool=t+1500;return 'like'}
-  }else g.stT=0;
-  if(info.fist){if(!g.fistT)g.fistT=t;if(t-g.fistT>800){g.fistT=0;g.cool=t+1200;return 'pause'}}else g.fistT=0;
+  if(clips){if(info.pinch){if(!g.pinT)g.pinT=t;if(t-g.pinT>300){g.pinT=0;g.cool=t+2500;return 'like'}}else g.pinT=0}
+  if(info.fist){if(!g.fistT)g.fistT=t;
+    if(clips){if(t-g.fistT>800){g.fistT=0;g.cool=t+1200;return 'pause'}}
+    else if(t-g.fistT>1200){g.fistT=0;g.cool=t+1500;return 'go:home'}
+  }else g.fistT=0;
   return null;
 }
 window.__rkGest={handInfo,gestStep,newG};
+const GNAME={home:'Feed',reels:'Clips',explore:'Search',me:'Hub'};
 function gAct(a){
+  if(a&&a.indexOf('go:')===0){const t=a.slice(3);const b=document.querySelector('.nav [data-nav="'+t+'"]');if(b&&S.tab!==t){b.click();toast('\u2192 '+(GNAME[t]||t))}return}
   const nr=document.querySelector('.reels');if(!nr)return;
   const rs=[...nr.querySelectorAll('.reel')],h=nr.clientHeight||1,i=Math.max(0,Math.min(rs.length-1,Math.round(nr.scrollTop/h)));
   if(a==='next'){nr.scrollTo({top:Math.min(rs.length-1,i+1)*h,behavior:'smooth'});toast('\u2b06\ufe0f Next clip')}
   else if(a==='prev'){nr.scrollTo({top:Math.max(0,i-1)*h,behavior:'smooth'});toast('\u2b07\ufe0f Previous clip')}
   else if(a==='like'){const id=rs[i]&&rs[i].dataset.rid;if(id){toggleLike(id);toast('\u2764\ufe0f Spark')}}
   else if(a==='pause'){const v=rs[i]&&rs[i].querySelector('video');if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}}
-  else if(a==='tap'&&gs.pip){gs.pip.classList.add('tap');setTimeout(()=>gs.pip&&gs.pip.classList.remove('tap'),180)}
+}
+/* ----- pointer dot, click, smooth scroll (Feed / Search / Hub) ----- */
+const clamp01=v=>Math.max(0,Math.min(1,v));
+function gScroller(){
+  let el=document.elementFromPoint(innerWidth/2,innerHeight/2);
+  while(el&&el!==document.body){const o=getComputedStyle(el).overflowY;if((o==='auto'||o==='scroll')&&el.scrollHeight>el.clientHeight+2&&!el.classList.contains('reels'))return el;el=el.parentElement}
+  return document.getElementById('view');
+}
+function gClick(x,y){
+  const el=document.elementFromPoint(x,y);if(!el)return;
+  if(el.matches&&el.matches('input,textarea'))el.focus();
+  el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}));
+  if(gs.dot){gs.dot.classList.add('hit');setTimeout(()=>gs.dot&&gs.dot.classList.remove('hit'),250)}
+}
+function gDotReset(){gs.ax=null;gs.lock=false;gs.sizes=[];gs.dh=[]}
+function gDotHide(){if(gs.dot){gs.dot.style.opacity='0';gs.dot.style.setProperty('--p','0%')}gs.has=false}
+function gPointer(hi,now){
+  const dot=gs.dot;if(!dot)return;
+  if(!hi||!hi.pointer){gDotHide();gDotReset();return}
+  const X=clamp01(((1-hi.tx)-0.12)/0.76),Y=clamp01((hi.ty-0.08)/0.7);
+  gs.tx=X*innerWidth;gs.ty=Y*innerHeight;
+  if(!gs.has){gs.px=gs.tx;gs.py=gs.ty;gs.has=true}
+  dot.style.opacity='1';
+  /* dwell: keep the dot still for 1 second = click */
+  if(gs.ax==null||Math.hypot(gs.px-gs.ax,gs.py-gs.ay)>34){gs.ax=gs.px;gs.ay=gs.py;gs.at=now;gs.lock=false}
+  const p=gs.lock?0:Math.min(1,(now-gs.at)/1000);dot.style.setProperty('--p',(p*100)+'%');
+  if(!gs.lock&&p>=1){gs.lock=true;gClick(gs.px,gs.py);dot.style.setProperty('--p','0%')}
+  /* air tap: finger pushed towards the camera quickly */
+  gs.sizes.push([now,hi.size]);gs.dh.push([now,gs.px,gs.py]);
+  while(gs.sizes.length&&now-gs.sizes[0][0]>350)gs.sizes.shift();while(gs.dh.length&&now-gs.dh[0][0]>500)gs.dh.shift();
+  if(now>(gs.tapCool||0)&&gs.sizes.length>3){
+    const mn=Math.min(...gs.sizes.map(s=>s[1]));
+    if(hi.size>mn*1.24){const o=gs.dh[0];if(Math.hypot(gs.px-o[1],gs.py-o[2])<60){gs.tapCool=now+900;gClick(o[1],o[2]);gs.sizes=[]}}
+  }
+}
+function gScroll(hi,now){
+  if(hi&&hi.open){
+    const ys=gs.ys==null?hi.y:gs.ys+(hi.y-gs.ys)*0.5;
+    if(gs.ys!=null){
+      let dy=ys-gs.ys;if(Math.abs(dy)<0.003)dy=0;
+      const px=-dy*innerHeight*2.4;gs.pend=(gs.pend||0)+px;gs.vel=(gs.vel||0)*0.6+px*0.4;gs.drag=true;
+    }
+    gs.ys=ys;gs.mom=0;
+  }else{
+    if(gs.drag){gs.drag=false;gs.ys=null;const v=gs.vel||0;gs.vel=0;
+      if(Math.abs(v)>26)gFling(v)}
+    else gs.ys=null;
+  }
+}
+function gFling(v){
+  const sc=gScroller();if(!sc)return;
+  if(S.tab==='home'){
+    const posts=[...sc.querySelectorAll('.post')],base=sc.getBoundingClientRect().top;
+    const n=Math.abs(v)>70?2:1;let tgt=null;
+    if(v>0){const c=posts.filter(p=>p.getBoundingClientRect().top-base>40);tgt=c[n-1]||c[c.length-1]}
+    else{const c=posts.filter(p=>p.getBoundingClientRect().top-base<-40).reverse();tgt=c[n-1]||c[c.length-1]||null;if(!tgt)sc.scrollTo({top:0,behavior:'smooth'})}
+    if(tgt){sc.scrollTo({top:sc.scrollTop+tgt.getBoundingClientRect().top-base,behavior:'smooth'});gs.pend=0;return}
+  }
+  gs.mom=v*1.4;
+}
+function gFrame(){
+  const sc=gs.pend||gs.mom?gScroller():null;
+  if(sc){
+    if(gs.pend){const a=gs.pend*0.35;gs.pend-=a;if(Math.abs(gs.pend)<0.5)gs.pend=0;sc.scrollTop+=a}
+    if(gs.mom){sc.scrollTop+=gs.mom;gs.mom*=0.93;if(Math.abs(gs.mom)<0.4)gs.mom=0}
+  }
+  if(gs.dot&&gs.has){gs.px+=(gs.tx-gs.px)*0.3;gs.py+=(gs.ty-gs.py)*0.3;gs.dot.style.transform='translate('+(gs.px-18)+'px,'+(gs.py-18)+'px)'}
 }
 async function loadHands(){
   if(gs.hl)return gs.hl;
@@ -516,36 +590,49 @@ async function loadHands(){
 function gLoop(){
   if(!gs.on)return;
   gs.raf=requestAnimationFrame(gLoop);
-  const now=performance.now();if(now-gs.last<66)return;gs.last=now;
+  const now=performance.now();gFrame();
+  if(now-gs.last<40)return;gs.last=now;
   const v=gs.vid;if(!v||v.readyState<2||!gs.hl)return;
   let r;try{r=gs.hl.detectForVideo(v,now)}catch(_){return}
   const L=r&&r.landmarks&&r.landmarks[0];
   const c=gs.cv.getContext('2d');c.clearRect(0,0,gs.cv.width,gs.cv.height);
   if(L){c.fillStyle='#ff6b63';L.forEach(p=>{c.beginPath();c.arc(p.x*gs.cv.width,p.y*gs.cv.height,2.5,0,7);c.fill()})}
   const hi=L?handInfo(L):null;
-  const lb=gs.pip&&gs.pip.querySelector('.glab');if(lb)lb.textContent=!hi?'Haath dikhao':hi.pinch?'\ud83d\udc4c Like':hi.fist?'\u270a Pause':hi.pointer?'\u261d\ufe0f Ungli':hi.open?'\u270b Haath':'...';
-  const a=gestStep(gs.g,hi,now);if(a)gAct(a);
+  const clips=S.tab==='reels'&&!mem.thread&&document.body.classList.contains('inclips');
+  if(!clips){gPointer(hi,now);gScroll(hi,now)}else{gDotHide();gDotReset();gs.ys=null;gs.drag=false}
+  const a=gestStep(gs.g,hi,now,clips);if(a)gAct(a);
+  const lb=gs.pip&&gs.pip.querySelector('.glab');
+  if(lb)lb.textContent=!hi?'Haath dikhao':hi.pinch?'\ud83d\udc4c Like':hi.two?'\u270c\ufe0f Clips':hi.three?'\ud83e\udd1f Search':hi.four?'\ud83d\udd96 Hub':hi.open?'\u270b Scroll':hi.pointer?'\u261d\ufe0f Dot':hi.fist?'\u270a Mutthi':'...';
+}
+function ensureFab(){
+  let b=document.getElementById('ghf');const show=!!(S.uid&&S.me);
+  if(!b){b=document.createElement('button');b.id='ghf';b.type='button';b.innerHTML='\u270b';b.setAttribute('aria-label','Hands-free');
+    b.addEventListener('click',()=>{if(mem.gest)stopGesture();else startGesture()});document.body.appendChild(b)}
+  b.hidden=!show;b.classList.toggle('on',!!mem.gest);
 }
 function stopGesture(){
   gs.on=false;mem.gest=false;cancelAnimationFrame(gs.raf);
   if(gs.stream)gs.stream.getTracks().forEach(t=>t.stop());gs.stream=null;
   if(gs.pip)gs.pip.remove();gs.pip=gs.vid=gs.cv=null;
+  if(gs.dot)gs.dot.remove();gs.dot=null;gs.has=false;gs.pend=0;gs.mom=0;gs.ys=null;
+  ensureFab();
   const b=document.querySelector('[data-gest]');if(b){b.classList.remove('on');b.innerHTML='<i>\u270b</i><span class="gl"> Hands-free OFF</span>'}
 }
 async function startGesture(){
   if(gs.on)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Camera is not supported here');return}
-  gs.on=true;mem.gest=true;
+  gs.on=true;mem.gest=true;ensureFab();
   const b=document.querySelector('[data-gest]');if(b){b.classList.add('on');b.innerHTML='<i>\u270b</i><span class="gl"> Hands-free ON</span>'}
   try{
     gs.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});
     const pip=document.createElement('div');pip.id='gpip';
     pip.innerHTML='<video playsinline muted autoplay></video><canvas width="96" height="128"></canvas><div class="glab">Haath dikhao</div>';document.body.appendChild(pip);
     gs.pip=pip;gs.vid=pip.querySelector('video');gs.cv=pip.querySelector('canvas');gs.vid.srcObject=gs.stream;
+    const dot=document.createElement('div');dot.id='gdot';document.body.appendChild(dot);gs.dot=dot;
     toast('Loading hand tracking... (first time takes a few seconds)');
     await loadHands();
     if(!gs.on)return;
-    gs.g=newG();toast('Hands-free ON: ungli/haath upar = next, neeche = back, \ud83d\udc4c pinch = Spark, mutthi = pause');
+    gs.g=newG();gDotReset();toast('Hands-free ON: \u261d\ufe0f ungli = dot (1 sec rok = click), \u270b haath upar/neeche = scroll');
     gs.raf=requestAnimationFrame(gLoop);
   }catch(e){stopGesture();toast((e&&e.name==='NotAllowedError')?'Please allow camera to use hands-free':'Hands-free could not start. Check internet and try again')}
 }
@@ -686,7 +773,15 @@ body.inclips .cglass{margin:auto;color:#fff;text-align:center;padding:24px;max-w
 #rch{position:absolute;bottom:130px;left:0;right:0;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 4px #000}
 `;st.textContent+=`
 .gbtn{align-self:center;padding:7px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;font-size:13px}.gbtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
-#gpip{position:fixed;left:12px;bottom:calc(104px + env(safe-area-inset-bottom,0px));width:96px;height:128px;border-radius:16px;overflow:hidden;z-index:60;border:2px solid var(--teal);background:#000;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+
+#ghf{position:fixed;right:12px;bottom:calc(104px + env(safe-area-inset-bottom,0px));width:46px;height:46px;border-radius:50%;z-index:100001;background:#fff;color:#1c2b3a;font-size:22px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.22);border:2px solid #12a594}
+#ghf.on{background:#12a594;color:#fff}
+.gbtn{display:none!important}
+#gdot{position:fixed;left:0;top:0;width:36px;height:36px;border-radius:50%;z-index:100002;pointer-events:none;opacity:0;--p:0%;background:conic-gradient(#12a594 var(--p),rgba(18,165,148,.28) 0);box-shadow:0 2px 10px rgba(0,0,0,.35);transition:opacity .12s}
+#gdot::before{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(255,255,255,.9)}
+#gdot::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#ff6b63}
+#gdot.hit{filter:brightness(1.3)}#gdot.hit::after{inset:6px}
+#gpip{position:fixed;left:12px;bottom:calc(104px + env(safe-area-inset-bottom,0px));width:96px;height:128px;border-radius:16px;overflow:hidden;z-index:100001;border:2px solid var(--teal);background:#000;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 #gpip video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}#gpip canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}#gpip .glab{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:2px 0}#gpip.tap{border-color:#ff6b63;box-shadow:0 0 0 4px rgba(255,107,99,.5)}
 `;document.head.appendChild(st);
 let sc=1,tx=0,ty=0,im=null,d0=0,s0=1,px=0,py=0,lastTap=0;
