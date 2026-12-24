@@ -296,7 +296,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v8</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v9</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -505,9 +505,9 @@ const GNAME={home:'Feed',reels:'Clips',explore:'Search',me:'Hub'};
 function gAct(a){
   if(a&&a.indexOf('go:')===0){const t=a.slice(3);const b=document.querySelector('.nav [data-nav="'+t+'"]');if(b&&S.tab!==t){b.click();toast('\u2192 '+(GNAME[t]||t))}return}
   const nr=document.querySelector('.reels');if(!nr)return;
-  const rs=[...nr.querySelectorAll('.reel')],h=nr.clientHeight||1,i=Math.max(0,Math.min(rs.length-1,Math.round(nr.scrollTop/h)));
-  if(a==='next'){nr.scrollTo({top:Math.min(rs.length-1,i+1)*h,behavior:'smooth'});toast('\u2b06\ufe0f Next clip')}
-  else if(a==='prev'){nr.scrollTo({top:Math.max(0,i-1)*h,behavior:'smooth'});toast('\u2b07\ufe0f Previous clip')}
+  const rs=[...nr.querySelectorAll('.reel')],h=nr.clientHeight||1,now0=performance.now();let i=Math.max(0,Math.min(rs.length-1,Math.round(nr.scrollTop/h)));if(gs.tgtT>now0&&gs.tgt!=null&&(a==='next'||a==='prev'))i=gs.tgt;const go=j=>{gs.tgt=j;gs.tgtT=now0+650;nr.scrollTo({top:j*h,behavior:'smooth'})};
+  if(a==='next'){go(Math.min(rs.length-1,i+1));toast('\u2b06\ufe0f Next clip')}
+  else if(a==='prev'){go(Math.max(0,i-1));toast('\u2b07\ufe0f Previous clip')}
   else if(a==='like'){const id=rs[i]&&rs[i].dataset.rid;if(id){toggleLike(id);toast('\u2764\ufe0f Spark')}}
   else if(a==='pause'){const v=rs[i]&&rs[i].querySelector('video');if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}}
 }
@@ -563,7 +563,7 @@ function gFling(v){
   const sc=gScroller();if(!sc)return;
   if(S.tab==='home'){
     const posts=[...sc.querySelectorAll('.post')],base=sc.getBoundingClientRect().top;
-    const n=Math.abs(v)>70?2:1;let tgt=null;
+    const n=1;let tgt=null;
     if(v>0){const c=posts.filter(p=>p.getBoundingClientRect().top-base>40);tgt=c[n-1]||c[c.length-1]}
     else{const c=posts.filter(p=>p.getBoundingClientRect().top-base<-40).reverse();tgt=c[n-1]||c[c.length-1]||null;if(!tgt)sc.scrollTo({top:0,behavior:'smooth'})}
     if(tgt){sc.scrollTo({top:sc.scrollTop+tgt.getBoundingClientRect().top-base,behavior:'smooth'});gs.pend=0;return}
