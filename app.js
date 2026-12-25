@@ -141,7 +141,7 @@ function stopData(){unsubs.forEach(u=>u());unsubs=[];if(unsubThread)unsubThread(
 function startData(){
   stopData();const uid=S.uid,D=(d,s)=>d.data({serverTimestamps:'estimate'});
   const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,e=>{if(e.code!=='permission-denied')toast(errMsg(e))}));
-  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart()}rr()});
+  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart();kitCheck()}rr()});
   sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(60)),s=>{S.posts=s.docs.map(d=>({id:d.id,...D(d)}));S.posts.forEach(p=>ensureMeta(p.id));rr()});
   sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>S.following[d.id]=true);rr()});
   sub(collection(db,'users',uid,'followers'),s=>{S.followersN=s.size;rr()});
@@ -172,7 +172,7 @@ function postHTML(p){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0},mine=p.authorId===S.uid,a=ART[p.cat]||ART.Music;
   const art=okImg(p.img)?`<img alt="Post by ${esc(u.name)}" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${a[1]},${a[2]})">${a[0]}</div>`;
   const f=S.following[p.authorId];
-  return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}${bdg(p.authorId)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}</small></div>
+  return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}${bdg(p.authorId)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}${sponTag(p)}</small></div>
    ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
    <div class="art">${art}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button>
@@ -192,7 +192,7 @@ function reelHTML(p){
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
    ${waA(p,u)}
    <button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div>
-   <div class="rinfo"><div class="rwho">${avatar(u,34)}<b>@${esc(u.handle)}</b>${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}</div><p>${esc(p.cap)}</p></div></section>`;
+   <div class="rinfo"><div class="rwho">${avatar(u,34)}<b>@${esc(u.handle)}</b>${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}</div><p>${sponTag(p)}${esc(p.cap)}</p></div></section>`;
 }
 function reelsView(){
   const all=S.posts.filter(p=>p.kind==='video'&&okVid(p.vid)&&visible(p));
@@ -253,7 +253,7 @@ function profileView(){
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
    <div class="pbtns2"><button id="editp">Edit Profile</button><a id="shp" class="solid" target="_blank" rel="noopener" href="${wa}">Share Profile</a></div></div></div>
    <div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
-   <button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Live awaaz mein dost se baat karo</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
+   <button class="invcard" id="mkbtn" style="background:linear-gradient(135deg,#0f766e,#2563eb)"><span>📄 Media Kit<small>Brand ko dikhane ke liye apna profile card</small></span><i>›</i></button><button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Live awaaz mein dost se baat karo</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
    <div class="sec">People to Connect</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>');
 }
 const sheet=inner=>`<div class="sheet"><div>${inner}</div></div>`;
@@ -267,7 +267,7 @@ function createSheet(){
    `<label class="drop" for="file">${mem.media?`<img alt="Preview" src="${mem.media}">`:'Tap to choose a photo from your phone'}</label><input type="file" id="file" hidden accept="image/*">`;
   return sheet(head('Create','sx')+modes+media+
    (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
-   <button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
+   ${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
 }
 function cmSheet(){
   const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
@@ -306,15 +306,15 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.xshare||mem.edit||mem.del));ensureFab();
+  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.kit||mem.xshare||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v16</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v17</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -349,7 +349,7 @@ function uploadVideo(file,onp){return new Promise((res,rej)=>{
   const f=new FormData();f.append('file',file);f.append('upload_preset',PRESET);x.send(f)})}
 function bindCreate(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
-  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=null;mem.capDraft='';mem.ld=null;mem.thumb=null;if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
+  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=null;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
   $('pc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;[...$('pc').children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};
   if($('file'))$('file').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;saveLd();shrink(f,u=>{mem.media=u;render(true)})};
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
@@ -362,6 +362,7 @@ function bindCreate(){
   if(mem.capDraft)$('cap').value=mem.capDraft;
   $('share').onclick=async()=>{
     if(mem.busy)return;
+    if(mem.spon&&!(mem.sbrand||'').trim()){toast('Brand ka naam likho');return}
     const cap=$('cap').value.trim(),cat=($('pc').querySelector('.on')||{}).dataset.c||'Music';
     if(clip){
       if(!mem.vfile){toast('Record or choose a video first');return}
@@ -370,14 +371,14 @@ function bindCreate(){
       mem.busy=true;const sb=$('share');sb.textContent='Uploading 0%';sb.disabled=true;
       try{const r=await uploadVideo(mem.vfile,p=>{const b=$('share');if(b)b.textContent='Uploading '+p+'%'});
         if(!okVid(r.secure_url))throw new Error('Upload failed');
-        await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',...(lg?{desc:($('ldesc').value||'').trim().slice(0,1000),lang:$('llang').value,tags:($('ltags').value||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5),vis:$('lvis').value,...(mem.thumb?{thumb:mem.thumb}:{})}:{}),createdAt:serverTimestamp()});
-        mem.sheet=false;mem.capDraft='';mem.ld=null;mem.thumb=null;try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost();afterPost()}
+        await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',...spx(),...(lg?{desc:($('ldesc').value||'').trim().slice(0,1000),lang:$('llang').value,tags:($('ltags').value||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5),vis:$('lvis').value,...(mem.thumb?{thumb:mem.thumb}:{})}:{}),createdAt:serverTimestamp()});
+        mem.sheet=false;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost();afterPost()}
       catch(e){toast(errMsg(e))}
       mem.busy=false;render(true);return}
     if(!mem.media){toast('Choose a photo first');return}
     if(mem.media.length>900000){toast('Photo is too big. Try another one');return}
     mem.busy=true;render(true);
-    try{await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new post \u2728',img:mem.media,kind:'photo',createdAt:serverTimestamp()});
+    try{await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new post \u2728',img:mem.media,kind:'photo',...spx(),createdAt:serverTimestamp()});
       mem.sheet=false;mem.media=null;mem.capDraft='';S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost();afterPost()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
 }
@@ -952,7 +953,7 @@ function stageView(){
   const list=stageList(),sc=mem.sc||'All';
   const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
   const cards=list.map(p=>{const u=user(p.authorId),q=((p.cap||'')+' '+(p.desc||'')+' '+(p.tags||[]).join(' ')+' '+u.handle).toLowerCase();return `<article class="scard" data-q="${esc(q)}"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumb(p))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
-   <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''} · ${ago(p.createdAt)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div></article>`}).join('');
+   <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''} · ${ago(p.createdAt)}${sponTag(p)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div></article>`}).join('');
   return `<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>
    <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos">
    <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">Sab</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
@@ -965,7 +966,7 @@ function playSheet(){
   const wa='https://wa.me/?text='+encodeURIComponent(p.cap+'\nRelsh Klik par dekho: '+location.origin+location.pathname);
   return `<div class="splayer"><div class="spbar"><button class="iconbtn" id="spx" aria-label="Close">\u2715</button></div>
    <video src="${esc(vsrc(p.vid))}" ${p.thumb&&okImg(p.thumb)?`poster="${p.thumb}"`:''} controls playsinline autoplay></video>
-   <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · \ud83c\udf99\ufe0f '+esc(p.lang):''} · ${ago(p.createdAt)}</small>${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
+   <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · \ud83c\udf99\ufe0f '+esc(p.lang):''} · ${ago(p.createdAt)}${sponTag(p)}</small>${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button><a class="wa" target="_blank" rel="noopener" href="${wa}" aria-label="Share on WhatsApp">${ic('share')}</a></div></div></div>`;
 }
 app.addEventListener('click',e=>{
@@ -1412,7 +1413,7 @@ const ZP={
  copy:()=>zinfo('Agar kisi ne aapki photo ya video bina ijazat daali hai, yahan bataiye. Hamari team dekhegi.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Kis ki post hai (@handle) aur kya problem hai?"></textarea><button class="btn" id="zps2">Copyright report bhejo</button>`+zinfo('Aap sirf wahi daalo jo aapka apna ho.'),
  mod:()=>zinfo('Hum in cheezon ko hatate hain: nafrat, dhamki, gandi tasveerein, dhokha, nakli account, kisi ka copyright.')+zinfo('Kisi post ke \u22ef se "Report" karo. Team review karke hatati hai. Kisi ko block ya mute bhi kar sakte ho.')+zinfo('<b>Aapki reports:</b>')+'<div id="myrep" class="small">Dekh rahe hain...</div>',
  export:()=>zinfo('Apna saara data ek file mein download karo (profile, posts ki list, settings, coins).')+'<button class="btn" id="zexp">Data download karo</button>',
- acct:()=>zinfo('Aapka account kis tarah ka hai?')+zch('acty',[['personal','Personal'],['creator','\ud83c\udfac Creator'],['business','\ud83c\udfe2 Business']],'personal')+zinfo('Creator ya Business chunne par aapke naam ke saath chhota nishan dikhta hai.'),
+ acct:()=>zinfo('Aapka account kis tarah ka hai?')+zch('acty',[['personal','Personal'],['creator','\ud83c\udfac Creator'],['business','\ud83c\udfe2 Business']],'personal')+zinfo('Creator ya Business chunne par aapke naam ke saath chhota nishan dikhta hai.')+zinfo('Brand ke liye sampark (Media Kit mein dikhega):')+`<input class="plain" id="zmkc" maxlength="60" placeholder="WhatsApp number ya email" value="${esc(SG().mkc||'')}"><button class="btn ghost" id="mkbtn">Media Kit dekho</button>`,
  insights:()=>{const ps=myPosts().filter(p=>!p.archived).map(p=>({p,l:(meta[p.id]||{}).likes||0,c:(meta[p.id]||{}).comments||0})).sort((a,b)=>(b.l+b.c)-(a.l+a.c));
    const row=x=>`<div class="zrow"><b>${esc((x.p.cap||'').slice(0,30))}<small>${esc(x.p.cat)} \u00b7 ${x.p.kind==='long'?'Stage':x.p.kind==='video'?'Clip':'Photo'}</small></b><span class="zbadge live">${x.l} Spark \u00b7 ${x.c} Thoughts</span></div>`;
    return ps.length?zinfo('Sabse achhi post:')+row(ps[0])+zinfo('Saari posts:')+ps.slice(0,15).map(row).join(''):'<div class="empty">Post daalo, phir yahan dikhega kaun si post chali.</div>'},
@@ -1457,7 +1458,7 @@ app.addEventListener('click',e=>{
 });
 app.addEventListener('change',e=>{
   if(!mem.set)return;const id=e.target.id;
-  if(id==='zdc')zsave({dcat:e.target.value});if(id==='zdl')zsave({dlang:e.target.value});
+  if(id==='zmkc')zsave({mkc:e.target.value.trim()});if(id==='zdc')zsave({dcat:e.target.value});if(id==='zdl')zsave({dlang:e.target.value});
 });
 {const st=document.createElement('style');st.textContent=`
 html.tz1 #view{zoom:1.12}html.tz2 #view{zoom:1.25}
@@ -1470,9 +1471,66 @@ body.hcon{--muted:var(--fg);--line:#6b7480}body.hcon .small,body.hcon small{opac
 .pt0{display:grid;place-items:center;width:100%;height:100%;font-size:26px}
 `;document.head.appendChild(st)}
 
+/* ---------- RK_KIT: Sponsored label + Media Kit ---------- */
+const sponTag=p=>p.spons?`<span class="spon">Sponsored${p.brand?' \u00b7 '+esc(p.brand):''}</span>`:'';
+const spx=()=>(mem.spon&&(mem.sbrand||'').trim())?{spons:true,brand:mem.sbrand.trim().slice(0,30)}:{};
+const sponBlock=()=>`<label class="zrow sponrow"><span><b>Sponsored post hai?</b><small>Brand ne paisa ya samaan diya ho to chuno. Label lagana zaroori hai.</small></span><input type="checkbox" id="spon" ${mem.spon?'checked':''}></label>${mem.spon?`<input class="plain" id="sbrand" maxlength="30" placeholder="Brand ka naam (zaroori)" value="${esc(mem.sbrand||'')}">`:''}`;
+const kitURL=uid=>location.origin+location.pathname.replace(/index\.html$/,'')+'?kit='+uid;
+try{const k0=new URLSearchParams(location.search).get('kit');if(k0)localStorage.setItem('rk.kit',k0)}catch(_){}
+function kitCheck(){
+  if(mem.kitDone)return;let k=null;try{k=localStorage.getItem('rk.kit')}catch(_){}
+  if(k&&S.users[k]){mem.kitDone=true;try{localStorage.removeItem('rk.kit')}catch(_){}openKit(k)}
+}
+async function openKit(uid){
+  mem.kit=uid;mem.kitN=null;mem.menu=false;render(true);
+  try{const c=await getCountFromServer(collection(db,'users',uid,'followers'));if(mem.kit===uid){mem.kitN=c.data().count;render(true)}}catch(_){}
+}
+function kitSheet(){
+  const uid=mem.kit,u=user(uid),mine=uid===S.uid,set=(uid===S.uid?S.me:S.users[uid]||{}).set||{};
+  const ps=S.posts.filter(p=>p.authorId===uid&&!p.archived&&(mine||visible(p)));
+  const L=x=>((meta[x.id]||{}).likes||0),C=x=>((meta[x.id]||{}).comments||0);
+  const likes=ps.reduce((a,p)=>a+L(p),0),cms=ps.reduce((a,p)=>a+C(p),0);
+  const fol=mine?S.followersN:(mem.kitN==null?'...':mem.kitN);
+  const cats={};ps.forEach(p=>cats[p.cat]=(cats[p.cat]||0)+1);
+  const topc=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+  const langs=[...new Set(ps.filter(p=>p.lang).map(p=>p.lang))];
+  const best=ps.slice().sort((a,b)=>(L(b)+C(b))-(L(a)+C(a))).slice(0,3);
+  const eng=ps.length?((likes+cms)/ps.length).toFixed(1):'0';
+  const sp=ps.filter(p=>p.spons).length;
+  const acty=({creator:'\ud83c\udfac Creator',business:'\ud83c\udfe2 Business'})[set.acty]||'Personal';
+  const stat=(n,l)=>`<div class="kst"><b>${n}</b><small>${l}</small></div>`;
+  const link=kitURL(uid),wa='https://wa.me/?text='+encodeURIComponent('Mera Media Kit (Relsh Klik): '+link);
+  return sheet(head('Media Kit','kitx')+`<div class="kithd">${avatar(u,64)}<div><b>${esc(u.name)}${bdg(uid)}</b><small>@${esc(u.handle)} \u00b7 ${acty}</small></div></div>
+   ${u.bio?`<p class="small" style="text-align:left">${esc(u.bio)}</p>`:''}
+   <div class="kgrid">${stat(fol,'Connections')}${stat(ps.length,'Posts')}${stat(likes,'Spark')}${stat(cms,'Thoughts')}${stat(eng,'Har post par asar')}${stat(sp,'Sponsored posts')}</div>
+   ${topc.length?`<div class="zsec">Topic</div><div class="reasons">${topc.map(c=>`<span class="chip on">${esc(c)}</span>`).join('')}</div>`:''}
+   ${langs.length?`<div class="zsec">Video ki bhasha</div><div class="reasons">${langs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}
+   ${best.length?`<div class="zsec">Sabse achhi posts</div>${best.map(p=>`<div class="zrow"><span class="zu">${p.kind==='photo'||!p.kind?(okImg(p.img)?`<img src="${p.img}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">`:'<i class="zn">\ud83d\udcf7</i>'):'<i class="zn">\ud83c\udfac</i>'}<b style="font-size:12.5px">${esc((p.cap||'').slice(0,34))}<small>${esc(p.cat)}</small></b></span><span class="zbadge live">${L(p)} Spark</span></div>`).join('')}`:''}
+   <div class="zsec">Brand ke liye sampark</div><p class="small" style="text-align:left">${set.mkc?esc(set.mkc):(mine?'Abhi likha nahin. Settings \u2192 Account Type mein apna WhatsApp ya email likho.':'Yahin sandesh bhejo.')}</p>
+   ${mine?`<a class="btn" target="_blank" rel="noopener" style="text-align:center;display:block" href="${wa}">WhatsApp par share karo</a><button class="btn ghost" id="kitcopy">Link copy</button>`:`<button class="btn" id="kitmsg" data-kuid="${uid}">Brand deal ke liye sandesh bhejo</button>`}
+   <p class="small" style="text-align:left">Ye aankde Relsh Klik ke hain aur app khud ginta hai.</p>`);
+}
+app.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(t.closest('#mkbtn')){openKit(S.uid);return}
+  if(t.closest('#kitx')){mem.kit=null;render(true);return}
+  if(t.closest('#kitcopy')){const l=kitURL(S.uid);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(()=>toast('Link copy ho gaya'),()=>toast(l));else toast(l);return}
+  if((b=t.closest('#kitmsg'))){const id=b.dataset.kuid;mem.kit=null;render(true);openThread(id);return}
+});
+app.addEventListener('change',e=>{
+  if(e.target.id==='spon'){mem.spon=e.target.checked;if(!mem.spon)mem.sbrand='';const c=$('cap');if(c)mem.capDraft=c.value;if(typeof saveLd==='function')saveLd();render(true)}
+});
+app.addEventListener('input',e=>{if(e.target.id==='sbrand')mem.sbrand=e.target.value});
+{const st=document.createElement('style');st.textContent=`
+.spon{display:inline-block;font-size:10px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--coral);color:#fff;margin-left:6px;vertical-align:middle}
+.sponrow input[type=checkbox]{width:22px;height:22px;flex:none}
+.kithd{display:flex;align-items:center;gap:12px}.kithd b{display:block;font-size:17px}.kithd small{color:var(--muted)}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kst{background:var(--soft);border-radius:14px;padding:10px 4px;text-align:center}.kst b{display:block;font-size:19px}.kst small{display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
-  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=mem.nf=mem.xshare=false;mem.dayDone=false;render(true);return}
+  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=mem.nf=mem.xshare=mem.kit=false;mem.dayDone=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
