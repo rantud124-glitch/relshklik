@@ -251,7 +251,7 @@ function profileView(){
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
    <div class="pbtns2"><button id="editp">Edit Profile</button><a id="shp" class="solid" target="_blank" rel="noopener" href="${wa}">Share Profile</a></div></div></div>
    <div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
-   <button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
+   <button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Live awaaz mein dost se baat karo</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
    <div class="sec">People to Connect</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>');
 }
 const sheet=inner=>`<div class="sheet"><div>${inner}</div></div>`;
@@ -310,7 +310,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v14</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v15</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -523,6 +523,7 @@ function gestStep(g,info,t,clips){
 window.__rkGest={handInfo,gestStep,newG};
 const GNAME={home:'Feed',reels:'Clips',stage:'Stage',explore:'Search',me:'Hub'};
 function gAct(a){
+  if(a==='party'){rmOpenList();return}
   if(a&&a.indexOf('go:')===0){const t=a.slice(3);const b=document.querySelector('.nav [data-nav="'+t+'"]');if(b&&S.tab!==t){b.click();toast('\u2192 '+(GNAME[t]||t))}return}
   const nr=document.querySelector('.reels');if(!nr)return;
   const rs=[...nr.querySelectorAll('.reel')],h=nr.clientHeight||1,now0=performance.now();let i=Math.max(0,Math.min(rs.length-1,Math.round(nr.scrollTop/h)));if(gs.tgtT>now0&&gs.tgt!=null&&(a==='next'||a==='prev'))i=gs.tgt;const go=j=>{gs.tgt=j;gs.tgtT=now0+650;nr.scrollTo({top:j*h,behavior:'smooth'})};
@@ -697,6 +698,7 @@ const VCMD=[
  [/\b(voice off|mic off|band karo|mic band|voice band)\b/,'off'],
  [/\b(pause|play|resume|ruko|rukho|chalao|stop video)\b/,'pause'],
  [/\b(like|spark|pasand|love)\b/,'like'],
+ [/\b(party|party room|rooms?)\b/,'party'],
  [/\b(stage|lambi video|long video|cinema|film|films)\b/,'go:stage'],
  [/\b(clips?|reels?|video|videos)\b/,'go:reels'],
  [/\b(search|explore|khojo|khoj)\b/,'go:explore'],
@@ -1036,6 +1038,293 @@ select.plain{width:100%;border:1.5px solid var(--line);border-radius:14px;paddin
 .scard[hidden]{display:none!important}
 .spinfo details{font-size:13px;opacity:.95}.spinfo summary{font-weight:700;cursor:pointer}.spdesc{white-space:pre-wrap;margin-top:6px;font-size:13px;opacity:.9}
 .sptags{display:flex;gap:6px;flex-wrap:wrap}.sptags span{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.16)}
+`;document.head.appendChild(st)}
+
+/* ---------- RK_ROOM: Live Party Voice Chat (rooms, group voice, text chat, gifts) ---------- */
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+const GIFTS=[['\ud83c\udf39','Gulab',5],['\ud83c\udf89','Party',20],['\ud83d\udc51','Crown',50],['\ud83d\ude80','Rocket',100]];
+const SEATS=6;
+const rm={list:[],lang:'All',cur:null,room:null,members:{},msgs:[],peers:{},pre:{},local:null,role:'listener',mic:false,subs:[],timers:[],auds:{},talk:{},ana:{},sid:'',joinT:0,handled:{}};
+const rmq=id=>document.getElementById(id);window.__rkRoom=rm;
+function rmClean(){rm.cur=null;rm.room=null;rm.members={};rm.msgs=[];rm.peers={};rm.pre={};rm.local=null;rm.role='listener';rm.mic=false;rm.subs=[];rm.timers=[];rm.auds={};rm.talk={};rm.ana={};rm.handled={}}
+/* ----- room list ----- */
+let rmListUnsub=null,rmListTimer=0;
+function rmOpenList(){
+  if(rmq('rlist')||rm.cur)return;
+  const o=document.createElement('div');o.id='rlist';o.className='rmov';document.body.appendChild(o);document.body.classList.add('roomopen');
+  rmSubList();rmListTimer=setInterval(rmSubList,60000);rmListDraw();
+}
+function rmSubList(){
+  if(rmListUnsub)rmListUnsub();
+  rmListUnsub=onSnapshot(query(collection(db,'rooms'),where('lastActive','>',Date.now()-180000),limit(40)),s=>{rm.list=s.docs.map(d=>({id:d.id,...d.data()}));rmListDraw()},e=>toast(errMsg(e)));
+}
+function rmCloseList(){
+  if(rmListUnsub)rmListUnsub();rmListUnsub=null;clearInterval(rmListTimer);
+  const o=rmq('rlist');if(o)o.remove();const c=rmq('rcreate');if(c)c.remove();
+  if(!rm.cur)document.body.classList.remove('roomopen');
+}
+function rmListDraw(){
+  const o=rmq('rlist');if(!o)return;
+  const list=rm.list.filter(r=>rm.lang==='All'||r.lang===rm.lang).sort((a,b)=>(b.lastActive||0)-(a.lastActive||0));
+  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rlx" aria-label="Back">\u2039</button><div><b>Party Rooms</b><small>Live awaaz mein baat karo</small></div><button class="btn sm" id="rlnew">+ Room banao</button></div>
+   <div class="cathscroll" style="padding:0 14px"><button class="chip ${rm.lang==='All'?'on':''}" data-rl="All">Sab bhasha</button>${LANGS.map(l=>`<button class="chip ${rm.lang===l?'on':''}" data-rl="${l}">${l}</button>`).join('')}</div>
+   <div class="rmlist">${list.length?list.map(r=>{const h=user(r.hostId);return `<button class="rmcard" data-rj="${r.id}">${avatar(h,44)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.topic||'Gappe')} \u00b7 ${esc(r.lang||'Hindi')} \u00b7 @${esc(h.handle)}</small></div><span class="rmlive">\u25cf Live</span></button>`}).join(''):`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Abhi koi room live nahin</h3><p>Pehla room aap banao. Dost bulao aur baat karo.</p></div>`}</div>`;
+}
+function rmCreateForm(){
+  if(rmq('rcreate'))return;
+  const o=document.createElement('div');o.id='rcreate';o.className='rmov';
+  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rcx" aria-label="Back">\u2039</button><div><b>Naya Party Room</b></div></div><div class="rmform">
+   <div class="small">Room ka naam</div><input class="plain" id="rcn" maxlength="40" placeholder="jaise: Raat ki gappe">
+   <div class="small">Topic</div><select class="plain" id="rct2">${['Gappe'].concat(CATS.slice(1)).map(c=>`<option>${c}</option>`).join('')}</select>
+   <div class="small">Bhasha</div><select class="plain" id="rcl">${LANGS.map(l=>`<option>${l}</option>`).join('')}</select>
+   <div class="tip">Room mein ${SEATS} log bol sakte hain, baaki sun sakte hain aur likh sakte hain. Mic ki permission aapko deni hogi.</div>
+   <button class="btn" id="rcgo">Room shuru karo</button></div>`;
+  document.body.appendChild(o);
+}
+async function rmCreate(){
+  const name=(rmq('rcn').value||'').trim();if(!name){toast('Room ka naam likho');return}
+  const btn=rmq('rcgo');btn.disabled=true;btn.textContent='Ban raha hai...';
+  try{
+    const room={name,topic:rmq('rct2').value,lang:rmq('rcl').value,hostId:S.uid,createdAt:Date.now(),lastActive:Date.now()};
+    const r=await addDoc(collection(db,'rooms'),room);
+    const c=rmq('rcreate');if(c)c.remove();rmCloseList();rmJoin(r.id,room,true);
+  }catch(e){toast(errMsg(e));btn.disabled=false;btn.textContent='Room shuru karo'}
+}
+/* ----- join / leave ----- */
+function rmShell(room){
+  const o=document.createElement('div');o.id='room';o.className='rmov dark';
+  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rmleave" aria-label="Leave">\u2039</button><div style="flex:1;min-width:0"><b>${esc(room.name)}</b><small>${esc(room.topic||'Gappe')} \u00b7 \ud83c\udf99\ufe0f ${esc(room.lang||'Hindi')}</small></div><span class="rmlive">\u25cf Live</span></div>
+   <div class="rmseats" id="rmseats"></div><div class="rmlis" id="rmlis"></div><div class="rmchat" id="rmchat"></div>
+   <div class="rmbar"><button id="rmmic" class="rmmic" aria-label="Mic"></button><input id="rmi" maxlength="120" placeholder="Kuch likho..." autocomplete="off"><button id="rmsend" class="rmsend" aria-label="Send">\u27a4</button><button id="rmgift" class="rmsend" aria-label="Gift">\ud83c\udf81</button></div><div id="rmpop"></div>`;
+  document.body.appendChild(o);
+}
+async function rmJoin(id,room,host){
+  if(rm.cur)return;rmClean();rm.cur=id;rm.room=room;rm.sid=Math.random().toString(36).slice(2,8);rm.joinT=Date.now();
+  document.body.classList.add('roomopen');rmShell(room);
+  try{const AC=window.AudioContext||window.webkitAudioContext;rm.ac=AC?new AC():null;if(rm.ac&&rm.ac.state==='suspended')rm.ac.resume()}catch(_){rm.ac=null}
+  if(host)await rmGoSpeaker(true);
+  await rmPutMe();
+  const rid=id;
+  rm.subs.push(onSnapshot(collection(db,'rooms',rid,'members'),s=>{
+    const m={};s.docs.forEach(d=>m[d.id]=d.data());rm.members=m;
+    if(m[S.uid]&&m[S.uid].kick){toast('Host ne aapko room se hataya');rmLeave();return}
+    rmSync();rmDrawMembers()},e=>toast(errMsg(e))));
+  rm.subs.push(onSnapshot(query(collection(db,'rooms',rid,'messages'),orderBy('ts','desc'),limit(50)),s=>{
+    const arr=s.docs.map(d=>({id:d.id,...d.data()})).reverse();
+    arr.forEach(x=>{if(!rm.handled['m'+x.id]){rm.handled['m'+x.id]=1;if(x.kind==='gift'&&x.ts>=rm.joinT-2000)rmPop(x)}});
+    rm.msgs=arr;rmDrawChat()},e=>{}));
+  rm.subs.push(onSnapshot(query(collection(db,'rooms',rid,'signals'),where('to','==',S.uid)),s=>{
+    s.docs.forEach(d=>{if(rm.handled['s'+d.id])return;rm.handled['s'+d.id]=1;const x=d.data();deleteDoc(d.ref).catch(()=>{});if(Date.now()-(x.ts||0)<60000)rmSignal(x).catch(()=>{})})},e=>{}));
+  rm.timers.push(setInterval(()=>{if(!rm.cur)return;setDoc(doc(db,'rooms',rid,'members',S.uid),{ts:Date.now()},{merge:true}).catch(()=>{});rm.hb=(rm.hb||0)+1;if(rm.hb%2===0)setDoc(doc(db,'rooms',rid),{lastActive:Date.now()},{merge:true}).catch(()=>{});rmSync()},30000));
+  rm.timers.push(setInterval(rmTalkTick,200));
+  rmDrawMembers();rmDrawChat();
+  toast(host?'Room live ho gaya \ud83c\udf99\ufe0f':'Room mein aa gaye');
+}
+function rmPutMe(){
+  return setDoc(doc(db,'rooms',rm.cur,'members',S.uid),{role:rm.role,mic:rm.mic,ts:Date.now(),sid:rm.sid,kick:false},{merge:true}).catch(e=>toast(errMsg(e)));
+}
+async function rmLeave(){
+  const id=rm.cur;if(!id)return;
+  rm.timers.forEach(clearInterval);rm.subs.forEach(u=>{try{u()}catch(_){}});
+  Object.keys(rm.peers).forEach(rmClosePeer);
+  if(rm.local)rm.local.getTracks().forEach(t=>t.stop());
+  Object.values(rm.auds).forEach(a=>a.remove());try{rm.ac&&rm.ac.close()}catch(_){}
+  const others=Object.entries(rm.members).filter(([u,m])=>u!==S.uid&&Date.now()-m.ts<75000).length;
+  const rmo=rmq('room');if(rmo)rmo.remove();document.body.classList.remove('roomopen');
+  rmClean();
+  try{await deleteDoc(doc(db,'rooms',id,'members',S.uid));if(!others)await deleteDoc(doc(db,'rooms',id))}catch(_){}
+}
+window.addEventListener('pagehide',()=>{if(rm.cur){try{deleteDoc(doc(db,'rooms',rm.cur,'members',S.uid))}catch(_){}}});
+async function rmGoSpeaker(silent){
+  if(rm.role==='speaker')return true;
+  const sp=Object.values(rm.members).filter(m=>m.role==='speaker'&&Date.now()-m.ts<75000).length;
+  if(sp>=SEATS&&!silent){toast('Saari seat bhar gayi');return false}
+  try{rm.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){toast('Bolne ke liye mic ki permission do');return false}
+  rm.role='speaker';rm.mic=true;rmWatch('me',rm.local);
+  if(rm.cur){Object.keys(rm.peers).forEach(rmClosePeer);await rmPutMe();rmSync();rmDrawMembers()}
+  return true;
+}
+async function rmGoListener(){
+  if(rm.role!=='speaker')return;
+  if(rm.local)rm.local.getTracks().forEach(t=>t.stop());rm.local=null;rm.role='listener';rm.mic=false;
+  Object.keys(rm.peers).forEach(rmClosePeer);await rmPutMe();rmSync();rmDrawMembers();
+}
+function rmToggleMic(){
+  if(rm.role!=='speaker'){rmGoSpeaker();return}
+  rm.mic=!rm.mic;rm.local.getAudioTracks().forEach(t=>t.enabled=rm.mic);rmPutMe();rmDrawMembers();
+}
+/* ----- WebRTC mesh (signalling through Firestore) ----- */
+function rmSend(to,type,data,ep){return addDoc(collection(db,'rooms',rm.cur,'signals'),{from:S.uid,to,type,data:JSON.stringify(data),ep,ts:Date.now()}).catch(()=>{})}
+function rmMakePc(id,ep,sig){
+  const pc=new RTCPeerConnection(ICE),p={pc,ep,sig,buf:[],st:'connecting'};rm.peers[id]=p;
+  pc.onicecandidate=e=>{if(e.candidate)rmSend(id,'ice',e.candidate.toJSON(),ep)};
+  pc.ontrack=e=>{
+    let a=rm.auds[id];if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.style.display='none';document.body.appendChild(a);rm.auds[id]=a}
+    a.srcObject=e.streams[0]||new MediaStream([e.track]);a.play().catch(()=>{});rmWatch(id,a.srcObject);
+  };
+  pc.onconnectionstatechange=()=>{p.st=pc.connectionState;if(pc.connectionState==='failed'||pc.connectionState==='closed'){if(rm.peers[id]===p){rmClosePeer(id);setTimeout(rmSync,2500)}}};
+  return p;
+}
+function rmClosePeer(id){
+  const p=rm.peers[id];if(p){try{p.pc.close()}catch(_){}delete rm.peers[id]}
+  const a=rm.auds[id];if(a){a.srcObject=null;a.remove();delete rm.auds[id]}
+  delete rm.ana[id];delete rm.talk[id];
+}
+function rmSync(){
+  if(!rm.cur)return;const now=Date.now();
+  Object.keys(rm.members).forEach(id=>{
+    const m=rm.members[id];if(id===S.uid||now-m.ts>=75000)return;
+    const need=m.role==='speaker'||rm.role==='speaker',sig=m.role+':'+m.sid,p=rm.peers[id];
+    if(!need){if(p)rmClosePeer(id);return}
+    if(p&&p.sig!==sig)rmClosePeer(id);
+    if(!rm.peers[id]&&S.uid<id)rmCall(id,sig);
+  });
+  Object.keys(rm.peers).forEach(id=>{const m=rm.members[id];if(!m||now-m.ts>=75000)rmClosePeer(id)});
+}
+async function rmCall(id,sig){
+  const ep=Date.now(),p=rmMakePc(id,ep,sig);
+  if(rm.local)rm.local.getTracks().forEach(t=>p.pc.addTrack(t,rm.local));else p.pc.addTransceiver('audio',{direction:'recvonly'});
+  const off=await p.pc.createOffer();await p.pc.setLocalDescription(off);
+  rmSend(id,'offer',p.pc.localDescription.toJSON(),ep);
+}
+async function rmSignal(x){
+  const from=x.from,data=JSON.parse(x.data);
+  if(x.type==='offer'){
+    rmClosePeer(from);const m=rm.members[from]||{},p=rmMakePc(from,x.ep,m.role+':'+m.sid);
+    await p.pc.setRemoteDescription(data);
+    if(rm.local)rm.local.getTracks().forEach(t=>p.pc.addTrack(t,rm.local));
+    const ans=await p.pc.createAnswer();await p.pc.setLocalDescription(ans);
+    rmSend(from,'answer',p.pc.localDescription.toJSON(),x.ep);
+    (rm.pre[from]||[]).filter(c=>c.ep===x.ep).forEach(c=>p.pc.addIceCandidate(c.d).catch(()=>{}));delete rm.pre[from];
+    p.buf.forEach(c=>p.pc.addIceCandidate(c).catch(()=>{}));p.buf=[];
+  }else if(x.type==='answer'){
+    const p=rm.peers[from];if(!p||p.ep!==x.ep||p.pc.remoteDescription)return;
+    await p.pc.setRemoteDescription(data);p.buf.forEach(c=>p.pc.addIceCandidate(c).catch(()=>{}));p.buf=[];
+  }else if(x.type==='ice'){
+    const p=rm.peers[from];
+    if(p&&p.ep===x.ep){if(p.pc.remoteDescription)p.pc.addIceCandidate(data).catch(()=>{});else p.buf.push(data)}
+    else if(!p){(rm.pre[from]=rm.pre[from]||[]).push({ep:x.ep,d:data})}
+  }
+}
+/* ----- who is talking (glow ring) ----- */
+function rmWatch(id,stream){
+  if(!rm.ac||!stream||rm.ana[id])return;
+  try{const src=rm.ac.createMediaStreamSource(stream),an=rm.ac.createAnalyser();an.fftSize=256;src.connect(an);rm.ana[id]=an}catch(_){}
+}
+function rmTalkTick(){
+  Object.keys(rm.ana).forEach(id=>{
+    const an=rm.ana[id],buf=new Uint8Array(an.fftSize);an.getByteTimeDomainData(buf);let s=0;for(const v of buf){const d=(v-128)/128;s+=d*d}
+    const on=Math.sqrt(s/buf.length)>0.03&&(id!=='me'||rm.mic),uid=id==='me'?S.uid:id;
+    if(rm.talk[id]!==on){rm.talk[id]=on;const el=document.querySelector('[data-ru="'+uid+'"]');if(el)el.classList.toggle('talk',on)}
+  });
+}
+/* ----- drawing ----- */
+function rmDrawMembers(){
+  const so=rmq('rmseats');if(!so)return;const now=Date.now();
+  const fresh=Object.entries(rm.members).filter(([id,m])=>now-m.ts<75000).map(([id,m])=>({id,...m,u:user(id)}));
+  const sp=fresh.filter(m=>m.role==='speaker').sort((a,b)=>(a.sid||'').localeCompare(b.sid||'')),ls=fresh.filter(m=>m.role!=='speaker');
+  let h='';
+  for(let i=0;i<SEATS;i++){const m=sp[i];
+    h+=m?`<button class="seat ${rm.talk[m.id===S.uid?'me':m.id]?'talk':''}" data-ru="${m.id}" data-rmem="${m.id}">${avatar(m.u,56)}<span class="smic ${m.mic?'':'off'}">${m.mic?'\ud83c\udfa4':'\ud83d\udd07'}</span><b>${esc(m.u.name)}${m.id===(rm.room||{}).hostId?' \ud83d\udc51':''}</b></button>`:`<button class="seat empty" data-rseat="1"><span class="plus">+</span><b>Khali</b></button>`}
+  so.innerHTML=h;
+  const lo=rmq('rmlis');if(lo)lo.innerHTML=ls.length?`<small>Sun rahe hain (${ls.length})</small><div class="lrow">${ls.map(m=>`<button class="lav" data-rmem="${m.id}" title="${esc(m.u.name)}">${avatar(m.u,34)}</button>`).join('')}</div>`:'<small>Abhi koi sunne wala nahin</small>';
+  const mb=rmq('rmmic');if(mb){mb.className='rmmic '+(rm.role==='speaker'?(rm.mic?'on':'off'):'');mb.textContent=rm.role==='speaker'?(rm.mic?'\ud83c\udfa4':'\ud83d\udd07'):'\u270b Bolo'}
+}
+function rmDrawChat(){
+  const c=rmq('rmchat');if(!c)return;const my=uset(S.uid),hw=my.hw||[];
+  const rows=rm.msgs.filter(m=>!S.blocked[m.uid]&&!(m.kind!=='gift'&&hw.length&&hw.some(w=>(m.text||'').toLowerCase().includes(w))));
+  const near=c.scrollHeight-c.scrollTop-c.clientHeight<80;
+  c.innerHTML=rows.map(m=>m.kind==='gift'?`<div class="cm gift">${m.gift} <b>@${esc(m.handle)}</b> ne <b>@${esc(m.toHandle)}</b> ko ${esc(m.gname)} bheja</div>`:`<div class="cm"><b>${esc(m.handle)}</b> ${esc(m.text)}</div>`).join('')||'<div class="cm sys">Chat shuru karo. Pyaar se baat karo \ud83d\ude42</div>';
+  if(near)c.scrollTop=c.scrollHeight;
+}
+function rmPop(m){
+  const p=rmq('rmpop');if(!p)return;const e=document.createElement('div');e.className='gpop';e.innerHTML=`<span>${m.gift}</span><small>@${esc(m.handle)} \u2192 @${esc(m.toHandle)}</small>`;p.appendChild(e);setTimeout(()=>e.remove(),2600);
+}
+async function rmSendText(){
+  const i=rmq('rmi'),t=(i.value||'').trim();if(!t||!rm.cur)return;i.value='';
+  addDoc(collection(db,'rooms',rm.cur,'messages'),{uid:S.uid,handle:(S.me||{}).handle||'user',text:t.slice(0,120),kind:'text',ts:Date.now()}).catch(e=>toast(errMsg(e)));
+}
+function rmMemberSheet(uid){
+  const old=rmq('rmact');if(old)old.remove();const u=user(uid),host=(rm.room||{}).hostId===S.uid;
+  const o=document.createElement('div');o.id='rmact';o.className='rmmodal';
+  o.innerHTML=`<div class="rmbox"><div style="display:flex;align-items:center;gap:10px">${avatar(u,44)}<div><b>${esc(u.name)}</b><small style="display:block;opacity:.7">@${esc(u.handle)}</small></div></div>
+   ${uid!==S.uid?`<button class="btn" data-gto="${uid}">\ud83c\udf81 Gift bhejo</button>`:(rm.role==='speaker'?'<button class="btn ghost" id="rmdown">Seat chhodo (sirf suno)</button>':'')}
+   ${host&&uid!==S.uid?`<button class="btn ghost" data-kick="${uid}">Room se hatao</button>`:''}<button class="small" id="rmclose">Band karo</button></div>`;
+  rmq('room').appendChild(o);
+}
+function rmGiftSheet(to){
+  const old=rmq('rmact');if(old)old.remove();const u=user(to),coins=(S.me||{}).coins||0;
+  const o=document.createElement('div');o.id='rmact';o.className='rmmodal';
+  o.innerHTML=`<div class="rmbox"><b>@${esc(u.handle)} ko gift bhejo</b><small style="opacity:.75">Aapke ${coins} Spark Coins. Receiver ko 80% milte hain.</small>
+   <div class="gfts">${GIFTS.map((g,i)=>`<button class="gft" data-gi="${i}" data-gto="${to}" ${coins<g[2]?'disabled':''}><span>${g[0]}</span><b>${g[1]}</b><small>${g[2]} coins</small></button>`).join('')}</div><button class="small" id="rmclose">Band karo</button></div>`;
+  rmq('room').appendChild(o);
+}
+async function rmGift(i,to){
+  const g=GIFTS[i],me=S.me||{};if(!g||to===S.uid)return;
+  if((me.coins||0)<g[2]){toast('Coins kam hain');return}
+  try{const b=writeBatch(db);
+    b.set(doc(db,'users',S.uid),{coins:increment(-g[2])},{merge:true});
+    b.set(doc(db,'users',to),{coins:increment(Math.floor(g[2]*0.8))},{merge:true});await b.commit();
+    me.coins=(me.coins||0)-g[2];S.me=me;
+    addDoc(collection(db,'rooms',rm.cur,'messages'),{uid:S.uid,handle:me.handle||'user',kind:'gift',gift:g[0],gname:g[1],to,toHandle:user(to).handle,c:g[2],ts:Date.now()}).catch(()=>{});
+    toast(g[0]+' bhej diya!');
+  }catch(e){toast(errMsg(e))}
+  const a=rmq('rmact');if(a)a.remove();
+}
+document.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(t.closest('#rmbtn')){mem.menu=false;rmOpenList();return}
+  if(rmq('rlist')||rmq('rcreate')){
+    if(t.closest('#rlx')){rmCloseList();return}
+    if(t.closest('#rlnew')){rmCreateForm();return}
+    if(t.closest('#rcx')){const c=rmq('rcreate');if(c)c.remove();return}
+    if(t.closest('#rcgo')){rmCreate();return}
+    if((b=t.closest('[data-rl]'))){rm.lang=b.dataset.rl;rmListDraw();return}
+    if((b=t.closest('[data-rj]'))){const r=rm.list.find(x=>x.id===b.dataset.rj);if(r){rmCloseList();rmJoin(r.id,r,false)}return}
+  }
+  if(!rm.cur)return;
+  if(t.closest('#rmleave')){rmLeave();return}
+  if(t.closest('#rmmic')){rmToggleMic();return}
+  if(t.closest('#rmsend')){rmSendText();return}
+  if(t.closest('#rmgift')){const h=(rm.room||{}).hostId;const first=h&&h!==S.uid?h:Object.keys(rm.members).find(u=>u!==S.uid);if(first)rmGiftSheet(first);else toast('Abhi koi aur room mein nahin');return}
+  if(t.closest('#rmclose')){const a=rmq('rmact');if(a)a.remove();return}
+  if(t.closest('#rmdown')){const a=rmq('rmact');if(a)a.remove();rmGoListener();return}
+  if((b=t.closest('[data-rseat]'))){if(rm.role!=='speaker')rmGoSpeaker();return}
+  if((b=t.closest('[data-rmem]'))){rmMemberSheet(b.dataset.rmem);return}
+  if((b=t.closest('[data-gi]'))){rmGift(+b.dataset.gi,b.dataset.gto);return}
+  if((b=t.closest('[data-gto]'))){rmGiftSheet(b.dataset.gto);return}
+  if((b=t.closest('[data-kick]'))){setDoc(doc(db,'rooms',rm.cur,'members',b.dataset.kick),{kick:true},{merge:true}).catch(()=>{});const a=rmq('rmact');if(a)a.remove();toast('Hata diya');return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='rmi'){e.preventDefault();rmSendText()}});
+{const st=document.createElement('style');st.textContent=`
+.rmov{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;overflow-y:auto}
+.rmov.dark{background:linear-gradient(180deg,#1b1240,#0b1220);color:#fff;overflow:hidden}
+.rmtop{display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 14px 10px}.rmtop b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmtop small{display:block;opacity:.7;font-size:11.5px}.rmtop>div{flex:1;min-width:0}
+.rmov.dark .iconbtn{background:rgba(255,255,255,.14);color:#fff;border:0;font-size:22px}
+.rmlive{font-size:11px;font-weight:800;color:#ff5a5f;white-space:nowrap}
+.rmlist{display:grid;gap:10px;padding:6px 14px 24px}
+.rmcard{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);text-align:left;width:100%;color:inherit}.rmcard small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}.rmcard b{display:block;font-size:14.5px}
+.rmform{display:grid;gap:8px;padding:6px 16px 24px}
+.rmseats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 16px}
+.seat{display:grid;justify-items:center;gap:4px;position:relative;color:inherit;padding:6px 0;background:none;border:0}.seat b{font-size:11.5px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .av{box-shadow:0 0 0 3px transparent;transition:box-shadow .12s}.seat.talk .av{box-shadow:0 0 0 3px #3ddc97,0 0 18px #3ddc97}
+.seat.empty .plus{width:56px;height:56px;border-radius:50%;border:2px dashed rgba(255,255,255,.35);display:grid;place-items:center;font-size:24px;opacity:.8}.seat.empty b{opacity:.55;font-weight:600}
+.smic{position:absolute;top:44px;right:calc(50% - 38px);font-size:13px;background:#0b1220;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;border:2px solid #1b1240}.smic.off{background:#5b2230}
+.rmlis{padding:4px 16px}.rmlis small{opacity:.7;font-size:11px}.lrow{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.lav{flex:none;background:none;border:0;padding:0}
+.rmchat{flex:1;min-height:0;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:6px}
+.cm{font-size:13px;background:rgba(255,255,255,.08);padding:6px 10px;border-radius:12px;align-self:flex-start;max-width:92%;word-break:break-word}.cm b{color:#ffd36b}.cm.gift{background:rgba(255,107,99,.2)}.cm.sys{opacity:.7;background:none}
+.rmbar{display:flex;gap:8px;align-items:center;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:rgba(0,0,0,.25)}
+.rmbar input{flex:1;min-width:0;border:0;border-radius:99px;padding:11px 14px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px}.rmbar input::placeholder{color:rgba(255,255,255,.55)}
+.rmmic{flex:none;min-width:48px;height:44px;border-radius:99px;border:0;font-weight:800;font-size:15px;padding:0 14px;background:#12a594;color:#fff}.rmmic.on{background:#12a594}.rmmic.off{background:#8c2f3f}
+.rmsend{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px}
+.rmmodal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:5}.rmbox{background:#fff;color:#0b1220;width:100%;border-radius:24px 24px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px}.rmbox small{display:block}
+.gfts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gft{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:1.5px solid var(--line);background:#f6f8fa;color:#0b1220}.gft:disabled{opacity:.4}.gft span{font-size:26px}.gft b{font-size:12px}.gft small{font-size:10.5px;color:#5b6573}
+#rmpop{position:absolute;left:0;right:0;top:35%;pointer-events:none;display:grid;justify-items:center}
+.gpop{display:grid;justify-items:center;animation:gpop 2.6s ease-out forwards}.gpop span{font-size:84px}.gpop small{background:rgba(0,0,0,.55);padding:3px 10px;border-radius:99px;font-size:12px}
+@keyframes gpop{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}80%{opacity:1}100%{transform:translateY(-80px);opacity:0}}
+body.roomopen #ghf,body.roomopen #gvf{display:none!important}
+.rmcard{margin:0}.rmbtn2{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:10px 0;padding:12px 14px;border-radius:18px;border:0;color:#fff;font-weight:800;background:linear-gradient(135deg,#7c3aed,#e11d6a);text-align:left}.rmbtn2 small{display:block;font-weight:600;opacity:.92;font-size:11.5px;margin-top:2px}.rmbtn2 i{font-style:normal;font-size:22px}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
