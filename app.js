@@ -61,6 +61,7 @@ const IC={
  menu:'<path d="M4 7h16M4 12h16M4 17h10"/>',
  grid:'<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
  wa:'<path d="M21 12a9 9 0 0 1-13.400 7.800L3 21l1.300-4.400A9 9 0 1 1 21 12z"/><path d="M9 8.500c0 3.500 3 6.500 6.500 6.500l1-1.500-2-1-1 .8c-1-.5-2-1.500-2.500-2.500l.8-1-1-2z"/>',
+ save:'<path d="M6 3h12v18l-6-4-6 4z"/>',
  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.700 21a2 2 0 0 1-3.400 0"/>',
  spark:'<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16l.7 1.800L21.500 18.500l-1.800.7L19 21l-.7-1.800-1.800-.7 1.800-.7z"/>',
  share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/>',
@@ -136,11 +137,11 @@ function authBind(){
 
 /* ---------- data ---------- */
 function stopData(){unsubs.forEach(u=>u());unsubs=[];if(unsubThread)unsubThread();if(unsubCm)unsubCm();unsubThread=unsubCm=null;
-  S.users={};S.posts=[];S.following={};S.followersN=0;S.blocked={};S.chats=[]}
+  S.users={};S.posts=[];S.following={};S.followersN=0;S.blocked={};S.chats=[];S.notifs=[];mem.nsub=false;mem.sessDone=false}
 function startData(){
   stopData();const uid=S.uid,D=(d,s)=>d.data({serverTimestamps:'estimate'});
   const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,e=>{if(e.code!=='permission-denied')toast(errMsg(e))}));
-  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme()}rr()});
+  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart()}rr()});
   sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(60)),s=>{S.posts=s.docs.map(d=>({id:d.id,...D(d)}));S.posts.forEach(p=>ensureMeta(p.id));rr()});
   sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>S.following[d.id]=true);rr()});
   sub(collection(db,'users',uid,'followers'),s=>{S.followersN=s.size;rr()});
@@ -156,7 +157,8 @@ async function ensureMeta(id){
 }
 function uset(id){const u=id===S.uid?S.me:S.users[id];return (u&&u.set)||{}}
 function visible(p){
-  if(S.blocked[p.authorId])return false;if(p.authorId===S.uid)return true;
+  if(S.blocked[p.authorId])return false;if(p.archived)return false;if(p.authorId===S.uid)return true;
+  if((uset(S.uid).hc||[]).includes(p.cat))return false;
   if(uset(p.authorId).priv&&!S.following[p.authorId])return false;
   const my=uset(S.uid);if((my.muted||[]).includes(p.authorId))return false;
   const hw=my.hw||[];if(hw.length){const c=(p.cap||'').toLowerCase();if(hw.some(w=>c.includes(w)))return false}
@@ -175,20 +177,20 @@ function postHTML(p){
    <div class="art">${art}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button>
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments} Thoughts</span></button>
-   <a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('share')}</a></div>
-   <div class="pcap"><b>${esc(u.handle)}</b> ${esc(p.cap)}</div></article>`;
+   ${waA(p,u)}${favBtn(p)}</div>
+   <div class="pcap"><b>${esc(u.handle)}</b> ${esc(p.cap)}${trLink(p.cap)}</div></article>`;
 }
 function homeView(){
   const chips=`<div class="chips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
-  const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&p.kind!=='long'&&(S.cat==='All'||p.cat===S.cat)).sort((a,b)=>bst(b.authorId)-bst(a.authorId));
+  const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&p.kind!=='long'&&(S.cat==='All'||p.cat===S.cat)).filter(feedFilt).sort(feedSort);
   return chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap Create to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
 }
 function reelHTML(p){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0},mine=p.authorId===S.uid,f=S.following[p.authorId];
-  return `<section class="reel" data-rid="${p.id}"><video src="${esc(p.vid)}" poster="${esc(thumbOf(p.vid))}" playsinline loop preload="metadata"></video>
+  return `<section class="reel" data-rid="${p.id}"><video src="${esc(vsrc(p.vid))}" poster="${esc(thumbOf(p.vid))}" playsinline loop preload="metadata"></video>
    <div class="rside"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)}</span></button>
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
-   <a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('share')}</a>
+   ${waA(p,u)}
    <button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div>
    <div class="rinfo"><div class="rwho">${avatar(u,34)}<b>@${esc(u.handle)}</b>${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}</div><p>${esc(p.cap)}</p></div></section>`;
 }
@@ -241,7 +243,7 @@ function exploreView(){
    <div class="chips" style="margin-top:8px">${XCATS.map(c=>`<button class="chip ${(mem.xcat||'Trending')===c?'on':''}" data-xs="${c}">${c}</button>`).join('')}</div><div id="sres">${exploreBody('')}</div>`;
 }
 function profileView(){
-  const me=user(S.uid);Object.assign(me,S.me||{});const mine=S.posts.filter(p=>p.authorId===S.uid&&p.kind!=='video'&&p.kind!=='long');
+  const me=user(S.uid);Object.assign(me,S.me||{});const mine=S.posts.filter(p=>p.authorId===S.uid&&p.kind!=='video'&&p.kind!=='long'&&!p.archived);
   const wa='https://wa.me/?text='+encodeURIComponent(`Connect with me on Relsh Klik: @${me.handle}\n${PLAY_LINK}`);
   const myVids=S.posts.filter(p=>p.authorId===S.uid&&p.kind==='video'&&okVid(p.vid));
   const grid=mine.length?`<div class="pgrid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="ptile">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
@@ -304,15 +306,15 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.edit||mem.del));ensureFab();
+  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.xshare||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v15</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v16</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -330,8 +332,8 @@ function bindReels(nr,sy){
 
 /* ---------- create post ---------- */
 function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
-  const m=720,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
-  c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)}
+  const hq=uset(S.uid).uq==='high',m=hq?1080:720,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',hq?.85:.7))};im.src=r.result};r.readAsDataURL(file)}
 function setVid(f,cb){
   const LIM=mem.cm==='long'?600:120;
   if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){}
@@ -369,14 +371,14 @@ function bindCreate(){
       try{const r=await uploadVideo(mem.vfile,p=>{const b=$('share');if(b)b.textContent='Uploading '+p+'%'});
         if(!okVid(r.secure_url))throw new Error('Upload failed');
         await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',...(lg?{desc:($('ldesc').value||'').trim().slice(0,1000),lang:$('llang').value,tags:($('ltags').value||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5),vis:$('lvis').value,...(mem.thumb?{thumb:mem.thumb}:{})}:{}),createdAt:serverTimestamp()});
-        mem.sheet=false;mem.capDraft='';mem.ld=null;mem.thumb=null;try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost()}
+        mem.sheet=false;mem.capDraft='';mem.ld=null;mem.thumb=null;try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost();afterPost()}
       catch(e){toast(errMsg(e))}
       mem.busy=false;render(true);return}
     if(!mem.media){toast('Choose a photo first');return}
     if(mem.media.length>900000){toast('Photo is too big. Try another one');return}
     mem.busy=true;render(true);
     try{await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new post \u2728',img:mem.media,kind:'photo',createdAt:serverTimestamp()});
-      mem.sheet=false;mem.media=null;mem.capDraft='';S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost()}catch(e){toast(errMsg(e))}
+      mem.sheet=false;mem.media=null;mem.capDraft='';S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost();afterPost()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
 }
 /* in-app camera recorder (front camera by default) */
@@ -424,12 +426,12 @@ async function toggleFollow(id){
   if(f)S.following[id]=true;else delete S.following[id];render(true);
   try{const b=writeBatch(db);const a=doc(db,'users',S.uid,'following',id),c=doc(db,'users',id,'followers',S.uid);
     if(f){b.set(a,{at:serverTimestamp()});b.set(c,{at:serverTimestamp()})}else{b.delete(a);b.delete(c)}
-    await b.commit();toast(f?'Connected with '+user(id).name+' ✅':'Disconnected')}catch(e){toast(errMsg(e))}
+    await b.commit();if(f)notify(id,'fol');toast(f?'Connected with '+user(id).name+' ✅':'Disconnected')}catch(e){toast(errMsg(e))}
 }
 async function toggleLike(id){
   const m=meta[id]||(meta[id]={likes:0,liked:false,comments:0});m.liked=!m.liked;m.likes+=m.liked?1:-1;
   const rb=S.tab==='reels'&&document.querySelector(`.reel [data-like="${id}"]`);const pb=mem.play&&document.querySelector('.splayer [data-like="'+id+'"]');if(pb){pb.classList.toggle('liked',m.liked);const sp=pb.querySelector('span');if(sp)sp.textContent=fl(m.likes)+' Spark'}else if(rb){rb.classList.toggle('liked',m.liked);const sp=rb.querySelector('span');if(sp)sp.textContent=fl(m.likes)}else render(true);
-  try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked){await setDoc(r,{at:serverTimestamp()});sparkBonus(id,m.likes)}else await deleteDoc(r)}catch(e){toast(errMsg(e))}
+  try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked){await setDoc(r,{at:serverTimestamp()});sparkBonus(id,m.likes);notify((S.posts.find(x=>x.id===id)||{}).authorId,'like',id)}else await deleteDoc(r)}catch(e){toast(errMsg(e))}
 }
 function openComments(id){
   mem.cpost=id;mem.cmts=[];if(unsubCm)unsubCm();
@@ -768,7 +770,6 @@ app.addEventListener('click',e=>{
   if(t.closest('#about')){mem.menu=false;mem.about=true;render(true);return}
   if(t.closest('#aboutx')){mem.about=false;render(true);return}
   if(t.closest('#plus')||t.closest('#fp')){mem.sheet=true;render(true);return}
-  if(t.closest('#notif')){toast('No new notifications yet');return}
   if(t.closest('#menu')){mem.menu=true;render(true);return}
   if(t.closest('#menux')){mem.menu=false;render(true);return}
   if(t.closest('#editp')){mem.edit=true;render(true);return}
@@ -791,19 +792,11 @@ app.addEventListener('input',e=>{if(e.target.id==='sq')$('sres').innerHTML=explo
 app.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;i.value='';
-    addDoc(collection(db,'posts',mem.cpost,'comments'),{authorId:S.uid,handle:(S.me||{}).handle||'user',text:v,createdAt:serverTimestamp()}).catch(er=>toast(errMsg(er)));return}
+    addDoc(collection(db,'posts',mem.cpost,'comments'),{authorId:S.uid,handle:(S.me||{}).handle||'user',text:v,createdAt:serverTimestamp()}).catch(er=>toast(errMsg(er)));notify((S.posts.find(x=>x.id===mem.cpost)||{}).authorId,'cm',mem.cpost);return}
   if(f.id==='mf'){const i=$('mi'),v=i.value.trim();if(!v)return;i.value='';sendMsg(v);i.focus()}
 });
 
 /* ---------- RK_SET: Settings (all 50 listed; the ones with a real page are live) ---------- */
-const SET_GROUPS=[
- ['Privacy and safety',[[1,'Account Privacy','priv'],[2,'Close Friends','cf'],[4,'Blocked Accounts','blocked'],[7,'Location Privacy','loc'],[8,'Message Controls','msg'],[9,'Story Replies','srep'],[10,'Tags and Mentions','tag'],[11,'Comments','cmw'],[13,'Restricted Accounts','restr'],[14,'Limit Interactions','limit'],[15,'Hidden Words','words'],[17,'Muted Accounts','muted'],[19,'Like and Share Counts','cnt']]],
- ['Your content',[[3,'Crossposting'],[5,'Story Settings'],[6,'Live Settings'],[12,'Sharing and Reuse'],[16,'Favorites'],[18,'Content Preferences'],[20,'Feed Preferences'],[22,'Archiving and Downloading']]],
- ['App and device',[[21,'Device Permissions','perm'],[23,'Accessibility'],[24,'Language and Translation'],[25,'Data Usage'],[26,'Media Quality'],[27,'Website Permissions'],[41,'Notification Settings']]],
- ['Account',[[28,'User Dashboard'],[32,'Account Status','status'],[33,'Privacy Center','pc'],[34,'Help Center','help'],[35,'Report a Problem','prob'],[36,'Account Recovery'],[37,'Login and Security'],[38,'Two-Factor Authentication'],[39,'Login Activity'],[40,'Active Sessions'],[47,'Copyright Protection'],[48,'Report and Moderation'],[49,'Data Export'],[50,'Delete Account','del']]],
- ['Creator and money',[[29,'Account Type and Tools'],[30,'Insights and Analytics'],[31,'Orders and Payments'],[42,'Advertisement Settings'],[43,'Monetization'],[44,'Payment Settings'],[45,'Subscriptions'],[46,'Creator Settings']]]
-];
-const SET_PAID=[29,30,31,38,42,43,44,45,46];
 const SG=()=>uset(S.uid);
 const zsw=on=>`<i class="zsw ${on?'on':''}"></i>`;
 const ztog=(key,label,desc)=>`<button class="zrow" data-zt="${key}"><span><b>${label}</b>${desc?`<small>${desc}</small>`:''}</span>${zsw(SG()[key])}</button>`;
@@ -840,7 +833,7 @@ function zpage(k,it){
 function setSheet(){
   const k=mem.set;
   if(k==='root'){
-    const live=i=>!!i[2]&&i[2]!=='del';
+    const live=i=>!!i[2];
     return sheet(head('Settings','zclose')+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><i class="zn">${i[0]}</i><b>${i[1]}</b></span><span class="zbadge ${live(i)?'live':''}">${live(i)?'ON':SET_PAID.includes(i[0])?'Paid':'Soon'}</span></button>`).join('')).join(''));
   }
   const all=[];SET_GROUPS.forEach(g=>g[1].forEach(i=>all.push(i)));
@@ -849,7 +842,7 @@ function setSheet(){
 }
 function zsave(patch){
   const sc=document.querySelector('.sheet>div'),y=sc?sc.scrollTop:0;
-  S.me=Object.assign({},S.me||{});S.me.set=Object.assign({},S.me.set||{},patch);
+  S.me=Object.assign({},S.me||{});S.me.set=Object.assign({},S.me.set||{},patch);applyAccess();toast('Save ho gaya \u2713');
   setDoc(doc(db,'users',S.uid),{set:S.me.set},{merge:true}).catch(e=>toast(errMsg(e)));
   render(true);const s2=document.querySelector('.sheet>div');if(s2)s2.scrollTop=y;
 }
@@ -971,7 +964,7 @@ function playSheet(){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0};
   const wa='https://wa.me/?text='+encodeURIComponent(p.cap+'\nRelsh Klik par dekho: '+location.origin+location.pathname);
   return `<div class="splayer"><div class="spbar"><button class="iconbtn" id="spx" aria-label="Close">\u2715</button></div>
-   <video src="${esc(p.vid)}" ${p.thumb&&okImg(p.thumb)?`poster="${p.thumb}"`:''} controls playsinline autoplay></video>
+   <video src="${esc(vsrc(p.vid))}" ${p.thumb&&okImg(p.thumb)?`poster="${p.thumb}"`:''} controls playsinline autoplay></video>
    <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · \ud83c\udf99\ufe0f '+esc(p.lang):''} · ${ago(p.createdAt)}</small>${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button><a class="wa" target="_blank" rel="noopener" href="${wa}" aria-label="Share on WhatsApp">${ic('share')}</a></div></div></div>`;
 }
@@ -1010,10 +1003,10 @@ function longForm(){
    <div class="tip">Achha title: 5 se 10 shabd. Video ka asli topic pehle likho. Jhoota ya bhramak title mat likho.</div>
    <div class="small">Description</div><textarea class="plain" id="ldesc" maxlength="1000" placeholder="Video kis bare mein hai?">${esc(d.desc||'')}</textarea>
    <div class="tip">Pehli 2 line mein batao video mein kya hai. Phir chahe to samay (0:00 shuruaat, 2:30 ...) aur links likho.</div>
-   <div class="small">Category</div><div class="pick" id="pc">${LONGCATS.map(c=>`<button class="chip ${(d.cat||'Entertainment')===c?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
-   <div class="small">Video ki bhasha (awaaz)</div><select class="plain" id="llang">${LANGS.map(l=>`<option ${(d.lang||'Hindi')===l?'selected':''}>${l}</option>`).join('')}</select>
+   <div class="small">Category</div><div class="pick" id="pc">${LONGCATS.map(c=>`<button class="chip ${(d.cat||SG().dcat||'Entertainment')===c?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
+   <div class="small">Video ki bhasha (awaaz)</div><select class="plain" id="llang">${LANGS.map(l=>`<option ${(d.lang||SG().dlang||'Hindi')===l?'selected':''}>${l}</option>`).join('')}</select>
    <div class="small">Tags (comma se alag, 5 tak)</div><input class="plain" id="ltags" maxlength="80" placeholder="jaise: recipe, ghar, aasan" value="${esc(d.tags||'')}">
-   <div class="small">Kaun dekh sakta hai</div><select class="plain" id="lvis">${VISL.map(v=>`<option value="${v[0]}" ${(d.vis||'public')===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select>
+   <div class="small">Kaun dekh sakta hai</div><select class="plain" id="lvis">${VISL.map(v=>`<option value="${v[0]}" ${(d.vis||SG().dvis||'public')===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select>
    <div class="small">Thumbnail (video ka cover)</div>${mem.thumb?`<div class="thumbrow"><img src="${mem.thumb}" alt="Thumbnail"><button class="small" id="tclear" type="button">Hata do</button></div>`:`<label class="btn ghost sm" for="tfile" style="text-align:center;display:block">Apni thumbnail chuno</label><div class="tip">Na chuno to video ka ek pal khud cover ban jayega.</div>`}<input type="file" id="tfile" hidden accept="image/*">`;
 }
 function stageList(){
@@ -1141,7 +1134,7 @@ async function rmGoSpeaker(silent){
   if(sp>=SEATS&&!silent){toast('Saari seat bhar gayi');return false}
   try{rm.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){toast('Bolne ke liye mic ki permission do');return false}
-  rm.role='speaker';rm.mic=true;rmWatch('me',rm.local);
+  rm.role='speaker';rm.mic=!SG().rmute;rm.local.getAudioTracks().forEach(t=>t.enabled=rm.mic);rmWatch('me',rm.local);
   if(rm.cur){Object.keys(rm.peers).forEach(rmClosePeer);await rmPutMe();rmSync();rmDrawMembers()}
   return true;
 }
@@ -1262,13 +1255,14 @@ function rmGiftSheet(to){
 }
 async function rmGift(i,to){
   const g=GIFTS[i],me=S.me||{};if(!g||to===S.uid)return;
+  if(uset(to).rgift===false){toast('Ye user gift nahin le raha');return}
   if((me.coins||0)<g[2]){toast('Coins kam hain');return}
   try{const b=writeBatch(db);
     b.set(doc(db,'users',S.uid),{coins:increment(-g[2])},{merge:true});
     b.set(doc(db,'users',to),{coins:increment(Math.floor(g[2]*0.8))},{merge:true});await b.commit();
     me.coins=(me.coins||0)-g[2];S.me=me;
     addDoc(collection(db,'rooms',rm.cur,'messages'),{uid:S.uid,handle:me.handle||'user',kind:'gift',gift:g[0],gname:g[1],to,toHandle:user(to).handle,c:g[2],ts:Date.now()}).catch(()=>{});
-    toast(g[0]+' bhej diya!');
+    toast(g[0]+' bhej diya!');notify(to,'gift');
   }catch(e){toast(errMsg(e))}
   const a=rmq('rmact');if(a)a.remove();
 }
@@ -1327,9 +1321,158 @@ body.roomopen #ghf,body.roomopen #gvf{display:none!important}
 .rmcard{margin:0}.rmbtn2{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:10px 0;padding:12px 14px;border-radius:18px;border:0;color:#fff;font-weight:800;background:linear-gradient(135deg,#7c3aed,#e11d6a);text-align:left}.rmbtn2 small{display:block;font-weight:600;opacity:.92;font-size:11.5px;margin-top:2px}.rmbtn2 i{font-style:normal;font-size:22px}
 `;document.head.appendChild(st)}
 
+/* ---------- RK_SET2: the rest of the Settings systems, all working ---------- */
+const SET_GROUPS=[
+ ['Privacy and safety',[[1,'Account Privacy','priv'],[2,'Close Friends','cf'],[4,'Blocked Accounts','blocked'],[7,'Location Privacy','loc'],[8,'Message Controls','msg'],[9,'Story Replies','srep'],[10,'Tags and Mentions','tag'],[11,'Comments','cmw'],[13,'Restricted Accounts','restr'],[14,'Limit Interactions','limit'],[15,'Hidden Words','words'],[17,'Muted Accounts','muted'],[19,'Like and Share Counts','cnt']]],
+ ['Your content',[[3,'Crossposting','xpost'],[5,'Story Settings'],[6,'Live Settings','live'],[12,'Sharing and Reuse','share'],[16,'Favorites','fav'],[18,'Content Preferences','cprefs'],[20,'Feed Preferences','feedp'],[22,'Archiving and Downloading','archive']]],
+ ['App and device',[[21,'Device Permissions','perm'],[23,'Accessibility','access'],[24,'Language and Translation','lang'],[25,'Data Usage','dsave'],[26,'Media Quality','mq'],[27,'Website Permissions','webperm'],[41,'Notification Settings','notif']]],
+ ['Account',[[28,'User Dashboard','dash'],[32,'Account Status','status'],[33,'Privacy Center','pc'],[34,'Help Center','help'],[35,'Report a Problem','prob'],[36,'Account Recovery','recov'],[37,'Login and Security','secu'],[38,'Two-Factor Authentication','tfa'],[39,'Login Activity','logins'],[40,'Active Sessions','sess'],[47,'Copyright Protection','copy'],[48,'Report and Moderation','mod'],[49,'Data Export','export'],[50,'Delete Account','del']]],
+ ['Creator and money',[[29,'Account Type and Tools','acct'],[30,'Insights and Analytics','insights'],[31,'Orders and Payments'],[42,'Advertisement Settings','ads'],[43,'Monetization','monet'],[44,'Payment Settings'],[45,'Subscriptions'],[46,'Creator Settings','creator']]]
+];
+const SET_PAID=[31,44,45];
+const SDEV=(()=>{try{let d=localStorage.getItem('rk.dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('rk.dev',d)}return d}catch(_){return 'dev'}})();
+const devName=()=>{const m=(navigator.userAgent.match(/\(Linux; Android [\d.]+; ([^)]+?)(?: Build|\))/)||[])[1];return m?m.trim():(/Android/.test(navigator.userAgent)?'Android phone':'Browser')};
+const dtxt=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'-';
+const maskEm=e=>{if(!e)return '-';const p=e.split('@');return (p[0].slice(0,2)+'***@'+(p[1]||''))};
+const ztogd=(key,label,desc)=>`<button class="zrow" data-ztd="${key}"><span><b>${label}</b>${desc?`<small>${desc}</small>`:''}</span>${zsw(SG()[key]!==false)}</button>`;
+const zlink=(href,t)=>`<a class="mrow linkrow" target="_blank" rel="noopener" href="${href}">${t}</a>`;
+const myPosts=()=>S.posts.filter(p=>p.authorId===S.uid);
+const favIds=()=>SG().fav||[];
+/* ---- helpers used by the rest of the app ---- */
+const waA=(p,u)=>(p.authorId!==S.uid&&uset(p.authorId).noshare)?'':`<a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('share')}</a>`;
+const favBtn=p=>`<button data-fav="${p.id}" class="${favIds().includes(p.id)?'liked':''}" aria-label="Save">${ic('save')}</button>`;
+const trLink=t=>(uset(S.uid).trbtn&&t)?` <a class="trl" target="_blank" rel="noopener" href="https://translate.google.com/?sl=auto&tl=${uset(S.uid).trl||'hi'}&text=${encodeURIComponent(t)}&op=translate">Translate</a>`:'';
+function vsrc(u){const s=SG(),q=s.dsave?'low':(s.pq||'auto');if(!u||u.indexOf('/upload/')<0)return u;
+  return q==='low'?u.replace('/upload/','/upload/q_auto:low,w_480,c_limit/'):q==='auto'?u.replace('/upload/','/upload/q_auto/'):u}
+const feedFilt=p=>!SG().fonly||p.authorId===S.uid||!!S.following[p.authorId];
+const fscore=p=>(SG().fo==='fol'&&S.following[p.authorId]?2:0)+((SG().pc||[]).includes(p.cat)?1:0);
+const feedSort=(a,b)=>bst(b.authorId)-bst(a.authorId)||fscore(b)-fscore(a);
+function applyAccess(){
+  const s=SG(),h=document.documentElement,b=document.body;
+  h.classList.toggle('tz1',s.tsz==='big');h.classList.toggle('tz2',s.tsz==='xl');
+  b.classList.toggle('nomo',!!s.nomo);b.classList.toggle('hcon',!!s.hcon);
+}
+function afterPost(){if(SG().xp){mem.xshare=true;render(true)}}
+function xshareSheet(){
+  const wa='https://wa.me/?text='+encodeURIComponent('Maine Relsh Klik par nayi post daali hai! Dekho: '+location.origin+location.pathname);
+  return sheet(head('Post ho gayi! \ud83c\udf89','xsx')+`<p class="small" style="text-align:left">WhatsApp par bhi bhejo, dost dekhenge.</p><a class="btn" target="_blank" rel="noopener" href="${wa}" style="text-align:center;display:block">WhatsApp par bhejo</a><button class="small" id="xsx2">Ab nahin</button>`);
+}
+/* ---- notifications (in-app) ---- */
+function notify(to,type,postId){
+  if(!to||to===S.uid)return;if(uset(to)['nt_'+type]===false)return;
+  addDoc(collection(db,'users',to,'notifs'),{type,from:S.uid,handle:(S.me||{}).handle||'user',postId:postId||null,ts:Date.now()}).catch(()=>{});
+}
+const nSeen=()=>{try{return +localStorage.getItem('rk.nseen')||0}catch(_){return 0}};
+const nUnseen=()=>(S.notifs||[]).filter(n=>n.ts>nSeen()&&uset(S.uid)['nt_'+n.type]!==false).length;
+function notifStart(){
+  if(mem.nsub)return;mem.nsub=true;const uid=S.uid;
+  unsubs.push(onSnapshot(query(collection(db,'users',uid,'notifs'),orderBy('ts','desc'),limit(30)),s=>{if(S.uid!==uid)return;S.notifs=s.docs.map(d=>({id:d.id,...d.data()}));rr()},()=>{}));
+}
+function sessInit(){
+  if(mem.sessDone||!S.me)return;mem.sessDone=true;const now=Date.now();
+  const sess=Object.assign({},S.me.sess||{});sess[SDEV]={t:now,n:devName(),kill:false};
+  Object.keys(sess).forEach(k=>{if(now-(sess[k].t||0)>30*864e5&&k!==SDEV)delete sess[k]});
+  const lg=(S.me.logins||[]).slice(-9).concat([{t:now,n:devName()}]);
+  setDoc(doc(db,'users',S.uid),{logins:lg,sess},{merge:true}).catch(()=>{});
+}
+function sessCheck(){
+  const s=S.me&&S.me.sess&&S.me.sess[SDEV];
+  if(s&&s.kill&&!mem.killing){mem.killing=true;setDoc(doc(db,'users',S.uid),{sess:{[SDEV]:{kill:false}}},{merge:true}).finally(()=>{mem.killing=false;mem.sessDone=false;toast('Is device se logout kar diya gaya');signOut(auth)})}
+}
+function nfSheet(){
+  const T={like:'ne aapki post ko Spark kiya \u2728',cm:'ne thought likha \ud83d\udcac',fol:'ne aapko Connect kiya \ud83e\udd1d',gift:'ne gift bheja \ud83c\udf81'};
+  const rows=(S.notifs||[]).filter(n=>uset(S.uid)['nt_'+n.type]!==false).map(n=>`<div class="cmrow"><b>@${esc(n.handle)}</b> ${T[n.type]||''}<small>${ago(n.ts)}</small></div>`).join('');
+  return sheet(head('Notifications','nfx')+`<div class="cmlist">${rows||'<div class="empty">Abhi koi notification nahin.</div>'}</div>`);
+}
+/* ---- settings pages ---- */
+const ZP={
+ xpost:()=>zinfo('Post karne ke baad kya karein?')+ztog('xp','Post ke baad WhatsApp share dikhao','Har nayi photo, clip ya video ke baad share ka button aayega.'),
+ live:()=>zinfo('Party Room ki settings.')+ztogd('rgift','Gift lena','Band karoge to koi aapko room mein gift nahin bhej payega.')+ztog('rmute','Room mein mic mute se shuru karo','Seat par jaate hi mic band rahega, aap khud khologe.'),
+ share:()=>zinfo('Aapki posts ko doosre kaise use kar sakte hain.')+ztog('noshare','WhatsApp share band karo','Doosron ko aapki posts par share ka button nahin dikhega.'),
+ fav:()=>{const ids=favIds(),ps=ids.map(id=>S.posts.find(p=>p.id===id)).filter(Boolean);
+   return zinfo('Photo ke neeche \ud83d\udd16 dabao, wo yahan save ho jayegi.')+(ps.length?`<div class="pgrid">${ps.map(p=>`<div class="ptile">${okImg(p.img)?`<img alt="Saved photo" src="${p.img}">`:'<div class="pt0">\ud83d\udcf7</div>'}<button class="favx" data-fav="${p.id}" aria-label="Hatao">\u2715</button></div>`).join('')}</div>`:'<div class="empty">Abhi kuch save nahin kiya.</div>')},
+ cprefs:()=>{const pc=SG().pc||[],hc=SG().hc||[];const cs=CATS.slice(1);
+   return zinfo('<b>Pasand ki categories</b> Feed mein pehle dikhengi.')+`<div class="reasons">${cs.map(c=>`<button class="chip ${pc.includes(c)?'on':''}" data-zl="pc:${c}">${c}</button>`).join('')}</div>`+zinfo('<b>Chhupao</b> Ye categories aapki Feed mein nahin aayengi.')+`<div class="reasons">${cs.map(c=>`<button class="chip ${hc.includes(c)?'on':''}" data-zl="hc:${c}">${c}</button>`).join('')}</div>`},
+ feedp:()=>zinfo('Feed kaisi dikhe?')+zch('fo',[['new','Sabse nayi pehle'],['fol','Connections ki posts pehle']],'new')+ztog('fonly','Sirf Connections ki posts','Feed mein sirf wahi log dikhenge jinse aap Connected ho.'),
+ archive:()=>{const ps=myPosts();return zinfo('Archive karne se post sab se chhup jaati hai, delete nahin hoti. Download se aap apni file rakh sakte ho.')+(ps.length?ps.map(p=>`<div class="zrow"><span class="zu">${p.kind==='long'||p.kind==='video'?'<i class="zn">\ud83c\udfac</i>':(okImg(p.img)?`<img src="${p.img}" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">`:'<i class="zn">\ud83d\udcf7</i>')}<b style="font-size:12.5px">${esc((p.cap||'').slice(0,28))}<small>${p.archived?'Archive mein':'Dikh rahi hai'} \u00b7 ${esc(p.cat)}</small></b></span><span style="display:flex;gap:6px"><button class="btn sm ghost" data-arc="${p.id}">${p.archived?'Wapas lao':'Archive'}</button>${p.kind==='long'||p.kind==='video'?`<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(p.vid)}">Video</a>`:(okImg(p.img)?`<a class="btn sm ghost" download="relsh-klik-${p.id}.jpg" href="${p.img}">Photo</a>`:'')}</span></div>`).join(''):'<div class="empty">Abhi koi post nahin.</div>')},
+ access:()=>zinfo('Text ka size')+zch('tsz',[['normal','Normal'],['big','Bada'],['xl','Sabse bada']],'normal')+ztog('nomo','Kam animation','Chalti-phirti animation band ho jati hai.')+ztog('hcon','Zyada saaf (high contrast)','Chhota text gehra aur saaf dikhta hai.'),
+ lang:()=>zinfo('Post ke neeche Translate ka button dikhao. Wo Google Translate mein khulega.')+ztog('trbtn','Translate button dikhao','')+zinfo('Kis bhasha mein translate karein?')+zch('trl',[['hi','Hindi'],['en','English'],['bn','Bengali'],['mr','Marathi'],['ta','Tamil'],['te','Telugu'],['gu','Gujarati'],['pa','Punjabi'],['ur','Urdu']],'hi'),
+ dsave:()=>zinfo('Kam internet kharch karne ke liye.')+ztog('dsave','Data saver','Videos kam quality mein chalengi aur kam data lengi.'),
+ mq:()=>zinfo('Video dekhne ki quality')+zch('pq',[['auto','Auto'],['low','Kam (data bachao)'],['high','Sabse achhi']],'auto')+zinfo('Photo upload ki quality')+zch('uq',[['normal','Normal (jaldi upload)'],['high','Achhi (zyada size)']],'normal'),
+ webperm:()=>zinfo('Is app ko kaun si permission mili hai:')+['camera:Camera','microphone:Mic','geolocation:Location','notifications:Notification'].map(x=>{const p=x.split(':');return `<div class="zrow"><b>${p[1]}</b><span class="zbadge" id="wp-${p[0]}">...</span></div>`}).join('')+zinfo('Badalne ke liye: Chrome menu (\u22ee) \u2192 Settings \u2192 Site settings.'),
+ notif:()=>zinfo('Kin cheezon ki notification chahiye? (Bell \ud83d\udd14 mein dikhengi)')+ztogd('nt_like','Spark (like)','')+ztogd('nt_cm','Thoughts (comments)','')+ztogd('nt_fol','Naye Connections','')+ztogd('nt_gift','Gifts','')+zinfo('Ye notifications app ke andar bell mein aati hain. Phone ki notification abhi nahin hai.'),
+ dash:()=>{const ps=myPosts().filter(p=>!p.archived),L=ps.reduce((a,p)=>a+((meta[p.id]||{}).likes||0),0),C=ps.reduce((a,p)=>a+((meta[p.id]||{}).comments||0),0),me=S.me||{};
+   const row=(a,b)=>`<div class="zrow"><b>${a}</b><span class="zbadge live">${b}</span></div>`;
+   return row('Posts (photo)',ps.filter(p=>p.kind!=='video'&&p.kind!=='long').length)+row('Clips',ps.filter(p=>p.kind==='video').length)+row('Stage videos',ps.filter(p=>p.kind==='long').length)+row('Kul Spark mile',L)+row('Kul Thoughts mile',C)+row('Aapke Connections (followers)',S.followersN)+row('Aap Connected ho',Object.keys(S.following).length)+row('Spark Coins',me.coins||0)+row('Dost jo invite se aaye',me.refN||0)+row('Block kiye',Object.keys(S.blocked).length)},
+ recov:()=>zinfo('Aapka account Google se bana hai. Isliye password aur recovery Google sambhalta hai.')+zinfo('Login email: '+esc(maskEm((auth.currentUser||{}).email)))+zinfo('<b>Account kho jaye to:</b> Google ke "Account recovery" se wapas lo, phir isi email se login karo. Aapki posts aur coins wahi milenge.')+zlink('https://accounts.google.com/signin/recovery','Google Account Recovery kholo')+zlink('https://myaccount.google.com/security','Google Security checkup'),
+ secu:()=>{const u=auth.currentUser||{};return zinfo('Login ka tareeka: Google')+zinfo('Email: '+esc(maskEm(u.email)))+zinfo('Pichhla login: '+esc(u.metadata&&u.metadata.lastSignInTime?new Date(u.metadata.lastSignInTime).toLocaleString('en-IN'):'-'))+zinfo('Ye device: '+esc(devName()))+`<button class="btn ghost" id="zlogout">Is device se logout</button>`+zinfo('Sab devices se logout karne ke liye "Active Sessions" kholo.')},
+ tfa:()=>zinfo('Aapka login Google karta hai, isliye 2-step verification Google account mein lagta hai. Isse aapka Relsh Klik account bhi surakshit rahega.')+zlink('https://myaccount.google.com/signinoptions/twosv','Google 2-Step chalu karo'),
+ logins:()=>{const l=(S.me&&S.me.logins||[]).slice().reverse();return zinfo('Aakhri logins:')+(l.length?l.map(x=>`<div class="zrow"><b>${esc(x.n||'Device')}<small>${dtxt(x.t)}</small></b></div>`).join(''):'<div class="empty">Abhi koi record nahin.</div>')+zinfo('Koi login aapka nahin hai? Google password badlo aur Active Sessions se logout karo.')},
+ sess:()=>{const s=Object.entries((S.me&&S.me.sess)||{}).sort((a,b)=>(b[1].t||0)-(a[1].t||0));return zinfo('Jahan jahan aap login ho.')+s.map(([id,x])=>`<div class="zrow"><b>${esc(x.n||'Device')}${id===SDEV?' (ye device)':''}<small>Pichhli baar: ${dtxt(x.t)}${x.kill?' \u00b7 logout ho raha hai':''}</small></b>${id===SDEV?'':`<button class="btn sm ghost" data-sk="${id}">Logout karo</button>`}</div>`).join('')+(s.length>1?'<button class="btn ghost" id="sk-all">Baaki sab devices se logout</button>':'')},
+ copy:()=>zinfo('Agar kisi ne aapki photo ya video bina ijazat daali hai, yahan bataiye. Hamari team dekhegi.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Kis ki post hai (@handle) aur kya problem hai?"></textarea><button class="btn" id="zps2">Copyright report bhejo</button>`+zinfo('Aap sirf wahi daalo jo aapka apna ho.'),
+ mod:()=>zinfo('Hum in cheezon ko hatate hain: nafrat, dhamki, gandi tasveerein, dhokha, nakli account, kisi ka copyright.')+zinfo('Kisi post ke \u22ef se "Report" karo. Team review karke hatati hai. Kisi ko block ya mute bhi kar sakte ho.')+zinfo('<b>Aapki reports:</b>')+'<div id="myrep" class="small">Dekh rahe hain...</div>',
+ export:()=>zinfo('Apna saara data ek file mein download karo (profile, posts ki list, settings, coins).')+'<button class="btn" id="zexp">Data download karo</button>',
+ acct:()=>zinfo('Aapka account kis tarah ka hai?')+zch('acty',[['personal','Personal'],['creator','\ud83c\udfac Creator'],['business','\ud83c\udfe2 Business']],'personal')+zinfo('Creator ya Business chunne par aapke naam ke saath chhota nishan dikhta hai.'),
+ insights:()=>{const ps=myPosts().filter(p=>!p.archived).map(p=>({p,l:(meta[p.id]||{}).likes||0,c:(meta[p.id]||{}).comments||0})).sort((a,b)=>(b.l+b.c)-(a.l+a.c));
+   const row=x=>`<div class="zrow"><b>${esc((x.p.cap||'').slice(0,30))}<small>${esc(x.p.cat)} \u00b7 ${x.p.kind==='long'?'Stage':x.p.kind==='video'?'Clip':'Photo'}</small></b><span class="zbadge live">${x.l} Spark \u00b7 ${x.c} Thoughts</span></div>`;
+   return ps.length?zinfo('Sabse achhi post:')+row(ps[0])+zinfo('Saari posts:')+ps.slice(0,15).map(row).join(''):'<div class="empty">Post daalo, phir yahan dikhega kaun si post chali.</div>'},
+ ads:()=>zinfo('Relsh Klik mein abhi koi ad (vigyapan) nahin hai. Jab aayenge, yahan aap chun paoge ki aapko kaun se ads dikhein.'),
+ monet:()=>{const f=S.followersN,n=myPosts().length;const bar=(a,t,l)=>`<div class="zrow" style="display:block"><b>${l}: ${Math.min(a,t)} / ${t}</b><div class="pbar"><i style="width:${Math.min(100,Math.round(a/t*100))}%"></i></div></div>`;
+   return zinfo('Kamai ke liye yogya hone ke liye ye chahiye:')+bar(f,500,'Connections')+bar(n,10,'Posts')+zinfo(f>=500&&n>=10?'\ud83c\udf89 Aap yogya ho! Kamai ka system jaldi judega.':'Jab dono poore ho jayenge, yahan kamai ka option khulega.')},
+ creator:()=>zinfo('Lambi video daalte waqt ye pehle se chuna hua aayega.')+`<div class="small">Category</div><select class="plain" id="zdc">${LONGCATS.map(c=>`<option ${(SG().dcat||'Entertainment')===c?'selected':''}>${c}</option>`).join('')}</select><div class="small">Bhasha</div><select class="plain" id="zdl">${LANGS.map(c=>`<option ${(SG().dlang||'Hindi')===c?'selected':''}>${c}</option>`).join('')}</select>`+zinfo('Kaun dekh sakta hai')+zch('dvis',[['public','Public'],['conn','Sirf Connections'],['priv','Private']],'public')
+};
+/* old zpage keeps the first pages; new pages come from ZP */
+const zpage0=zpage;
+zpage=function(k,it){return ZP[k]?ZP[k](it):zpage0(k,it)};
+function zafter(k){
+  if(k==='webperm'&&navigator.permissions){['camera','microphone','geolocation','notifications'].forEach(n=>{
+    navigator.permissions.query({name:n}).then(r=>{const e=document.getElementById('wp-'+n);if(e){e.textContent=r.state==='granted'?'Allowed':r.state==='denied'?'Blocked':'Puchhega';e.className='zbadge '+(r.state==='granted'?'live':'')}}).catch(()=>{const e=document.getElementById('wp-'+n);if(e)e.textContent='Pata nahin'})})}
+  if(k==='mod'){getDocs(query(collection(db,'reports'),where('reporterId','==',S.uid),limit(20))).then(s=>{const e=document.getElementById('myrep');if(!e)return;const a=s.docs.map(d=>d.data());e.innerHTML=a.length?a.map(x=>`<div class="zrow"><b>${esc(x.type||'report')}<small>${esc((x.reason||'').slice(0,60))}</small></b><span class="zbadge">Review mein</span></div>`).join(''):'Aapne abhi koi report nahin ki.'}).catch(()=>{const e=document.getElementById('myrep');if(e)e.textContent='Abhi dikha nahin sakte.'})}
+}
+const setSheet0=setSheet;
+setSheet=function(){const h=setSheet0();if(mem.set==='webperm'||mem.set==='mod')setTimeout(()=>zafter(mem.set),0);return h};
+function exportData(){
+  const me=Object.assign({},S.me||{});delete me.pic;
+  const data={app:'Relsh Klik',exportedAt:new Date().toISOString(),profile:me,posts:myPosts().map(p=>({id:p.id,kind:p.kind||'photo',cat:p.cat,caption:p.cap,video:p.vid||null,seconds:p.dur||null,description:p.desc||null,archived:!!p.archived})),settings:SG(),coins:(S.me||{}).coins||0,blocked:Object.keys(S.blocked)};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='relsh-klik-data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Download shuru');
+}
+app.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(t.closest('#xsx')||t.closest('#xsx2')){mem.xshare=false;render(true);return}
+  if(t.closest('#nfx')){mem.nf=false;render(true);return}
+  if(t.closest('#notif')){mem.nf=true;try{localStorage.setItem('rk.nseen',String(Date.now()))}catch(_){}render(true);return}
+  if((b=t.closest('[data-fav]'))){e.stopPropagation();const id=b.dataset.fav,a=favIds().slice(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);
+    S.me=Object.assign({},S.me||{});S.me.set=Object.assign({},S.me.set||{},{fav:a});setDoc(doc(db,'users',S.uid),{set:{fav:a}},{merge:true}).catch(er=>toast(errMsg(er)));
+    if(mem.set==='fav')zsave({});else{b.classList.toggle('liked',i<0);toast(i<0?'Save ho gaya \ud83d\udd16':'Hata diya')}return}
+  if(!mem.set)return;
+  if((b=t.closest('[data-ztd]'))){const k=b.dataset.ztd;zsave({[k]:SG()[k]===false});return}
+  if((b=t.closest('[data-zl]'))){const p=b.dataset.zl.split(':'),a=(SG()[p[0]]||[]).slice(),i=a.indexOf(p[1]);if(i>=0)a.splice(i,1);else a.push(p[1]);zsave({[p[0]]:a});return}
+  if((b=t.closest('[data-arc]'))){const p=S.posts.find(x=>x.id===b.dataset.arc);if(p){setDoc(doc(db,'posts',p.id),{archived:!p.archived},{merge:true}).then(()=>toast(p.archived?'Wapas aa gayi':'Archive ho gayi')).catch(er=>toast(errMsg(er)))}return}
+  if(t.closest('#zlogout')){mem.set=false;signOut(auth);return}
+  if((b=t.closest('[data-sk]'))){setDoc(doc(db,'users',S.uid),{sess:{[b.dataset.sk]:{kill:true}}},{merge:true}).then(()=>toast('Logout bhej diya')).catch(er=>toast(errMsg(er)));return}
+  if(t.closest('#sk-all')){const o={};Object.keys((S.me&&S.me.sess)||{}).forEach(k=>{if(k!==SDEV)o[k]={kill:true}});setDoc(doc(db,'users',S.uid),{sess:o},{merge:true}).then(()=>toast('Baaki devices logout')).catch(er=>toast(errMsg(er)));return}
+  if(t.closest('#zexp')){exportData();return}
+  if(t.closest('#zps2')){const v=($('zpt').value||'').trim();if(!v)return;addDoc(collection(db,'reports'),{reporterId:S.uid,type:'copyright',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Report bhej di');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
+});
+app.addEventListener('change',e=>{
+  if(!mem.set)return;const id=e.target.id;
+  if(id==='zdc')zsave({dcat:e.target.value});if(id==='zdl')zsave({dlang:e.target.value});
+});
+{const st=document.createElement('style');st.textContent=`
+html.tz1 #view{zoom:1.12}html.tz2 #view{zoom:1.25}
+body.nomo *,body.nomo *:before,body.nomo *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+body.hcon{--muted:var(--fg);--line:#6b7480}body.hcon .small,body.hcon small{opacity:1!important}
+.trl{font-size:11px;font-weight:800;color:var(--teal);margin-left:6px}
+.pbar{height:8px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--coral))}
+.ndot{position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--coral);border:2px solid var(--bg)}#notif{position:relative}
+.ptile{position:relative}.favx{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px}
+.pt0{display:grid;place-items:center;width:100%;height:100%;font-size:26px}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
-  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=false;mem.dayDone=false;render(true);return}
+  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=mem.nf=mem.xshare=false;mem.dayDone=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
