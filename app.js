@@ -176,15 +176,16 @@ const otherUsers=()=>Object.keys(S.users).filter(id=>id!==S.uid&&!S.blocked[id])
 /* ---------- views ---------- */
 function postHTML(p){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0},mine=p.authorId===S.uid,a=ART[p.cat]||ART.Music;
-  const art=okImg(p.img)?`<img alt="Post by ${esc(u.name)}" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${a[1]},${a[2]})">${a[0]}</div>`;
+  const arr=Array.isArray(p.imgs)?p.imgs.filter(okImg):[];
+  const art=arr.length>1?`<div class="pcar">${arr.map(x=>`<img alt="Post by ${esc(u.name)}" src="${x}">`).join('')}</div><span class="pcnt">1/${arr.length}</span>`:okImg(p.img)?`<img alt="Post by ${esc(u.name)}" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${a[1]},${a[2]})">${a[0]}</div>`;
   const f=S.following[p.authorId];
   return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}${bdg(p.authorId)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}${sponTag(p)}</small></div>
    ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
    <div class="art">${art}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
-   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button>
-   <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments} Thoughts</span></button>
+   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)}</span></button>
+   <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
    ${waA(p,u)}${favBtn(p)}</div>
-   <div class="pcap"><b>${esc(u.handle)}</b> ${esc(p.cap)}${trLink(p.cap)}</div></article>`;
+   <div class="pcap"><b>${esc(u.handle)}</b> <span class="ctext${(p.cap||'').length>110?' clamp':''}">${esc(p.cap)}</span>${(p.cap||'').length>110?' <button class="more" data-more="1" type="button">more</button>':''}${trLink(p.cap)}</div></article>`;
 }
 function homeView(){
   const chips=`<div class="chips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
@@ -193,7 +194,7 @@ function homeView(){
 }
 function reelHTML(p){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0},mine=p.authorId===S.uid,f=S.following[p.authorId];
-  return `<section class="reel" data-rid="${p.id}"><video src="${esc(vsrc(p.vid))}" poster="${esc(thumbOf(p.vid))}" playsinline loop preload="metadata"></video>
+  return `<section class="reel" data-rid="${p.id}"><video src="${esc(vsrc(p.vid))}" poster="${esc(thumbOf(p.vid))}" playsinline loop preload="metadata"></video><div class="rplay" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><button class="rmute" data-mute="1" type="button" aria-label="Sound">${mem.muted?'\ud83d\udd07':'\ud83d\udd0a'}</button>
    <div class="rside"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)}</span></button>
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
    ${waA(p,u)}
@@ -270,7 +271,7 @@ function createSheet(){
   const media=clip?
    `${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Record with camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Choose video from phone</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
     ${mem.vurl?`<button class="small" id="vclear" type="button">Remove this video</button>`:''}${CLOUD?'':'<div class="small">Video setup is not finished yet.</div>'}`:
-   `<label class="drop" for="file">${mem.media?`<img alt="Preview" src="${mem.media}">`:'Tap to choose a photo from your phone'}</label><input type="file" id="file" hidden accept="image/*">`;
+   `<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple>`;
   return sheet(head('Create','sx')+modes+media+
    (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
    ${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
@@ -318,7 +319,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v26</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v27</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -337,9 +338,9 @@ function bindReels(nr,sy){
 }
 
 /* ---------- create post ---------- */
-function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
-  const hq=uset(S.uid).uq==='high',m=hq?1080:720,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
-  c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',hq?.85:.7))};im.src=r.result};r.readAsDataURL(file)}
+function shrink(file,cb,multi){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+  const hq=uset(S.uid).uq==='high',m=multi?(hq?900:640):(hq?1080:720),s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',multi?(hq?.78:.62):(hq?.85:.7)))};im.src=r.result};r.readAsDataURL(file)}
 function setVid(f,cb){
   const LIM=mem.cm==='long'?600:120;
   if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){}
@@ -355,9 +356,10 @@ function uploadVideo(file,onp){return new Promise((res,rej)=>{
   const f=new FormData();f.append('file',file);f.append('upload_preset',PRESET);x.send(f)})}
 function bindCreate(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
-  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=null;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
+  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
   $('pc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;[...$('pc').children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};
-  if($('file'))$('file').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;saveLd();shrink(f,u=>{mem.media=u;render(true)})};
+  if($('file'))$('file').onchange=async function(){const fs=[...this.files];this.value='';if(!fs.length)return;mem.capDraft=$('cap').value;saveLd();const cur=mem.medias||(mem.media?[mem.media]:[]);const room=6-cur.length;if(fs.length>room)toast('6 tak photo ho sakti hain');const take=fs.slice(0,Math.max(0,room));const multi=cur.length+take.length>1;const out=[];for(const f of take){out.push(await new Promise(r=>shrink(f,r,multi)))}mem.medias=cur.concat(out);mem.media=mem.medias[0]||null;render(true)};
+  document.querySelectorAll('[data-mrm]').forEach(b=>b.onclick=()=>{mem.capDraft=$('cap')?$('cap').value:'';mem.medias.splice(+b.dataset.mrm,1);mem.media=mem.medias[0]||null;render(true)});
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
     const MB=mem.cm==='long'?100:40;if(f.size>MB*1048576){toast('Video is too big (max '+MB+' MB). Choose a shorter one');return}
     mem.capDraft=$('cap').value;saveLd();setVid(f,()=>render(true))};
@@ -381,11 +383,12 @@ function bindCreate(){
         mem.sheet=false;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost();afterPost()}
       catch(e){toast(errMsg(e))}
       mem.busy=false;render(true);return}
-    if(!mem.media){toast('Choose a photo first');return}
-    if(mem.media.length>900000){toast('Photo is too big. Try another one');return}
+    const ims=(mem.medias&&mem.medias.length)?mem.medias:(mem.media?[mem.media]:[]);
+    if(!ims.length){toast('Choose a photo first');return}
+    if(ims.reduce((t,x)=>t+x.length,0)>930000){toast('Photo bahut bhaari hain. Kam photo chuno');return}
     mem.busy=true;render(true);
-    try{await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new post \u2728',img:mem.media,kind:'photo',...spx(),createdAt:serverTimestamp()});
-      mem.sheet=false;mem.media=null;mem.capDraft='';S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost();afterPost()}catch(e){toast(errMsg(e))}
+    try{await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||'My new post \u2728',img:ims[0],...(ims.length>1?{imgs:ims}:{}),kind:'photo',...spx(),createdAt:serverTimestamp()});
+      mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost();afterPost()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
 }
 /* in-app camera recorder (front camera by default) */
@@ -1776,6 +1779,30 @@ app.addEventListener('click',async e=>{
 .dprev{background:var(--soft);border-radius:12px;padding:9px 11px;margin:8px 0;font-size:12px}.dprev b{display:block;color:#0f766e}.dprev small{color:var(--muted);font-size:11px}
 .dbadge{font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;background:#e5e7eb;color:#374151}.dbadge.live{background:#d1fae5;color:#065f46}.dbadge.pay_wait{background:#ffedd5;color:#9a3412}.dbadge.pay_sent{background:#dbeafe;color:#1e40af}
 .dap{background:#fff;border:1px solid rgba(15,154,144,.18);border-radius:14px;padding:10px;margin:8px 0}.drow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dlw .chip{font-size:11px;padding:5px 11px}.dlw .btn{font-size:13px;padding:11px 14px;margin-top:8px}.dlw textarea.plain{width:100%;box-sizing:border-box}
+`;document.head.appendChild(st)}
+
+
+/* ---------- RK_MEDIA2: multi-photo counter, caption more, clip play/mute ---------- */
+document.addEventListener('scroll',e=>{const c=e.target;if(c&&c.classList&&c.classList.contains('pcar')){const n=c.children.length,i=Math.min(n,Math.max(1,Math.round(c.scrollLeft/(c.clientWidth||1))+1)),t=c.parentElement.querySelector('.pcnt');if(t)t.textContent=i+'/'+n}},true);
+document.addEventListener('click',e=>{
+  const mo=e.target.closest&&e.target.closest('[data-more]');
+  if(mo){const t=mo.parentElement.querySelector('.ctext');if(t)t.classList.remove('clamp');mo.remove();return}
+  const mu=e.target.closest&&e.target.closest('[data-mute]');
+  if(mu){e.stopPropagation();mem.muted=!mem.muted;document.querySelectorAll('.reel video').forEach(v=>{v.muted=!!mem.muted});document.querySelectorAll('[data-mute]').forEach(b=>b.textContent=mem.muted?'\ud83d\udd07':'\ud83d\udd0a');return}
+},true);
+document.addEventListener('click',e=>{const v=e.target.closest&&e.target.closest('.reel video');if(!v)return;setTimeout(()=>{const r=v.closest('.reel');if(r)r.classList.toggle('paused',v.paused)},60)});
+{const st=document.createElement('style');st.textContent=`
+.pcar{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;width:100%}.pcar::-webkit-scrollbar{display:none}
+.pcar img{flex:0 0 100%;width:100%;scroll-snap-align:center;object-fit:contain;background:var(--soft);height:auto}
+.pcnt{position:absolute;top:12px;right:12px;z-index:3;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
+.ctext.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pcap .more{border:0;background:none;color:var(--muted);font-size:13px;padding:0;font-weight:700}
+.pact [data-fav]{margin-left:auto}.pact button span{font-weight:700}
+.mstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}.mth{flex:none;width:92px;height:92px;border-radius:14px;overflow:hidden;position:relative;background:var(--soft)}
+.mth img{width:100%;height:100%;object-fit:cover;display:block}.mth button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:0}
+.madd{display:grid;place-content:center;text-align:center;border:2px dashed var(--line);font-size:30px;color:var(--teal);cursor:pointer;line-height:1}.madd small{font-size:11px;font-weight:700}
+.rplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:3;pointer-events:none}.rplay svg{width:42px;height:42px;fill:#fff}
+.reel.paused .rplay{display:grid}
+.rmute{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:4;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:17px;padding:0;display:grid;place-items:center}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
