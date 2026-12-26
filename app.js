@@ -20,6 +20,9 @@ const CLOUD='fzez84tc',PRESET='rkclip';
 const LOGOIMG='data:image/webp;base64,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';
 let auth;
 try{auth=initializeAuth(app0,{persistence:[indexedDBLocalPersistence,browserLocalPersistence],popupRedirectResolver:browserPopupRedirectResolver})}catch(_){auth=getAuth(app0)}
+/* keep the login: ask the browser not to wipe our storage, and refresh the token whenever the app comes back */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(ok=>{try{localStorage.setItem('rk.persist',ok?'1':'0')}catch(_){}}).catch(()=>{})}catch(_){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth&&auth.currentUser)auth.currentUser.getIdToken().catch(()=>{})});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
 const okVid=s=>typeof s==='string'&&/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/video\/upload\/[^\s"'<>]+$/.test(s);
 const thumbOf=s=>s.replace('/upload/','/upload/so_0,w_360,h_480,c_fill,f_jpg/').replace(/\.[A-Za-z0-9]+$/,'.jpg');
@@ -98,6 +101,7 @@ async function googleLogin(){
   }
 }
 function authView(){
+  if(mem.step==='wait'){return `<div class="welcome"><div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div><h1>Connect ho raha hai...</h1><p>Internet dhima hai. Aap logged in ho, bas thoda ruko. Khud dobara koshish ho rahi hai.</p><div class="wcard"><button class="gbtn" id="retryload"><span>Abhi dobara koshish karo</span></button></div></div>`}
   if(mem.step==='login'){
     return `<div class="welcome"><div class="wave" aria-hidden="true"></div>
     <div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div>
@@ -118,6 +122,7 @@ function authBind(){
     try{await googleLogin()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
   if($('lo'))$('lo').onclick=()=>signOut(auth);
+  if($('retryload'))$('retryload').onclick=()=>{if(auth.currentUser)loadUser(auth.currentUser)};
   if($('pk'))$('pk').onclick=e=>{const b=e.target.closest('.chip');if(b)b.classList.toggle('on')};
   if($('fin'))$('fin').onclick=async()=>{
     const n=$('nm').value.trim(),h=$('hd').value.trim().toLowerCase().replace(/[^a-z0-9._]/g,'');
@@ -312,7 +317,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v17</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v19</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -663,11 +668,8 @@ function ensureFab(){
   if(!b){b=document.createElement('button');b.id='ghf';b.type='button';b.innerHTML='\u270b';b.setAttribute('aria-label','Hands-free');
     b.addEventListener('click',()=>{if(mem.gest)stopGesture();else startGesture()});document.body.appendChild(b)}
   b.hidden=!show;b.classList.toggle('on',!!mem.gest);
-  let m=document.getElementById('gvf');
-  if(!m){m=document.createElement('button');m.id='gvf';m.type='button';m.innerHTML='\ud83c\udfa4';m.setAttribute('aria-label','Voice control');
-    m.addEventListener('click',()=>{if(mem.voice)voiceOff();else voiceOn()});document.body.appendChild(m)}
-  m.hidden=!show;m.classList.toggle('on',!!mem.voice);
-  if(!show&&mem.voice){mem.voice=false;try{gs.vr&&gs.vr.stop()}catch(_){}gs.vr=null;m.classList.remove('on')}
+  const oldv=document.getElementById('gvf');if(oldv)oldv.remove();
+  if(mem.voice){mem.voice=false;try{gs.vr&&gs.vr.stop()}catch(_){}gs.vr=null}
 }
 function stopGesture(){
   gs.on=false;mem.gest=false;cancelAnimationFrame(gs.raf);
@@ -825,7 +827,7 @@ function zpage(k,it){
     case 'perm':return zinfo('Camera, mic aur location ki permission Chrome se badalti hai: Chrome menu (⋮) → Settings → Site settings → Camera ya Microphone → Relsh Klik.')+zinfo('Hands-free ke liye camera, Voice ke liye mic chahiye. Location app nahin leta.');
     case 'status':{const me=S.me||{},n=S.posts.filter(p=>p.authorId===S.uid).length;return zinfo('Account: Active ✅')+zinfo('Naam: '+esc(me.name||'')+' · @'+esc(me.handle||''))+zinfo('Aapki posts: '+n+' · Connections: '+S.followersN)+zinfo('Koi rule ka ulanghan nahin mila.')}
     case 'pc':return zinfo('Aapka data kaise use hota hai, ye Privacy Policy mein likha hai.')+`<a class="mrow linkrow" href="privacy.html">${ic('menu')}Privacy Policy kholo</a>`;
-    case 'help':return zinfo('<b>Post kaise karein?</b> Upar Create dabao, photo ya clip chuno.')+zinfo('<b>Hands-free?</b> Niche ✋ button dabao. 1 ungli = dot, haath upar/neeche = scroll.')+zinfo('<b>Voice?</b> 🎤 dabao aur bolo: next, like, search, hub, clips, feed, pause.')+zinfo('<b>Kuch kharab hai?</b> Settings mein "Report a Problem" se bhejo.');
+    case 'help':return zinfo('<b>Post kaise karein?</b> Upar Create dabao, photo ya clip chuno.')+zinfo('<b>Hands-free?</b> Niche ✋ button dabao. 1 ungli = dot, haath upar/neeche = scroll.')+zinfo('<b>Kuch kharab hai?</b> Settings mein "Report a Problem" se bhejo.');
     case 'prob':return zinfo('Kya problem hai? Chhota sa likh do.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Problem yahan likho"></textarea><button class="btn" id="zps">Bhejo</button>`;
   }
   const paid=SET_PAID.includes(it[0]);
@@ -957,7 +959,7 @@ function stageView(){
   return `<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>
    <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos">
    <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">Sab</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
-   <div class="tip">\ud83c\udfa4 Voice: bolo "stage", "like", "pause", "next"</div>`+
+   `+
    (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>${sc==='All'?'Stage abhi khali hai':'Is category mein abhi koi video nahin'}</h3><p>Apni lambi video daalo. Kahani, tutorial, vlog, kuch bhi.</p><button class="btn" data-newlong>Video daalo</button></div>`);
 }
 function playSheet(){
@@ -1406,7 +1408,7 @@ const ZP={
    const row=(a,b)=>`<div class="zrow"><b>${a}</b><span class="zbadge live">${b}</span></div>`;
    return row('Posts (photo)',ps.filter(p=>p.kind!=='video'&&p.kind!=='long').length)+row('Clips',ps.filter(p=>p.kind==='video').length)+row('Stage videos',ps.filter(p=>p.kind==='long').length)+row('Kul Spark mile',L)+row('Kul Thoughts mile',C)+row('Aapke Connections (followers)',S.followersN)+row('Aap Connected ho',Object.keys(S.following).length)+row('Spark Coins',me.coins||0)+row('Dost jo invite se aaye',me.refN||0)+row('Block kiye',Object.keys(S.blocked).length)},
  recov:()=>zinfo('Aapka account Google se bana hai. Isliye password aur recovery Google sambhalta hai.')+zinfo('Login email: '+esc(maskEm((auth.currentUser||{}).email)))+zinfo('<b>Account kho jaye to:</b> Google ke "Account recovery" se wapas lo, phir isi email se login karo. Aapki posts aur coins wahi milenge.')+zlink('https://accounts.google.com/signin/recovery','Google Account Recovery kholo')+zlink('https://myaccount.google.com/security','Google Security checkup'),
- secu:()=>{const u=auth.currentUser||{};return zinfo('Login ka tareeka: Google')+zinfo('Email: '+esc(maskEm(u.email)))+zinfo('Pichhla login: '+esc(u.metadata&&u.metadata.lastSignInTime?new Date(u.metadata.lastSignInTime).toLocaleString('en-IN'):'-'))+zinfo('Ye device: '+esc(devName()))+`<button class="btn ghost" id="zlogout">Is device se logout</button>`+zinfo('Sab devices se logout karne ke liye "Active Sessions" kholo.')},
+ secu:()=>{const u=auth.currentUser||{};return zinfo('Login ka tareeka: Google')+zinfo('Email: '+esc(maskEm(u.email)))+zinfo('Pichhla login: '+esc(u.metadata&&u.metadata.lastSignInTime?new Date(u.metadata.lastSignInTime).toLocaleString('en-IN'):'-'))+zinfo('Ye device: '+esc(devName()))+zinfo('Login yaad rakhne ki suraksha: '+((()=>{try{return localStorage.getItem('rk.persist')==='1'?'Pakki ✅':'Normal'}catch(_){return '-'}})()))+((()=>{try{const l=+localStorage.getItem('rk.lost');return l?zinfo('Pichhli baar login yaad nahin raha: '+dtxt(l)+'. Aisa tab hota hai jab phone ya browser ka data saaf hota hai.'):''}catch(_){return ''}})())+`<button class="btn ghost" id="zlogout">Is device se logout</button>`+zinfo('Sab devices se logout karne ke liye "Active Sessions" kholo.')},
  tfa:()=>zinfo('Aapka login Google karta hai, isliye 2-step verification Google account mein lagta hai. Isse aapka Relsh Klik account bhi surakshit rahega.')+zlink('https://myaccount.google.com/signinoptions/twosv','Google 2-Step chalu karo'),
  logins:()=>{const l=(S.me&&S.me.logins||[]).slice().reverse();return zinfo('Aakhri logins:')+(l.length?l.map(x=>`<div class="zrow"><b>${esc(x.n||'Device')}<small>${dtxt(x.t)}</small></b></div>`).join(''):'<div class="empty">Abhi koi record nahin.</div>')+zinfo('Koi login aapka nahin hai? Google password badlo aur Active Sessions se logout karo.')},
  sess:()=>{const s=Object.entries((S.me&&S.me.sess)||{}).sort((a,b)=>(b[1].t||0)-(a[1].t||0));return zinfo('Jahan jahan aap login ho.')+s.map(([id,x])=>`<div class="zrow"><b>${esc(x.n||'Device')}${id===SDEV?' (ye device)':''}<small>Pichhli baar: ${dtxt(x.t)}${x.kill?' \u00b7 logout ho raha hai':''}</small></b>${id===SDEV?'':`<button class="btn sm ghost" data-sk="${id}">Logout karo</button>`}</div>`).join('')+(s.length>1?'<button class="btn ghost" id="sk-all">Baaki sab devices se logout</button>':'')},
@@ -1530,16 +1532,26 @@ app.addEventListener('input',e=>{if(e.target.id==='sbrand')mem.sbrand=e.target.v
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
+  try{if(u)localStorage.setItem('rk.lastok',String(Date.now()));else if(localStorage.getItem('rk.lastok'))localStorage.setItem('rk.lost',String(Date.now()))}catch(_){}
   if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=mem.nf=mem.xshare=mem.kit=false;mem.dayDone=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
-  try{const s=await getDoc(doc(db,'users',u.uid));
-    if(s.exists()){S.me=s.data();startData()}else{S.me=null;mem.step='setup';
-      unsubs.push(onSnapshot(query(collection(db,'users'),limit(300)),x=>{S.users={};x.forEach(d=>S.users[d.id]=d.data())},()=>{}))}
-  }catch(e){toast(errMsg(e));mem.step='setup'}
-  render(true);
+  loadUser(u);
 });
+/* load the profile; if the internet is slow, wait and retry. Never fall into "set up profile" because of an error */
+async function loadUser(u){
+  if(S.uid!==u.uid)return;
+  try{const s=await getDoc(doc(db,'users',u.uid));
+    if(S.uid!==u.uid)return;
+    if(s.exists()){S.me=s.data();mem.step='';startData()}else{S.me=null;mem.step='setup';
+      unsubs.push(onSnapshot(query(collection(db,'users'),limit(300)),x=>{S.users={};x.forEach(d=>S.users[d.id]=d.data())},()=>{}))}
+    render(true);
+  }catch(e){
+    mem.step='wait';render(true);
+    clearTimeout(mem.lt);mem.lt=setTimeout(()=>loadUser(u),3000);
+  }
+}
 render(true);
 
 /* photo viewer: tap a photo to see it full size, pinch to zoom */
@@ -1603,7 +1615,7 @@ body.inclips .cglass{margin:auto;color:#fff;text-align:center;padding:24px;max-w
 `;st.textContent+=`
 .gbtn{align-self:center;padding:7px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;font-size:13px}.gbtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 
-#ghf{position:fixed;right:12px;bottom:calc(104px + env(safe-area-inset-bottom,0px));width:46px;height:46px;border-radius:50%;z-index:100001;background:#fff;color:#1c2b3a;font-size:22px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.22);border:2px solid #12a594}
+#ghf{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:34px;height:34px;border-radius:50%;z-index:100001;background:#fff;color:#1c2b3a;font-size:16px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.2);border:2px solid #12a594;padding:0}
 #ghf.on{background:#12a594;color:#fff}
 .gbtn[data-gest]{display:none!important}
 #ghf[hidden]{display:none!important}
