@@ -259,7 +259,7 @@ function profileView(){
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
    <div class="pbtns2"><button id="editp">Edit Profile</button><a id="shp" class="solid" target="_blank" rel="noopener" href="${wa}">Share Profile</a></div></div></div>
    <div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
-   <button class="invcard" id="mkbtn" style="background:linear-gradient(135deg,#0f766e,#2563eb)"><span>📄 Media Kit<small>Brand ko dikhane ke liye apna profile card</small></span><i>›</i></button><button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Live awaaz mein dost se baat karo</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
+   <button class="invcard" id="dlbtn" style="background:linear-gradient(135deg,#7c3aed,#db2777)"><span>🤝 Brand Deals<small>Brand ke project karo, 80% kamao</small></span><i>›</i></button><button class="invcard" id="mkbtn" style="background:linear-gradient(135deg,#0f766e,#2563eb)"><span>📄 Media Kit<small>Brand ko dikhane ke liye apna profile card</small></span><i>›</i></button><button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Live awaaz mein dost se baat karo</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
    <div class="sec">People to Connect</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>');
 }
 const sheet=inner=>`<div class="sheet"><div>${inner}</div></div>`;
@@ -318,9 +318,9 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v21</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v22</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -1613,10 +1613,175 @@ const uiPicker=()=>`<div class="small" style="text-align:left;margin:6px 0 2px">
 app.addEventListener('change',e=>{if(e.target.id==='uilang'){uiSet(e.target.value);if(typeof render==='function')render(true)}});
 if(UI!=='en')setTimeout(()=>uiApply(),0);
 
+/* ---------- RK_DEAL: Brand Deals (brand pays app first, app keeps 20%, creator gets 80%) ---------- */
+const DEAL_FEE=0.2,DEAL_MINPAY=500,ADMIN_MAILS=['rantud124@gmail.com'];
+const DL={deals:[],apps:[],cfg:{},loaded:false,busy:false};
+const inr=n=>'\u20b9'+Math.round(n||0).toLocaleString('en-IN');
+const dsplit=p=>{const f=Math.round(p*DEL_F());return{fee:f,net:p-f}};
+function DEL_F(){return DEAL_FEE}
+const isAdmin=()=>{try{const e=((auth.currentUser||{}).email||'').toLowerCase();return ADMIN_MAILS.includes(e)||!!(S.me&&S.me.admin)}catch(_){return false}};
+const dday=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'-';
+const DSTAT={pay_wait:'Payment baaki',pay_sent:'Payment check ho rahi hai',live:'Live',closed:'Band',done:'Poora'};
+const DCATS=['Any','Music','Food','Travel','Comedy','Fashion','Gaming','Study','Pets','Fitness'];
+async function dealLoad(){
+  DL.busy=true;if(mem.deal)render(true);
+  try{
+    const [a,b,c]=await Promise.all([getDocs(query(collection(db,'deals'),limit(200))),getDocs(query(collection(db,'dealapps'),limit(500))),getDoc(doc(db,'config','pay'))]);
+    DL.deals=[];a.forEach(d=>DL.deals.push({...d.data(),id:d.id}));DL.apps=[];b.forEach(d=>DL.apps.push({...d.data(),id:d.id}));
+    DL.cfg=c.exists()?c.data():{};DL.deals.sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));DL.loaded=true;
+  }catch(e){toast('Internet check karo, dobara koshish karo')}
+  DL.busy=false;if(mem.deal)render(true);
+}
+const dApps=id=>DL.apps.filter(a=>a.dealId===id);
+const dTaken=d=>dApps(d.id).filter(a=>a.status==='approved'||a.status==='done').length;
+const dOpenNow=d=>d.status==='live'&&(!d.closes||d.closes>Date.now())&&dTaken(d)<(d.slots||1);
+function dealCard(d,tag){
+  const s=dsplit(d.pay||0);
+  return `<button class="zrow dcard" data-da="open|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 ${esc(d.cat||'Any')} \u00b7 ${esc(dContent(d))}</small><small>Last date: ${dday(d.closes)} \u00b7 ${d.slots||1} creator</small></span><span class="dearn"><b>${inr(s.net)}</b><small>${tag||'aapko milega'}</small></span></button>`;
+}
+const dContent=d=>[d.reel?d.reel+' reel':'',d.post?d.post+' post':'',d.story?d.story+' story':''].filter(Boolean).join(' \u00b7 ')||'content';
+function dealForm(){
+  const f=mem.dd||(mem.dd={slots:1,cat:'Any',minConn:0,reel:1,post:0,story:0});
+  const inp=(k,l,t,ph)=>`<div class="small">${l}</div><input class="plain" data-df="${k}" type="${t||'text'}" placeholder="${ph||''}" value="${esc(f[k]==null?'':f[k])}">`;
+  const num=(k,l)=>`<div style="flex:1"><div class="small">${l}</div><input class="plain" data-df="${k}" type="number" min="0" max="9" value="${esc(f[k]==null?0:f[k])}"></div>`;
+  return `<div class="zsec">Naya project</div>${inp('brand','Brand ka naam','text','jaise: Meera Sweets')}${inp('title','Project ka title','text','jaise: Festive gift set collab')}
+   <div class="small">Detail (kya karna hai)</div><textarea class="plain" data-df="desc" rows="3" placeholder="Creator ko kya dikhana hai, kya bolna hai...">${esc(f.desc||'')}</textarea>
+   <div class="small">Kitna content chahiye</div><div style="display:flex;gap:8px">${num('reel','Reel')}${num('post','Post')}${num('story','Story')}</div>
+   ${inp('postFrom','Post karne ki shuruaat','date')}${inp('postTo','Post karne ki aakhri tareekh','date')}
+   ${inp('pay','Ek creator ko kitna \u20b9 (kam se kam '+DEAL_MINPAY+')','number','jaise: 2500')}${inp('slots','Kitne creator chahiye (1 se 5)','number','1')}
+   <div id="dprev" class="dprev">${dprev(f)}</div>
+   ${inp('free','Free product (agar do)','text','jaise: 1 gift set. Nahi to khali chhodo')}
+   <div class="small">Kis category ke creator</div><select class="plain" data-df="cat">${DCATS.map(c=>`<option ${f.cat===c?'selected':''}>${c}</option>`).join('')}</select>
+   ${inp('minConn','Kam se kam kitne Connections (0 = koi bhi)','number','0')}${inp('closes','Apply karne ki aakhri tareekh','date')}
+   <button class="btn" data-da="create" style="margin-top:12px">Project banao</button><button class="btn ghost" data-da="tab|p">Wapas</button>`;
+}
+function dprev(f){const p=Number(f.pay)||0,n=Math.min(5,Math.max(1,Number(f.slots)||1)),s=dsplit(p);return p>=DEAL_MINPAY?`<b>Aapko pehle dena hoga: ${inr(p*n)}</b><small>Creator ko milega: ${inr(s.net*n)} (80%) \u00b7 Relsh Klik fees: ${inr(s.fee*n)} (20%)</small>`:`<small>Paise daalo to hisaab yahan dikhega.</small>`}
+function dealDetail(d){
+  const mine=d.brandId===S.uid,s=dsplit(d.pay||0),ap=DL.apps.find(a=>a.dealId===d.id&&a.uid===S.uid);
+  const conn=S.followersN||0,okc=conn>=(d.minConn||0),cm=d.cat==='Any'||((S.me&&S.me.cats)||[]).includes(d.cat);
+  let act='';
+  if(ap)act=`<div class="dst">Aapka status: <b>${ap.status==='applied'?'Brand dekh raha hai':ap.status==='approved'?'Approve \u2705':ap.status==='done'?(ap.paid?'Paisa mil gaya \u2705':'Kaam poora, paisa aane wala hai'):'Is baar nahi'}</b></div>${ap.status==='approved'?`<button class="btn ghost" data-da="chat|${d.brandId}">Brand se chat karo</button>`:''}`;
+  else if(mine)act=`<button class="btn" data-da="pm|${d.id}">Mera project kholo</button>`;
+  else if(!dOpenNow(d))act=`<div class="dst">Ye project abhi apply ke liye khula nahi hai.</div>`;
+  else if(!okc)act=`<div class="dst">Is project ke liye ${d.minConn} Connections chahiye. Aapke ${conn} hain.</div>`;
+  else act=`<div class="small">Paisa kis UPI par chahiye?</div><input class="plain" data-df="myupi" placeholder="jaise: naam@oksbi" value="${esc((mem.dd&&mem.dd.myupi)||'')}"><button class="btn" data-da="apply|${d.id}">Mujhe interest hai</button><div class="small">Dabane par aapka Media Kit brand ko dikhega.</div>`;
+  return `<button class="btn ghost" data-da="tab|f" style="margin:0 0 8px">\u2039 Wapas</button><div class="dh"><b>${esc(d.title)}</b><small>${esc(d.brand)}</small></div>
+  <div class="dearnbox"><span>Aap kamaoge</span><b>${inr(s.net)}</b><small>${inr(d.pay)} mein se 20% Relsh Klik fees kat ke</small></div>
+  ${cm?'<span class="chip on">Aapki category se match</span>':''}
+  <div class="zsec">Detail</div><p class="small" style="text-align:left;white-space:pre-wrap">${esc(d.desc||'')}</p>
+  <div class="zsec">Kya chahiye</div><p class="small" style="text-align:left">${esc(dContent(d))}</p>
+  <div class="zsec">Kab post karna hai</div><p class="small" style="text-align:left">${dday(d.postFrom)} se ${dday(d.postTo)}</p>
+  ${d.free?`<div class="zsec">Free product</div><p class="small" style="text-align:left">${esc(d.free)}</p>`:''}
+  <div class="zsec">Kaun apply kar sakta hai</div><p class="small" style="text-align:left">Category: ${esc(d.cat||'Any')} \u00b7 Connections: ${d.minConn||0}+ \u00b7 Last date: ${dday(d.closes)}</p>
+  ${act}${mine?'':`<button class="btn ghost" data-da="report|${d.id}" style="font-size:12px">Is project ki report karo</button>`}`;
+}
+function dealMine(){
+  const my=DL.deals.filter(d=>d.brandId===S.uid);
+  return `<button class="btn" data-da="new">+ Naya project banao</button>`+(my.length?my.map(d=>`<button class="zrow dcard" data-da="pm|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 ${inr((d.pay||0)*(d.slots||1))}</small></span><span class="dbadge ${d.status}">${DSTAT[d.status]||d.status}</span></button>`).join(''):'<p class="small">Abhi aapka koi project nahi.</p>');
+}
+function dealPM(d){
+  const tot=(d.pay||0)*(d.slots||1),s=dsplit(d.pay||0),upi=DL.cfg.upi;
+  let h=`<button class="btn ghost" data-da="tab|p" style="margin:0 0 8px">\u2039 Wapas</button><div class="dh"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 <span class="dbadge ${d.status}">${DSTAT[d.status]||d.status}</span></small></div>`;
+  if(d.status==='pay_wait'){
+    h+=`<div class="dearnbox"><span>Pehle ye payment karo</span><b>${inr(tot)}</b><small>${upi?'UPI ID: <u>'+esc(upi)+'</u>'+(DL.cfg.name?' ('+esc(DL.cfg.name)+')':''):'Owner ne abhi UPI ID nahi daali. Thodi der baad dekho.'}</small></div>
+    ${d.payNote?`<p class="small" style="color:#c2410c;text-align:left">${esc(d.payNote)}</p>`:''}
+    <ol class="small" style="text-align:left;padding-left:18px;margin:6px 0"><li>Upar wali UPI ID par ${inr(tot)} bhejo.</li><li>Payment ka UTR / reference number neeche likho.</li><li>"Maine payment kar diya" dabao. Check hote hi project live ho jayega.</li></ol>
+    ${upi?`<button class="btn ghost" data-da="copyupi">UPI ID copy karo</button>`:''}
+    <input class="plain" data-df="utr" placeholder="UTR / reference number" value="${esc((mem.dd&&mem.dd.utr)||'')}"><button class="btn" data-da="paid|${d.id}">Maine payment kar diya</button>`;
+  }else if(d.status==='pay_sent'){
+    h+=`<p class="small" style="text-align:left">Aapki payment (${inr(tot)}, UTR: ${esc(d.payRef||'')}) check ho rahi hai. Check hote hi project live ho jayega.</p>`;
+  }else{
+    h+=`<div class="dearnbox"><span>Ek creator ko</span><b>${inr(s.net)}</b><small>Total ${inr(d.pay)} \u00b7 fees ${inr(s.fee)}</small></div><div class="zsec">Apply karne wale</div>`;
+    const as=dApps(d.id);
+    h+=as.length?as.map(a=>{const u=user(a.uid);return `<div class="dap"><div style="display:flex;gap:10px;align-items:center">${avatar(u,38)}<div style="flex:1;min-width:0"><b style="font-size:13px">${esc(u.name)}</b><small style="display:block;color:var(--muted)">@${esc(u.handle)} \u00b7 ${a.status==='applied'?'naya':a.status==='approved'?'approve':a.status==='done'?(a.paid?'poora, paid':'poora'):'reject'}</small></div></div>
+      <div class="drow"><button class="chip" data-da="kit|${a.uid}">Media Kit</button><button class="chip" data-da="chat|${a.uid}">Chat</button>${a.status==='applied'?`<button class="chip on" data-da="appr|${a.id}">Approve</button><button class="chip" data-da="rej|${a.id}">Reject</button>`:''}${a.status==='approved'?`<button class="chip on" data-da="fin|${a.id}">Kaam ho gaya</button>`:''}</div></div>`}).join(''):'<p class="small">Abhi kisi ne apply nahi kiya.</p>';
+    if(d.status==='live')h+=`<button class="btn ghost" data-da="close|${d.id}">Project band karo</button>`;
+  }
+  return h;
+}
+function dealMyApps(){
+  const my=DL.apps.filter(a=>a.uid===S.uid);
+  return my.length?my.map(a=>{const d=DL.deals.find(x=>x.id===a.dealId);if(!d)return'';const s=dsplit(d.pay||0);return `<button class="zrow dcard" data-da="open|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)}</small></span><span class="dearn"><b>${inr(s.net)}</b><small>${a.status==='applied'?'dekh rahe hain':a.status==='approved'?'approve \u2705':a.status==='done'?(a.paid?'mil gaye \u2705':'aane wale'):'nahi'}</small></span></button>`}).join(''):'<p class="small">Aapne abhi kisi project par apply nahi kiya.</p>';
+}
+function dealAdmin(){
+  const waiting=DL.deals.filter(d=>d.status==='pay_sent');
+  const topay=DL.apps.filter(a=>a.status==='done'&&!a.paid);
+  const paid=DL.apps.filter(a=>a.paid);
+  const earn=paid.reduce((t,a)=>{const d=DL.deals.find(x=>x.id===a.dealId);return t+(d?dsplit(d.pay||0).fee:0)},0);
+  return `<div class="dearnbox"><span>Aapki kamai (20% fees)</span><b>${inr(earn)}</b><small>${paid.length} creator ko paise bhej diye</small></div>
+  <div class="zsec">Meri UPI ID (brand yahan paise bhejega)</div><input class="plain" data-df="aupi" placeholder="naam@oksbi" value="${esc(DL.cfg.upi||'')}"><input class="plain" data-df="aname" placeholder="Naam jo UPI par dikhta hai" value="${esc(DL.cfg.name||'')}"><button class="btn" data-da="saveupi">Save karo</button>
+  <div class="zsec">Brand ki payment check karo (${waiting.length})</div>${waiting.length?waiting.map(d=>`<div class="dap"><b style="font-size:13px">${esc(d.brand)} \u00b7 ${inr((d.pay||0)*(d.slots||1))}</b><small style="display:block;color:var(--muted)">${esc(d.title)} \u00b7 UTR: ${esc(d.payRef||'')}</small><div class="drow"><button class="chip on" data-da="pok|${d.id}">Payment mil gayi</button><button class="chip" data-da="pno|${d.id}">Nahi mili</button></div></div>`).join(''):'<p class="small">Koi nahi.</p>'}
+  <div class="zsec">Creator ko 80% bhejna hai (${topay.length})</div>${topay.length?topay.map(a=>{const d=DL.deals.find(x=>x.id===a.dealId)||{},u=user(a.uid);return `<div class="dap"><b style="font-size:13px">${esc(u.name)} \u2190 ${inr(dsplit(d.pay||0).net)}</b><small style="display:block;color:var(--muted)">${esc(d.title||'')} \u00b7 UPI: <u>${esc(a.upi||'-')}</u></small><div class="drow"><button class="chip" data-da="cp|${a.upi||''}">UPI copy</button><button class="chip on" data-da="cpaid|${a.id}">Bhej diya</button></div></div>`}).join(''):'<p class="small">Koi nahi.</p>'}
+  <div class="zsec">Live projects</div>${DL.deals.filter(d=>d.status==='live').map(d=>`<div class="dap"><b style="font-size:13px">${esc(d.title)}</b><small style="display:block;color:var(--muted)">${esc(d.brand)}</small><div class="drow"><button class="chip" data-da="close|${d.id}">Band karo</button></div></div>`).join('')||'<p class="small">Koi nahi.</p>'}`;
+}
+function dealSheet(){
+  const t=mem.dt||'f';let body='';
+  if(!DL.loaded)body=`<p class="small">${DL.busy?'Load ho raha hai...':'Load nahi hua.'}</p><button class="btn ghost" data-da="reload">Dobara koshish karo</button>`;
+  else if(mem.dnew)body=dealForm();
+  else if(mem.dpm){const d=DL.deals.find(x=>x.id===mem.dpm);body=d?dealPM(d):''}
+  else if(mem.dopen){const d=DL.deals.find(x=>x.id===mem.dopen);body=d?dealDetail(d):''}
+  else if(t==='f'){const l=DL.deals.filter(d=>dOpenNow(d)&&d.brandId!==S.uid);body=`<p class="small" style="text-align:left">Brand ke project dekho. Kaam karo aur 80% paisa kamao.</p>`+(l.length?l.map(d=>dealCard(d)).join(''):'<div class="emptyp"><h3>Abhi koi project nahi</h3><p>Naye projects aate hi yahan dikhenge.</p></div>')}
+  else if(t==='a')body=dealMyApps();else if(t==='p')body=dealMine();else if(t==='x'&&isAdmin())body=dealAdmin();
+  const tab=(k,l)=>`<button data-da="tab|${k}" class="${t===k&&!mem.dnew&&!mem.dpm&&!mem.dopen?'on':''}">${l}</button>`;
+  return sheet(head('Brand Deals','dlx')+`<div class="dlw"><div class="dtabs">${tab('f','Dhundho')}${tab('a','Mere apply')}${tab('p','Mere projects')}${isAdmin()?tab('x','Owner'):''}</div>${body}<p class="small" style="text-align:left;font-size:10.5px;margin-top:14px">Brand pehle Relsh Klik ko paisa deta hai. Kaam poora hone par creator ko 80% milta hai, 20% Relsh Klik fees hai.</p></div>`);
+}
+async function dsave(id,patch){await setDoc(doc(db,'deals',id),patch,{merge:true});await dealLoad()}
+app.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.df;if(!k)return;(mem.dd||(mem.dd={}))[k]=e.target.value;if(k==='pay'||k==='slots'){const p=$('dprev');if(p)p.innerHTML=dprev(mem.dd)}});
+app.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.df;if(k)(mem.dd||(mem.dd={}))[k]=e.target.value});
+app.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-da],#dlbtn,#dlx');if(!b)return;
+  if(b.id==='dlbtn'){mem.deal=true;mem.dt='f';mem.dnew=mem.dpm=mem.dopen=null;render(true);dealLoad();return}
+  if(b.id==='dlx'){mem.deal=false;mem.dnew=mem.dpm=mem.dopen=null;render(true);return}
+  const [a,x,y]=(b.dataset.da||'').split('|'),f=mem.dd||{};
+  try{
+  if(a==='tab'){mem.dt=x;mem.dnew=mem.dpm=mem.dopen=null;render(true);if(x==='x'||x==='f'||x==='a'||x==='p')dealLoad()}
+  else if(a==='reload')dealLoad();
+  else if(a==='open'){mem.dopen=x;render(true)}
+  else if(a==='pm'){mem.dpm=x;mem.dopen=null;render(true)}
+  else if(a==='new'){mem.dd={slots:1,cat:'Any',minConn:0,reel:1,post:0,story:0};mem.dnew=true;render(true)}
+  else if(a==='create'){
+    const pay=Number(f.pay)||0,slots=Math.min(5,Math.max(1,Number(f.slots)||1)),title=(f.title||'').trim(),brand=(f.brand||'').trim();
+    if(brand.length<2)return toast('Brand ka naam likho');if(title.length<3)return toast('Project ka title likho');
+    if(pay<DEAL_MINPAY)return toast('Kam se kam '+inr(DEAL_MINPAY)+' rakho');
+    if(!f.closes)return toast('Apply karne ki aakhri tareekh chuno');
+    if(!(Number(f.reel)||Number(f.post)||Number(f.story)))return toast('Kam se kam ek content chuno');
+    const d={brandId:S.uid,brand:brand.slice(0,40),title:title.slice(0,70),desc:(f.desc||'').slice(0,800),reel:Number(f.reel)||0,post:Number(f.post)||0,story:Number(f.story)||0,postFrom:f.postFrom?new Date(f.postFrom).getTime():0,postTo:f.postTo?new Date(f.postTo).getTime():0,pay,slots,free:(f.free||'').trim().slice(0,80),cat:f.cat||'Any',minConn:Number(f.minConn)||0,closes:new Date(f.closes).getTime()+86399000,status:'pay_wait',createdAt:Date.now()};
+    const r=await addDoc(collection(db,'deals'),d);mem.dnew=null;mem.dpm=r.id;mem.dt='p';await dealLoad();
+  }
+  else if(a==='paid'){const u=(f.utr||'').trim();if(u.length<6)return toast('UTR / reference number likho');await dsave(x,{status:'pay_sent',payRef:u.slice(0,40),paySentAt:Date.now(),payNote:''});toast('Check hone ke liye bhej diya')}
+  else if(a==='copyupi'){const u=DL.cfg.upi||'';navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).then(()=>toast('Copy ho gaya'),()=>toast(u)):toast(u)}
+  else if(a==='cp'){navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x||'').then(()=>toast('Copy ho gaya'),()=>toast(x)):toast(x)}
+  else if(a==='apply'){const upi=(f.myupi||'').trim();if(!/^[\w.\-]{2,}@[\w]{2,}$/.test(upi))return toast('Sahi UPI ID likho, jaise naam@oksbi');const d=DL.deals.find(z=>z.id===x);if(!d||!dOpenNow(d))return toast('Ye project ab khula nahi hai');
+    await setDoc(doc(db,'dealapps',x+'_'+S.uid),{dealId:x,uid:S.uid,brandId:d.brandId,upi,at:Date.now(),status:'applied'});toast('Interest bhej diya');await dealLoad()}
+  else if(a==='appr'){const ap=DL.apps.find(z=>z.id===x),d=ap&&DL.deals.find(z=>z.id===ap.dealId);if(!d)return;if(dTaken(d)>=(d.slots||1))return toast('Saare creator ho chuke');await setDoc(doc(db,'dealapps',x),{status:'approved'},{merge:true});await dealLoad()}
+  else if(a==='rej'){await setDoc(doc(db,'dealapps',x),{status:'rejected'},{merge:true});await dealLoad()}
+  else if(a==='fin'){await setDoc(doc(db,'dealapps',x),{status:'done',doneAt:Date.now()},{merge:true});toast('Owner creator ko paisa bhej dega');await dealLoad()}
+  else if(a==='close'){await dsave(x,{status:'closed'})}
+  else if(a==='kit'){mem.deal=false;render(true);openKit(x)}
+  else if(a==='chat'){mem.deal=false;render(true);openThread(x)}
+  else if(a==='report'){await addDoc(collection(db,'reports'),{type:'deal',dealId:x,reporterId:S.uid,at:Date.now()});toast('Report bhej di')}
+  else if(isAdmin()){
+    if(a==='saveupi'){const u=(f.aupi||'').trim();if(!u)return toast('UPI ID likho');await setDoc(doc(db,'config','pay'),{upi:u,name:(f.aname||'').trim()},{merge:true});toast('Save ho gaya');await dealLoad()}
+    else if(a==='pok'){await dsave(x,{status:'live',paidAt:Date.now(),payNote:''});toast('Project live ho gaya')}
+    else if(a==='pno'){await dsave(x,{status:'pay_wait',payNote:'Payment nahi mili. Sahi UTR ke saath dobara bhejo.'})}
+    else if(a==='cpaid'){await setDoc(doc(db,'dealapps',x),{paid:true,paidAt:Date.now()},{merge:true});await dealLoad()}
+  }
+  }catch(err){toast('Nahi ho paya, dobara koshish karo')}
+});
+{const st=document.createElement('style');st.textContent=`
+.dlw{font-size:12.5px}.dtabs{display:flex;gap:6px;margin:8px 0 12px;overflow-x:auto}.dtabs button{flex:none;border:0;border-radius:99px;padding:7px 13px;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink)}.dtabs button.on{background:#0f766e;color:#fff}
+.dcard{align-items:center;gap:10px}.dcard b{font-size:13px}.dcard small{display:block;font-size:11px;color:var(--muted)}.dearn{text-align:right;flex:none}.dearn b{color:#0f766e;font-size:15px}
+.dearnbox{background:linear-gradient(135deg,#0f9a90,#2fb7a8 60%,#ff7a6e);color:#fff;border-radius:16px;padding:12px 14px;margin:8px 0}.dearnbox span{font-size:11px;opacity:.9}.dearnbox b{display:block;font-size:24px}.dearnbox small{font-size:11px;opacity:.95}
+.dh b{font-size:16px;display:block}.dh small{color:var(--muted);font-size:12px}.dst{background:var(--soft);border-radius:12px;padding:10px;margin:8px 0;font-size:12px}
+.dprev{background:var(--soft);border-radius:12px;padding:9px 11px;margin:8px 0;font-size:12px}.dprev b{display:block;color:#0f766e}.dprev small{color:var(--muted);font-size:11px}
+.dbadge{font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;background:#e5e7eb;color:#374151}.dbadge.live{background:#d1fae5;color:#065f46}.dbadge.pay_wait{background:#ffedd5;color:#9a3412}.dbadge.pay_sent{background:#dbeafe;color:#1e40af}
+.dap{background:#fff;border:1px solid rgba(15,154,144,.18);border-radius:14px;padding:10px;margin:8px 0}.drow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dlw .chip{font-size:11px;padding:5px 11px}.dlw .btn{font-size:13px;padding:11px 14px;margin-top:8px}.dlw textarea.plain{width:100%;box-sizing:border-box}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
   try{if(u)localStorage.setItem('rk.lastok',String(Date.now()));else if(localStorage.getItem('rk.lastok'))localStorage.setItem('rk.lost',String(Date.now()))}catch(_){}
-  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=mem.nf=mem.xshare=mem.kit=false;mem.dayDone=false;render(true);return}
+  if(!u){S.uid=null;S.me=null;stopData();mem.step='login';mem.busy=false;mem.thread=null;mem.sheet=mem.menu=mem.about=mem.edit=mem.del=mem.pm=mem.cpost=mem.set=mem.inv=mem.play=mem.nf=mem.xshare=mem.kit=mem.deal=false;mem.dayDone=false;render(true);return}
   let pend=false;try{pend=localStorage.getItem('rk.del')==='1'}catch(_){}
   if(pend){try{localStorage.removeItem('rk.del')}catch(_){};try{await deleteUser(u);toast('Your account was deleted');return}catch(_){}}
   S.uid=u.uid;
