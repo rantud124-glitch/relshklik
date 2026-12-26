@@ -319,7 +319,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v27</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v28</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -879,6 +879,20 @@ app.addEventListener('click',e=>{
 .zbadge{flex:none;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted)}.zbadge.live{background:var(--teal);color:#fff}
 .zu{display:flex;align-items:center;gap:10px}
 body.sheetopen #ghf,body.sheetopen #gvf{display:none!important}
+`;st.textContent+=`
+/* v28: smaller feed top, clips top bar auto-hide */
+body:not(.inclips) .top{padding:2px 0!important;min-height:0}
+body:not(.inclips) .tbrand .logo-mark{width:24px!important;height:24px!important}
+body:not(.inclips) .tbrand .logo{font-size:17px!important}
+body:not(.inclips) .top .iconbtn{width:34px!important;height:34px!important}
+body:not(.inclips) .top .createbtn{padding:6px 12px!important;font-size:13px!important;min-height:0!important}
+body:not(.inclips) .chips{padding:2px 0 6px!important}
+body:not(.inclips) .chips .chip{padding:5px 12px!important;font-size:12.5px!important}
+body.inclips .ctoggle,body.inclips .cplus,body.inclips .gbtn{opacity:0;pointer-events:none;transition:opacity .25s}
+body.inclips.tbar .ctoggle,body.inclips.tbar .cplus,body.inclips.tbar .gbtn{opacity:1;pointer-events:auto}
+body.inclips .rmute{top:calc(env(safe-area-inset-top,0px) + 14px)}
+body.inclips.tbar .rmute{top:calc(env(safe-area-inset-top,0px) + 66px)}
+body.inclips .ctap{position:fixed;left:0;right:0;top:0;height:70px;z-index:7}
 `;document.head.appendChild(st)}
 
 /* ---------- RK_COINS: Spark Coins, invite link, rewards, leaderboard ---------- */
@@ -1804,6 +1818,9 @@ document.addEventListener('click',e=>{const v=e.target.closest&&e.target.closest
 .reel.paused .rplay{display:grid}
 .rmute{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:4;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:17px;padding:0;display:grid;place-items:center}
 `;document.head.appendChild(st)}
+
+
+{let tt;document.addEventListener('click',e=>{if(!document.body.classList.contains('inclips'))return;if(e.target.closest('.ctoggle,.cplus,.gbtn,.rmute,.rside,.rinfo,.nav'))return;const y=e.clientY;if(y>110&&!document.body.classList.contains('tbar'))return;document.body.classList.toggle('tbar');clearTimeout(tt);if(document.body.classList.contains('tbar'))tt=setTimeout(()=>document.body.classList.remove('tbar'),4000)},true)}
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
