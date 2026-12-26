@@ -319,7 +319,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v28</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v29</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -882,14 +882,15 @@ body.sheetopen #ghf,body.sheetopen #gvf{display:none!important}
 `;st.textContent+=`
 /* v28: smaller feed top, clips top bar auto-hide */
 body:not(.inclips) .top{padding:2px 0!important;min-height:0}
-body:not(.inclips) .tbrand .logo-mark{width:24px!important;height:24px!important}
-body:not(.inclips) .tbrand .logo{font-size:17px!important}
+body:not(.inclips) .tbrand .logo-mark{width:38px!important;height:38px!important}
+body:not(.inclips) .tbrand .logo{font-size:19px!important}
 body:not(.inclips) .top .iconbtn{width:34px!important;height:34px!important}
 body:not(.inclips) .top .createbtn{padding:6px 12px!important;font-size:13px!important;min-height:0!important}
 body:not(.inclips) .chips{padding:2px 0 6px!important}
 body:not(.inclips) .chips .chip{padding:5px 12px!important;font-size:12.5px!important}
 body.inclips .ctoggle,body.inclips .cplus,body.inclips .gbtn{opacity:0;pointer-events:none;transition:opacity .25s}
 body.inclips.tbar .ctoggle,body.inclips.tbar .cplus,body.inclips.tbar .gbtn{opacity:1;pointer-events:auto}
+body .rmute{display:none!important}
 body.inclips .rmute{top:calc(env(safe-area-inset-top,0px) + 14px)}
 body.inclips.tbar .rmute{top:calc(env(safe-area-inset-top,0px) + 66px)}
 body.inclips .ctap{position:fixed;left:0;right:0;top:0;height:70px;z-index:7}
