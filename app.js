@@ -318,7 +318,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v23</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v24</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -1769,7 +1769,7 @@ app.addEventListener('click',async e=>{
   }catch(err){toast('Nahi ho paya, dobara koshish karo')}
 });
 {const st=document.createElement('style');st.textContent=`
-.dlw{font-size:12.5px}.dtabs{display:flex;gap:6px;margin:8px 0 12px;overflow-x:auto}.dtabs button{flex:none;border:0;border-radius:99px;padding:7px 13px;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink)}.dtabs button.on{background:#0f766e;color:#fff}
+.dlw{font-size:12.5px}.dtabs{display:flex;gap:4px;margin:8px 0 12px;overflow-x:auto;scrollbar-width:none}.dtabs::-webkit-scrollbar{display:none}.dtabs button{flex:1 1 auto;white-space:nowrap;border:0;border-radius:99px;padding:7px 6px;font-size:11px;font-weight:700;background:var(--soft);color:var(--ink)}.dtabs button.on{background:#0f766e;color:#fff}
 .dcard{align-items:center;gap:10px}.dcard b{font-size:13px}.dcard small{display:block;font-size:11px;color:var(--muted)}.dearn{text-align:right;flex:none}.dearn b{color:#0f766e;font-size:15px}
 .dearnbox{background:linear-gradient(135deg,#0f9a90,#2fb7a8 60%,#ff7a6e);color:#fff;border-radius:16px;padding:12px 14px;margin:8px 0}.dearnbox span{font-size:11px;opacity:.9}.dearnbox b{display:block;font-size:24px}.dearnbox small{font-size:11px;opacity:.95}
 .dh b{font-size:16px;display:block}.dh small{color:var(--muted);font-size:12px}.dst{background:var(--soft);border-radius:12px;padding:10px;margin:8px 0;font-size:12px}
