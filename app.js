@@ -318,7 +318,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v22</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v23</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -1629,7 +1629,7 @@ async function dealLoad(){
     const [a,b,c]=await Promise.all([getDocs(query(collection(db,'deals'),limit(200))),getDocs(query(collection(db,'dealapps'),limit(500))),getDoc(doc(db,'config','pay'))]);
     DL.deals=[];a.forEach(d=>DL.deals.push({...d.data(),id:d.id}));DL.apps=[];b.forEach(d=>DL.apps.push({...d.data(),id:d.id}));
     DL.cfg=c.exists()?c.data():{};DL.deals.sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));DL.loaded=true;
-  }catch(e){toast('Internet check karo, dobara koshish karo')}
+  }catch(e){DL.err=String((e&&e.code)||(e&&e.message)||e).slice(0,60);toast('Load nahi hua: '+DL.err)}
   DL.busy=false;if(mem.deal)render(true);
 }
 const dApps=id=>DL.apps.filter(a=>a.dealId===id);
@@ -1716,7 +1716,7 @@ function dealAdmin(){
 }
 function dealSheet(){
   const t=mem.dt||'f';let body='';
-  if(!DL.loaded)body=`<p class="small">${DL.busy?'Load ho raha hai...':'Load nahi hua.'}</p><button class="btn ghost" data-da="reload">Dobara koshish karo</button>`;
+  if(!DL.loaded)body=`<p class="small">${DL.busy?'Load ho raha hai...':'Load nahi hua.'+(DL.err?' ('+esc(DL.err)+')':'')}</p><button class="btn ghost" data-da="reload">Dobara koshish karo</button>`;
   else if(mem.dnew)body=dealForm();
   else if(mem.dpm){const d=DL.deals.find(x=>x.id===mem.dpm);body=d?dealPM(d):''}
   else if(mem.dopen){const d=DL.deals.find(x=>x.id===mem.dopen);body=d?dealDetail(d):''}
