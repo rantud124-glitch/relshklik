@@ -324,9 +324,9 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v43</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v44</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -773,7 +773,8 @@ app.addEventListener('click',e=>{
   if(t.closest('#pav')){mem.edit=true;render(true);return}
   if((b=t.closest('.reel video'))){if(b.paused){b.play().catch(()=>{})}else b.pause();return}
   if(t.closest('[data-clipsoon]')){return}
-  if(t.closest('#newchat')){const el=$('startchat');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.closest('#newchat')){mem.nc=true;mem.ncq='';render(true);return}
+  if(t.closest('#ncx')){mem.nc=false;render(true);return}
   if(t.closest('#theme')){const r=document.documentElement,d=r.getAttribute('data-theme'),dark=d?d==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.setAttribute('data-theme',dark?'light':'dark');return}
   if((b=t.closest('[data-cat]'))){S.cat=b.dataset.cat;render(true);return}
   if((b=t.closest('[data-like]'))){toggleLike(b.dataset.like);return}
@@ -787,7 +788,7 @@ app.addEventListener('click',e=>{
   if((b=t.closest('[data-rr]'))){sendReport(b.dataset.rr);return}
   if(t.closest('#blk')){blockUser(mem.pm.owner);return}
   if(t.closest('#delpost')){deletePost(mem.pm.id);return}
-  if((b=t.closest('[data-th]'))){openThread(b.dataset.th);return}
+  if((b=t.closest('[data-th]'))){if(mem.nc){mem.nc=false}openThread(b.dataset.th);return}
   if(t.closest('[data-back]')){closeThread();return}
   if((b=t.closest('[data-sc]'))){S.cat=b.dataset.sc;S.tab='home';render(true);return}
   if(t.closest('#about')){mem.menu=false;mem.about=true;render(true);return}
@@ -2146,6 +2147,15 @@ app.addEventListener('click',e=>{
 .gbar{display:block;height:8px;border-radius:9px;background:var(--soft)}.gbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#0f766e,#14b8a6)}
 `;document.head.appendChild(st)}
 
+function ncList(q){
+  q=(q||'').trim().toLowerCase();
+  const l=otherUsers().filter(u=>!S.blocked[u.id]&&(!q||(u.name+' '+u.handle).toLowerCase().includes(q)));
+  return l.length?l.map(u=>`<button class="row" data-th="${u.id}">${avatar(u,44)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}${(u.cats||[]).length?' \u00b7 '+esc(u.cats.slice(0,2).join(', ')):''}</small></div></button>`).join(''):`<div class="empty">${q?'Is naam ka koi nahi mila.':'Abhi koi aur nahi juda. WhatsApp se dost ko bulao!'}</div>`;
+}
+function ncSheet(){
+  return sheet(head('Naya chat','ncx')+`<input class="plain" id="ncq" placeholder="Naam likho..." autocomplete="off" value="${esc(mem.ncq||'')}"><div id="nclist" style="margin-top:8px">${ncList(mem.ncq)}</div>`);
+}
+app.addEventListener('input',e=>{if(e.target.id==='ncq'){mem.ncq=e.target.value;const l=$('nclist');if(l)l.innerHTML=ncList(mem.ncq)}});
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
   try{if(u)localStorage.setItem('rk.lastok',String(Date.now()));else if(localStorage.getItem('rk.lastok'))localStorage.setItem('rk.lost',String(Date.now()))}catch(_){}
