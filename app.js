@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v42</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v43</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -1871,7 +1871,7 @@ async function adRecord(a,p){
 let adTimer=null;
 function adOverlay(){
   const a=AD.list.find(x=>x.id===mem.adp);if(!a)return '';
-  return `<div class="adov"><div class="adtop"><span class="spon">Sponsored \u00b7 ${esc(a.brand)}</span><span class="adcd">Video <b id="adcd">${mem.adT||AD_SECS}</b> sec me</span></div>
+  return `<div class="adov"><div class="adtop"><span class="spon">Sponsored \u00b7 ${esc(a.brand)}</span><span class="adcd">Video <b id="adcd">${mem.adT||AD_SECS}</b> sec baad chalegi</span></div>
    <img class="adimg" alt="${esc(a.title)}" src="${a.img}"><div class="adbot"><div class="adtt">${esc(a.title)}</div><div class="adbtns">${/^https?:\/\//.test(a.link||'')?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.link)}">Dekho \u203a</a>`:''}<button class="btn ghost sm" id="adskip" ${mem.adT>AD_SECS-3?'hidden':''}>Skip karo \u25b6</button></div></div></div>`;
 }
 function adFinish(){
@@ -1881,19 +1881,28 @@ function adFinish(){
 }
 document.addEventListener('click',e=>{
   const t=e.target;
-  if(t.closest&&t.closest('#spx')){clearInterval(adTimer);adTimer=null;mem.adp=null;return}
+  if(t.closest&&t.closest('#spx')){clearInterval(adTimer);adTimer=null;mem.adp=null;mem.adq=null;return}
   if(t.closest&&t.closest('#adskip')){adFinish();return}
   const b=t.closest&&t.closest('[data-play]');if(!b)return;
-  const p=S.posts.find(x=>x.id===b.dataset.play),a=adPick(p);
-  clearInterval(adTimer);adTimer=null;mem.adp=null;
-  if(!a)return;
-  mem.adp=a.id;mem.adT=AD_SECS;adRecord(a,p);
+  clearInterval(adTimer);adTimer=null;mem.adp=null;mem.adq={pid:b.dataset.play,times:null,i:0};
+},true);
+/* mid-roll: ad in the middle of long videos (only videos 2 min or longer) */
+setInterval(()=>{
+  const q=mem.adq;if(!q||mem.adp)return;
+  const v=document.querySelector('.splayer video');if(!v||!isFinite(v.duration)||!v.duration)return;
+  if(!q.times){const d=v.duration;q.times=d<120?[]:(d>=600?[Math.min(d*0.3,60),d*0.8]:[Math.min(d*0.3,60)])}
+  if(q.i>=q.times.length||v.paused||v.currentTime<q.times[q.i])return;
+  q.i++;
+  const p=S.posts.find(x=>x.id===q.pid),a=adPick(p);if(!a)return;
+  mem.adp=a.id;mem.adT=AD_SECS;try{v.pause()}catch(_){}
+  const host=document.querySelector('.splayer')||document.body;host.insertAdjacentHTML('beforeend',adOverlay());
+  adRecord(a,p);
   adTimer=setInterval(()=>{
     mem.adT--;const c=document.getElementById('adcd');if(c)c.textContent=Math.max(0,mem.adT);
     const sk=document.getElementById('adskip');if(sk&&mem.adT<=AD_SECS-3)sk.hidden=false;
     if(mem.adT<=0)adFinish();
   },1000);
-},true);
+},500);
 
 /* --- brand / creator / owner screens (inside Brand Deals sheet, tab 's') --- */
 const myAds=()=>(DL.ads||[]).filter(a=>a.brandId===S.uid);
