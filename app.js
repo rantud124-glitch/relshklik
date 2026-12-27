@@ -260,7 +260,7 @@ function profileView(){
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
    <div class="pbtns2"><button id="editp">Edit Profile</button><a id="shp" class="solid" target="_blank" rel="noopener" href="${wa}">Share Profile</a></div></div></div>
    <div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
-   <button class="invcard" id="dlbtn" style="background:linear-gradient(135deg,#7c3aed,#db2777)"><span>🤝 Brand Deals<small>Brand ke project karo, 80% kamao</small></span><i>›</i></button><button class="invcard" id="mkbtn" style="background:linear-gradient(135deg,#0f766e,#2563eb)"><span>📄 Media Kit<small>Brand ko dikhane ke liye apna profile card</small></span><i>›</i></button><button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Live awaaz mein dost se baat karo</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
+   <button class="invcard" id="ebtn" style="background:linear-gradient(135deg,#0f766e,#14b8a6)"><span>💰 Meri kamai<small>Stage video se ad ki kamai, har video ka hisaab</small></span><i>›</i></button><button class="invcard" id="dlbtn" style="background:linear-gradient(135deg,#7c3aed,#db2777)"><span>🤝 Brand Deals<small>Brand ke project karo, 80% kamao</small></span><i>›</i></button><button class="invcard" id="mkbtn" style="background:linear-gradient(135deg,#0f766e,#2563eb)"><span>📄 Media Kit<small>Brand ko dikhane ke liye apna profile card</small></span><i>›</i></button><button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Live awaaz mein dost se baat karo</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · dost laao, inaam pao</small></span><i>›</i></button><div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
    <div class="sec">People to Connect</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>');
 }
 const sheet=inner=>`<div class="sheet"><div>${inner}</div></div>`;
@@ -319,9 +319,9 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v32</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v33</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -1855,8 +1855,8 @@ function adPick(p){
 async function adRecord(a,p){
   AD.seen[a.id]=1;AD.views[a.id]=(AD.views[a.id]||0)+1;
   try{const day=Math.floor(Date.now()/864e5),key=S.uid+'_'+day,b=writeBatch(db),at=Date.now();
-    b.set(doc(db,'rooms','ad_'+a.id,'v',key),{uid:S.uid,cid:p.authorId,at});
-    b.set(doc(db,'rooms','adc_'+p.authorId,'v',a.id+'_'+key),{adId:a.id,uid:S.uid,at});
+    b.set(doc(db,'rooms','ad_'+a.id,'v',key),{uid:S.uid,cid:p.authorId,pid:p.id,at});
+    b.set(doc(db,'rooms','adc_'+p.authorId,'v',a.id+'_'+key),{adId:a.id,uid:S.uid,pid:p.id,at});
     await b.commit()}catch(_){}
 }
 let adTimer=null;
@@ -1931,9 +1931,10 @@ function adAdmin(){
   const w=(DL.ads||[]).filter(a=>a.status==='pay_sent'),lv=(DL.ads||[]).filter(a=>a.status==='live');
   let h=`<div class="zsec">Stage Ads: payment check karo (${w.length})</div>`+(w.length?w.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.brand)} \u00b7 ${inr(a.pay)}</b><small style="display:block;color:var(--muted)">UTR: ${esc(a.payRef||'')}</small><div class="drow"><button class="chip on" data-ad="live|${a.id}">Payment aa gayi, live karo</button><button class="chip" data-ad="rej|${a.id}">Payment nahi aayi</button></div></div>`).join(''):'<p class="small">Koi nahi.</p>');
   h+=`<div class="zsec">Stage Ads: live (${lv.length})</div>`+lv.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.title)}</b><small style="display:block;color:var(--muted)">${esc(a.brand)} \u00b7 ${(AD.views[a.id]||0).toLocaleString('en-IN')}/${adMax(a).toLocaleString('en-IN')} views</small><button class="chip" data-ad="close|${a.id}">Band karo</button></div>`).join('');
+  h+=`<div class="zsec">Dollar rate (\u20b9 = $1)</div><input class="plain" id="adusd" type="number" min="50" max="200" value="${ER.usd}">`;
   h+=`<div class="zsec">Stage Ads: creator ko 60% dena hai</div><button class="btn ghost" data-ad="calc">${AD.tally?'Dobara hisaab':'Hisaab dekho'}</button>`;
   if(AD.tally){const rows=Object.keys(AD.tally.c).map(u=>({u,own:AD.tally.c[u]*AD_RATE*AD_CSHARE-(AD.paid[u]||0),tot:AD.tally.c[u]*AD_RATE*AD_CSHARE})).filter(r=>r.own>=1);
-    h+=`<p class="small">Total views ${AD.tally.n.toLocaleString('en-IN')} \u00b7 aapki 40% kamai ${inr(AD.tally.n*AD_RATE*(1-AD_CSHARE))}</p>`+(rows.length?rows.map(r=>{const u=user(r.u);return `<div class="dap"><b style="font-size:13px">${esc(u.name||r.u)}</b><small style="display:block;color:var(--muted)">Dena hai: ${inr(r.own)}</small><button class="chip on" data-ad="pay|${r.u}|${Math.round(r.tot*100)/100}">Bhej diya</button></div>`}).join(''):'<p class="small">Abhi kisi ko dena baaki nahi.</p>')}
+    h+=`<p class="small">Total views ${AD.tally.n.toLocaleString('en-IN')} \u00b7 aapki 40% kamai ${inr(AD.tally.n*AD_RATE*(1-AD_CSHARE))}</p>`+(rows.length?rows.map(r=>{const u=user(r.u);return `<div class="dap"><b style="font-size:13px">${esc(u.name||r.u)}</b><small style="display:block;color:var(--muted)">Dena hai: ${inr(r.own)} \u00b7 UPI: ${esc((((S.users[r.u]||{}).set)||{}).payupi||'nahi di')}</small><button class="chip on" data-ad="pay|${r.u}|${Math.round(r.tot*100)/100}">Bhej diya</button></div>`}).join(''):'<p class="small">Abhi kisi ko dena baaki nahi.</p>')}
   return h;
 }
 async function adSave(id,patch){await setDoc(doc(db,'deals',id),patch,{merge:true});await dealLoad();await adsLoad()}
@@ -1976,6 +1977,62 @@ app.addEventListener('click',async e=>{
 .adbot{padding:12px 16px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px}.adtt{font-size:16px;font-weight:800}.adbtns{display:flex;gap:10px}
 `;document.head.appendChild(st)}
 setTimeout(()=>{if(S.uid)adsLoad()},4000);
+
+
+/* ---------- RK_EARN: creator earnings screen (Stage ad views per video) ---------- */
+const ER={loaded:false,busy:false,pv:{},old:0,total:0,paid:0,usd:85};
+const fUSD=r=>{const d=r/(ER.usd||85);return d>0&&d<0.01?'<$0.01':'$'+d.toFixed(2)};
+const fINR=r=>'\u20b9'+(Math.round(r*100)/100).toFixed(2);
+async function earnLoad(){
+  if(ER.busy)return;ER.busy=true;if(mem.earn)render(true);
+  try{
+    const [q,c,p]=await Promise.all([getDocs(query(collection(db,'rooms','adc_'+S.uid,'v'),limit(5000))),getDoc(doc(db,'config','pay')),getDoc(doc(db,'config','adpaid'))]);
+    ER.pv={};ER.old=0;ER.total=0;q.forEach(d=>{const v=d.data();ER.total++;if(v.pid)ER.pv[v.pid]=(ER.pv[v.pid]||0)+1;else ER.old++});
+    ER.usd=(c.exists()&&Number(c.data().usd))||85;ER.paid=(p.exists()&&Number(p.data()[S.uid]))||0;ER.loaded=true;
+  }catch(e){ER.err=String((e&&e.code)||e).slice(0,40)}
+  ER.busy=false;if(mem.earn)render(true);
+}
+function earnSheet(){
+  const per=AD_RATE*AD_CSHARE,tot=ER.total*per,left=Math.max(0,tot-ER.paid),t=mem.et||'v';
+  const my=S.posts.filter(p=>p.authorId===S.uid&&p.kind==='long'&&!p.archived);
+  const row=p=>{const v=ER.pv[p.id]||0,m=meta[p.id]||{likes:0};return {p,v,l:m.likes||0,r:v*per}};
+  let rows=my.map(row);
+  rows.sort(t==='r'?(a,b)=>b.r-a.r:t==='n'?(a,b)=>ms(b.p.createdAt)-ms(a.p.createdAt):(a,b)=>b.v-a.v);
+  const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
+  const me=(S.me&&S.me.set)||{};
+  const tab=(k,l)=>`<button class="chip ${t===k?'on':''}" data-et="${k}">${l}</button>`;
+  return sheet(head('Meri kamai','ex')+`<div class="earnw">
+   <div class="ebox"><div class="etop"><span>Aapki kamai</span><span class="emon">Monetized \u2705</span></div><b class="ebig">${ER.loaded?fUSD(tot):'...'}</b><small>${ER.loaded?fINR(tot)+' \u00b7 '+ER.total.toLocaleString('en-IN')+' ad views':(ER.err?'Load nahi hua ('+esc(ER.err)+')':'Load ho raha hai...')}</small>
+    <div class="esplit"><span>Mil chuka<b>${fUSD(ER.paid)}</b></span><span>Baaki<b>${fUSD(left)}</b></span></div></div>
+   <p class="small" style="text-align:left">Aapki Stage video se pehle ad dikhta hai to har view par aapko 60% milta hai. Shuru se hi koi shart nahi.</p>
+   <div class="zsec">Paisa kahan bhejein (UPI ID)</div><input class="plain" id="payupi" placeholder="naam@oksbi" value="${esc(me.payupi||'')}"><div class="small">Owner rupaye me UPI se bhejta hai. Rate: \u20b9${ER.usd} = $1</div>
+   <div class="zsec">Video Performance <span class="small" style="float:right">${my.length} videos</span></div>
+   <div class="reasons">${tab('v','Top Views')}${tab('r','Top Kamai')}${tab('n','Newest')}</div>
+   ${rows.length?rows.map((x,i)=>`<div class="erow"><b class="en">#${i+1}</b><img class="eth" alt="" src="${esc(thumb(x.p))}"><div class="et"><b>${esc(x.p.cap)}</b><small>${x.v.toLocaleString('en-IN')} ad views \u00b7 ${x.l} Spark \u00b7 ${durTxt(x.p.dur)}</small><span class="epill">${fUSD(x.r)} <small>(${fINR(x.r)})</small></span></div></div>`).join(''):`<p class="small">Abhi koi Stage video nahi. Lambi video daalo, jab ad dikhega tab yahan kamai dikhegi.</p>`}
+   ${ER.old?`<p class="small" style="text-align:left">Purane ${ER.old.toLocaleString('en-IN')} views kisi ek video se nahi jude, wo upar ke total me jude hain.</p>`:''}
+   </div>`);
+}
+app.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#ebtn')){mem.earn=true;mem.et='v';render(true);earnLoad();return}
+  if(t.closest('#ex')){mem.earn=false;render(true);return}
+  const b=t.closest('[data-et]');if(b){mem.et=b.dataset.et;render(true)}
+});
+app.addEventListener('change',e=>{
+  if(e.target.id==='adusd'&&isAdmin()){const v=Math.round(Number(e.target.value));if(v>=50&&v<=200){setDoc(doc(db,'config','pay'),{usd:v},{merge:true}).then(()=>{ER.usd=v;toast('Rate save ho gaya')},()=>toast('Save nahi hua'))}else toast('Rate 50 se 200 ke beech likho');return}
+  if(e.target.id==='payupi'){const v=e.target.value.trim().slice(0,60);zsave({payupi:v});toast('UPI save ho gayi \u2705')}
+});
+{const st=document.createElement('style');st.textContent=`
+.earnw{display:grid;gap:10px}
+.ebox{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border-radius:22px;padding:18px;display:grid;gap:4px}
+.etop{display:flex;justify-content:space-between;font-weight:700;font-size:13px;opacity:.95}.emon{background:rgba(255,255,255,.22);padding:3px 10px;border-radius:99px;font-size:11.5px}
+.ebig{font-size:38px;line-height:1.1}.ebox small{opacity:.9}
+.esplit{display:flex;gap:10px;margin-top:8px}.esplit span{flex:1;background:rgba(0,0,0,.15);border-radius:14px;padding:8px 10px;font-size:12px;display:grid;gap:2px}.esplit b{font-size:16px}
+.erow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.en{color:var(--teal);width:26px;flex:none}
+.eth{width:84px;height:48px;object-fit:cover;border-radius:10px;flex:none;background:#0b1220}
+.et{min-width:0;display:grid;gap:2px}.et b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.et>small{color:var(--muted);font-size:11.5px}
+.epill{justify-self:start;background:rgba(20,184,166,.14);color:#0f766e;font-weight:800;font-size:13px;padding:3px 10px;border-radius:10px}.epill small{font-weight:600;opacity:.8}
+`;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
