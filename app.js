@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v45</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v46</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -996,22 +996,64 @@ function stageView(){
   const list=stageList(),sc=mem.sc||'All';
   const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
   const cards=list.map(p=>{const u=user(p.authorId),q=((p.cap||'')+' '+(p.desc||'')+' '+(p.tags||[]).join(' ')+' '+u.handle).toLowerCase();return `<article class="scard" data-q="${esc(q)}"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumb(p))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
-   <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''} · ${ago(p.createdAt)}${sponTag(p)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div></article>`}).join('');
+   <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''}<span class="svw" data-pid="${p.id}"></span> · ${ago(p.createdAt)}${sponTag(p)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div>${stageAct(p,u)}</article>`}).join('');
   return hubSeg('stage')+`<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>
    <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos">
    <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">Sab</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
    `+
    (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>${sc==='All'?'Stage abhi khali hai':'Is category mein abhi koi video nahin'}</h3><p>Apni lambi video daalo. Kahani, tutorial, vlog, kuch bhi.</p><button class="btn" data-newlong>Video daalo</button></div>`);
 }
+function stageAct(p,u){
+  const m=meta[p.id]||{likes:0,liked:false,comments:0};
+  return `<div class="pact sact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)}</span></button><button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>${waA(p,u)}${favBtn(p)}</div>`;
+}
 function playSheet(){
   const p=S.posts.find(x=>x.id===mem.play);if(!p)return '';
-  const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0};
-  const wa='https://wa.me/?text='+encodeURIComponent(p.cap+'\nRelsh Klik par dekho: '+location.origin+location.pathname);
+  const u=user(p.authorId),f=S.following[u.id];
+  const more=stageList().filter(x=>x.id!==p.id).slice(0,8);
+  const th=x=>x.thumb&&okImg(x.thumb)?x.thumb:thumbL(x.vid);
   return `<div class="splayer"><div class="spbar"><button class="iconbtn" id="spx" aria-label="Close">\u2715</button></div>
    <video src="${esc(vsrc(p.vid))}" ${p.thumb&&okImg(p.thumb)?`poster="${p.thumb}"`:''} controls playsinline ${mem.adp?'':'autoplay'}></video>${mem.adp?adOverlay():''}
-   <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · \ud83c\udf99\ufe0f '+esc(p.lang):''} · ${ago(p.createdAt)}${sponTag(p)}</small>${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
-   <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)} Spark</span></button><a class="wa" target="_blank" rel="noopener" href="${wa}" aria-label="Share on WhatsApp">${ic('share')}</a></div></div></div>`;
+   <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(p.cat)}${p.lang?' \u00b7 '+esc(p.lang):''}<span class="svw" data-pid="${p.id}"></span> \u00b7 ${ago(p.createdAt)}${sponTag(p)}</small>
+   <div class="sprow">${avatar(u,38)}<div style="flex:1;min-width:0"><b>${esc(u.name)}${bdg(p.authorId)}</b><small>@${esc(u.handle)}</small></div>${u.id!==S.uid?`<button class="cbtn ${f?'on':''}" data-fol="${u.id}">${f?'Connected':'+ Connect'}</button>`:''}</div>
+   ${stageAct(p,u)}
+   ${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
+   ${more.length?`<div class="spnext"><b>Aage dekho</b>${more.map(x=>{const xu=user(x.authorId);return `<button class="spn" data-play="${x.id}"><span class="spnt"><img alt="" src="${esc(th(x))}"><i>${durTxt(x.dur)}</i></span><span class="spnm"><b>${esc(x.cap)}</b><small>@${esc(xu.handle)}<span class="svw" data-pid="${x.id}"></span> \u00b7 ${ago(x.createdAt)}</small></span></button>`}).join('')}</div>`:''}</div></div>`;
 }
+/* --- Stage views (counted per person per day in rooms/pv_<id>/v, no rules change) --- */
+const VW={n:{},at:{},rec:''};
+const vwTxt=n=>' \u00b7 '+(n>=1000?(n>=1e6?(n/1e6).toFixed(1)+'M':(n/1000).toFixed(n>=1e4?0:1)+'K'):n)+(n===1?' view':' views');
+async function vwFill(){
+  if(!S.uid)return;
+  const els=[...document.querySelectorAll('.svw:not([data-ok])')].slice(0,30);if(!els.length)return;
+  const ids=[...new Set(els.map(e=>e.dataset.pid))];
+  await Promise.all(ids.map(async id=>{
+    if(VW.n[id]!=null&&Date.now()-(VW.at[id]||0)<3e5)return;
+    try{const c=await getCountFromServer(collection(db,'rooms','pv_'+id,'v'));VW.n[id]=c.data().count;VW.at[id]=Date.now()}catch(_){}
+  }));
+  els.forEach(e=>{const n=VW.n[e.dataset.pid];if(n!=null){e.textContent=vwTxt(n);e.dataset.ok='1'}});
+}
+setInterval(vwFill,1500);
+setInterval(()=>{
+  if(!mem.play){VW.rec='';return}
+  if(!S.uid||VW.rec===mem.play)return;
+  const p=S.posts.find(x=>x.id===mem.play);if(!p)return;VW.rec=mem.play;
+  if(p.authorId===S.uid)return;
+  const day=Math.floor(Date.now()/864e5);
+  setDoc(doc(db,'rooms','pv_'+p.id,'v',S.uid+'_'+day),{uid:S.uid,at:Date.now()}).then(()=>{VW.n[p.id]=(VW.n[p.id]||0)+1;VW.at[p.id]=Date.now();document.querySelectorAll('.svw[data-pid="'+p.id+'"]').forEach(e=>{e.textContent=vwTxt(VW.n[p.id]);e.dataset.ok='1'})}).catch(()=>{});
+},1500);
+{const st=document.createElement('style');st.textContent=`
+.sheet{z-index:40}
+.scard{margin:0 -16px 8px!important;border-bottom:8px solid var(--soft,#e8f1f0)}.scard .sthumb{border-radius:0!important}.scard .smeta{padding:10px 16px 0}.scard .stt{font-size:16px;line-height:1.3;white-space:normal}
+.sact{padding:4px 16px 10px;gap:22px}
+.sprow{display:flex;align-items:center;gap:10px;margin:6px 0}.sprow b{font-size:14px}
+.spnext{display:grid;gap:12px;margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
+.spn{display:flex;gap:10px;text-align:left;background:none;border:0;padding:0;color:#fff;align-items:flex-start}
+.spnt{position:relative;flex:none;width:150px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0b1220}.spnt img{width:100%;height:100%;object-fit:cover;display:block}
+.spnt i{position:absolute;right:5px;bottom:5px;background:rgba(0,0,0,.75);font-style:normal;font-size:11px;font-weight:700;padding:1px 5px;border-radius:5px}
+.spnm{min-width:0;display:grid;gap:3px}.spnm b{font-size:13.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.spnm small{font-size:11.5px;opacity:.75}
+.splayer .sact button svg,.splayer .sact a svg{stroke:#fff}.splayer .sact .liked svg{stroke:#ff6b5e;fill:#ff6b5e}
+`;document.head.appendChild(st)}
 app.addEventListener('click',e=>{
   const t=e.target;let b;
   if((b=t.closest('[data-newlong]'))){mem.cm='long';mem.sheet=true;render(true);return}
