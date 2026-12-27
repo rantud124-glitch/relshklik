@@ -208,7 +208,7 @@ function reelsView(){
   if(!list.length)return `<div class="clips">${tg}<div class="cglass"><img class="eimg" src="${LOGOIMG}" alt=""><h3>${mem.cf==='circle'?'No clips from your Circle yet':'No clips yet'}</h3><p>${mem.cf==='circle'?'Connect with people to see their clips here.':'Be the first to share a short video.'}</p><button class="btn" data-newclip="1">Create a clip</button></div></div>`;
   return `<div class="clips">${tg}<div class="reels">${list.map(reelHTML).join('')}</div></div>`;
 }
-const hubSeg=t=>`<div class="hubseg"><button data-nav="me" class="${t==='me'?'on':''}">Profile</button><button data-nav="chat" class="${t==='chat'?'on':''}">Messages</button></div>`;
+const hubSeg=t=>`<div class="hubseg"><button data-nav="me" class="${t==='me'?'on':''}">Profile</button><button data-nav="stage" class="${t==='stage'?'on':''}">Stage</button></div>`;
 function chatId(a,b){return [a,b].sort().join('_')}
 function chatView(){
   if(mem.thread){
@@ -219,7 +219,7 @@ function chatView(){
   }
   const chats=S.chats.filter(c=>c.last).sort((a,b)=>ms(b.updatedAt)-ms(a.updatedAt)).map(c=>({c,u:user(c.members.find(x=>x!==S.uid))})).filter(x=>!S.blocked[x.u.id]);
   const others=otherUsers();
-  return hubSeg('chat')+`<div class="mhead"><h2>Messages</h2><button class="cbtn solid" id="newchat">+ New Chat</button></div>`+
+  return `<div class="mhead"><h2>Messages</h2><button class="cbtn solid" id="newchat">+ New Chat</button></div>`+
    (chats.length?chats.map(x=>`<button class="row" data-th="${x.u.id}">${avatar(x.u,48)}<div class="grow"><b>${esc(x.u.name)}</b><small>${esc(x.c.last)}</small></div></button>`).join(''):`<div class="empty">No chats yet. Tap New Chat to say hi.</div>`)+
    `<div class="sec" id="startchat">Start a chat</div>`+(others.length?others.map(u=>`<button class="row" data-th="${u.id}">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div></button>`).join(''):'<div class="empty">Nobody else has joined yet. Invite friends with WhatsApp!</div>');
 }
@@ -322,9 +322,9 @@ function render(force){setG();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
-  const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['stage','Stage','stage'],['me','Hub','hub']];
-  const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v35</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
+  const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v36</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -996,7 +996,7 @@ function stageView(){
   const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
   const cards=list.map(p=>{const u=user(p.authorId),q=((p.cap||'')+' '+(p.desc||'')+' '+(p.tags||[]).join(' ')+' '+u.handle).toLowerCase();return `<article class="scard" data-q="${esc(q)}"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumb(p))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
    <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''} · ${ago(p.createdAt)}${sponTag(p)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div></article>`}).join('');
-  return `<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>
+  return hubSeg('stage')+`<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>
    <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos">
    <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">Sab</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
    `+
