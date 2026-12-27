@@ -227,18 +227,21 @@ function personRow(u,extra=''){const f=S.following[u.id];
   return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)} · ${esc((u.cats||[]).slice(0,2).join(', '))}</small></div><button class="cbtn ${f?'on':''}" data-fol="${u.id}">${f?'Connected':'+ Connect'}</button>${extra}</div>`}
 function resultsHTML(q){
   q=(q||'').trim().toLowerCase();
-  const cats=CATS.slice(1).filter(c=>!q||c.toLowerCase().includes(q));
-  const ppl=q?otherUsers().filter(u=>(u.name+' '+u.handle+' '+(u.cats||[]).join(' ')).toLowerCase().includes(q)):[];
-  const posts=q?S.posts.filter(p=>visible(p)&&(p.cap+' '+p.cat+' '+user(p.authorId).handle).toLowerCase().includes(q)).slice(0,6):[];
+  const f=mem.sflt||'all',any=!!q||f!=='all';
+  const cats=(f==='all'||f==='ch')?CATS.slice(1).filter(c=>!q||c.toLowerCase().includes(q)):[];
+  const ppl=(any&&(f==='all'||f==='ppl'))?otherUsers().filter(u=>!q||(u.name+' '+u.handle+' '+(u.cats||[]).join(' ')).toLowerCase().includes(q)).slice(0,20):[];
+  const posts=(any&&(f==='all'||f==='pst'))?S.posts.filter(p=>visible(p)&&p.kind!=='video'&&p.kind!=='long'&&(!q||(p.cap+' '+p.cat+' '+user(p.authorId).handle).toLowerCase().includes(q))).slice(0,f==='all'?6:20):[];
+  const vids=(any&&(f==='all'||f==='vid'))?S.posts.filter(p=>visible(p)&&(p.kind==='video'||p.kind==='long')&&(!q||((p.cap||'')+' '+p.cat+' '+user(p.authorId).handle).toLowerCase().includes(q))).slice(0,f==='all'?6:20):[];
   let h='';
   if(cats.length)h+=`<div class="sec" style="margin:4px 2px">Channels</div><div class="pick" style="justify-content:flex-start">${cats.map(c=>`<button class="chip" data-sc="${c}">${ART[c]?ART[c][0]+' ':''}${c}</button>`).join('')}</div>`;
   if(ppl.length)h+=`<div class="sec" style="margin:8px 2px 4px">People</div>`+ppl.map(u=>personRow(u,`<button class="btn sm ghost" data-th="${u.id}">Chat</button>`)).join('');
   if(posts.length)h+=`<div class="sec" style="margin:8px 2px 4px">Posts</div>`+posts.map(p=>`<button class="row" data-sc="${p.cat}">${avatar(user(p.authorId),48)}<div class="grow"><b>@${esc(user(p.authorId).handle)}</b><small>${esc(p.cap)}</small></div></button>`).join('');
+  if(vids.length)h+=`<div class="sec" style="margin:8px 2px 4px">Videos</div>`+vids.map(p=>`<button class="row" ${p.kind==='long'?`data-play="${p.id}"`:`data-sc="${p.cat}"`}>${avatar(user(p.authorId),48)}<div class="grow"><b>@${esc(user(p.authorId).handle)}</b><small>${p.kind==='long'?'Stage \u00b7 ':'Clip \u00b7 '}${esc(p.cap)}</small></div></button>`).join('');
   return h||`<div class="empty">No results for "${esc(q)}". Try a channel like Music or Food.</div>`;
 }
 const XCATS=['Trending',...CATS.slice(1)];
 function exploreBody(q){
-  if((q||'').trim())return resultsHTML(q);
+  if((q||'').trim()||(mem.sflt&&mem.sflt!=='all'))return resultsHTML(q);
   const x=mem.xcat||'Trending';
   const tiles=S.posts.filter(p=>visible(p)&&okImg(p.img)&&(x==='Trending'||p.cat===x)).slice(0,30);
   const people=otherUsers().slice(0,6);
@@ -246,7 +249,8 @@ function exploreBody(q){
    (people.length?`<div class="sec">People to Connect</div>`+people.map(u=>personRow(u)).join(''):'');
 }
 function exploreView(){
-  return `<div class="sfield" style="margin-top:4px">${ic('search')}<input id="sq" type="search" autocomplete="off" placeholder="Search Relsh Klik..." aria-label="Search"><span class="fic">${ic('filter')}</span></div>
+  return `<div class="sfield" style="margin-top:4px">${ic('search')}<input id="sq" type="search" autocomplete="off" placeholder="Search Relsh Klik..." aria-label="Search"><button class="fic" id="sfbtn" type="button" aria-label="Filter">${ic('filter')}</button></div>
+   <div class="chips" id="sflt" style="margin-top:8px;display:${mem.sfo?'flex':'none'}">${[['all','Sab'],['ppl','Log'],['pst','Posts'],['vid','Videos'],['ch','Channels']].map(([k,l])=>`<button class="chip ${(mem.sflt||'all')===k?'on':''}" data-sf="${k}">${l}</button>`).join('')}</div>
    <div class="chips" style="margin-top:8px">${XCATS.map(c=>`<button class="chip ${(mem.xcat||'Trending')===c?'on':''}" data-xs="${c}">${c}</button>`).join('')}</div><div id="sres">${exploreBody('')}</div>`;
 }
 function profileView(){
@@ -318,9 +322,9 @@ function render(force){setG();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
-  const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
+  const nav=[['home','Feed','home'],['reels','Clips','reel'],['explore','Search','search'],['stage','Stage','stage'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v34</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v35</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -807,6 +811,10 @@ app.addEventListener('change',e=>{
     const m=192,s=Math.max(m/im.width,m/im.height),w=im.width*s,h=im.height*s,c=document.createElement('canvas');c.width=c.height=m;
     c.getContext('2d').drawImage(im,(m-w)/2,(m-h)/2,w,h);const pic=c.toDataURL('image/jpeg',.78);
     setDoc(doc(db,'users',S.uid),{pic},{merge:true}).then(()=>{if(S.me)S.me.pic=pic;toast('Profile photo saved');render(true)}).catch(er=>toast(errMsg(er)))};im.src=r.result};r.readAsDataURL(f);i.value='';
+});
+app.addEventListener('click',e=>{
+  if(e.target.closest('#sfbtn')){mem.sfo=!mem.sfo;const r=$('sflt');if(r)r.style.display=mem.sfo?'flex':'none';return}
+  const b=e.target.closest('[data-sf]');if(b){mem.sflt=b.dataset.sf;document.querySelectorAll('[data-sf]').forEach(x=>x.classList.toggle('on',x===b));$('sres').innerHTML=exploreBody(($('sq')||{}).value||'')}
 });
 app.addEventListener('input',e=>{if(e.target.id==='sq')$('sres').innerHTML=exploreBody(e.target.value)});
 app.addEventListener('submit',e=>{
@@ -2035,6 +2043,7 @@ app.addEventListener('change',e=>{
 .epill{justify-self:start;background:rgba(20,184,166,.14);color:#0f766e;font-weight:800;font-size:13px;padding:3px 10px;border-radius:10px}.epill small{font-weight:600;opacity:.8}
 `;document.head.appendChild(st)}
 
+{const st=document.createElement('style');st.textContent='.sfield button.fic{border:0;background:none;padding:4px 6px;cursor:pointer}';document.head.appendChild(st)}
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
   try{if(u)localStorage.setItem('rk.lastok',String(Date.now()));else if(localStorage.getItem('rk.lastok'))localStorage.setItem('rk.lost',String(Date.now()))}catch(_){}
