@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v44</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v45</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -2149,13 +2149,25 @@ app.addEventListener('click',e=>{
 
 function ncList(q){
   q=(q||'').trim().toLowerCase();
-  const l=otherUsers().filter(u=>!S.blocked[u.id]&&(!q||(u.name+' '+u.handle).toLowerCase().includes(q)));
-  return l.length?l.map(u=>`<button class="row" data-th="${u.id}">${avatar(u,44)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}${(u.cats||[]).length?' \u00b7 '+esc(u.cats.slice(0,2).join(', ')):''}</small></div></button>`).join(''):`<div class="empty">${q?'Is naam ka koi nahi mila.':'Abhi koi aur nahi juda. WhatsApp se dost ko bulao!'}</div>`;
+  let l=otherUsers().filter(u=>!S.blocked[u.id]&&(!q||(u.name+' '+u.handle).toLowerCase().includes(q)));
+  if(!q)l=l.slice().sort((x,y)=>(S.following[y.id]?1:0)-(S.following[x.id]?1:0));
+  const hd=!q&&l.some(u=>S.following[u.id])?'<div class="sec" style="margin:6px 2px">Aapke Connections</div>':'';
+  return l.length?hd+l.map(u=>`<button class="row ncrow" data-th="${u.id}">${avatar(u,56)}<div class="grow"><b>${esc(u.name)}</b><small>${esc(u.handle)}${(u.cats||[]).length?' \u00b7 '+esc(u.cats.slice(0,2).join(', ')):''}</small></div></button>`).join(''):`<div class="empty">${q?'Is naam ka koi nahi mila.':'Abhi koi aur nahi juda. WhatsApp se dost ko bulao!'}</div>`;
 }
 function ncSheet(){
-  return sheet(head('Naya chat','ncx')+`<input class="plain" id="ncq" placeholder="Naam likho..." autocomplete="off" value="${esc(mem.ncq||'')}"><div id="nclist" style="margin-top:8px">${ncList(mem.ncq)}</div>`);
+  return `<div class="ncfull"><div class="nctop"><button id="ncx" class="ncback" aria-label="Back">${ic('back')}</button><div class="ncbox"><input id="ncq" placeholder="Naam ya username likho" autocomplete="off" value="${esc(mem.ncq||'')}"><button id="ncclr" type="button" aria-label="Clear" ${mem.ncq?'':'hidden'}>\u2715</button></div></div><div id="nclist" class="nclist">${ncList(mem.ncq)}</div></div>`;
 }
-app.addEventListener('input',e=>{if(e.target.id==='ncq'){mem.ncq=e.target.value;const l=$('nclist');if(l)l.innerHTML=ncList(mem.ncq)}});
+app.addEventListener('input',e=>{if(e.target.id==='ncq'){mem.ncq=e.target.value;const l=$('nclist');if(l)l.innerHTML=ncList(mem.ncq);const c=$('ncclr');if(c)c.hidden=!mem.ncq}});
+app.addEventListener('click',e=>{if(e.target.closest('#ncclr')){mem.ncq='';const q=$('ncq');if(q){q.value='';q.focus()}const l=$('nclist');if(l)l.innerHTML=ncList('');const c=$('ncclr');if(c)c.hidden=true}});
+{const st=document.createElement('style');st.textContent=`
+.ncfull{position:fixed;inset:0;z-index:60;background:var(--bg,#f5f9f9);display:flex;flex-direction:column}
+.nctop{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.ncback{border:0;background:none;padding:6px;width:40px;height:40px;display:grid;place-items:center;color:var(--ink,#0f172a)}.ncback svg{width:24px;height:24px}
+.ncbox{flex:1;display:flex;align-items:center;background:var(--soft,#e8f1f0);border-radius:99px;padding:0 6px 0 16px}
+.ncbox input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:16px;padding:12px 0;color:inherit}
+.ncbox button{border:0;background:rgba(0,0,0,.12);border-radius:50%;width:26px;height:26px;font-size:12px;padding:0;margin-right:4px;color:inherit}
+.nclist{flex:1;overflow-y:auto;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}.ncrow{gap:14px!important}.ncrow b{font-size:16px}
+`;document.head.appendChild(st)}
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
   try{if(u)localStorage.setItem('rk.lastok',String(Date.now()));else if(localStorage.getItem('rk.lastok'))localStorage.setItem('rk.lost',String(Date.now()))}catch(_){}
