@@ -319,7 +319,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v30</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v31</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -789,6 +789,7 @@ app.addEventListener('click',e=>{
   if(t.closest('#logout')){mem.menu=false;if(mem.thread)closeThread();signOut(auth);return}
 });
 app.addEventListener('change',e=>{
+  if(e.target.id==='kitmkc'){zsave({mkc:e.target.value.trim().slice(0,80)});toast('Save ho gaya \u2705');setTimeout(()=>render(true),300);return}
   const i=e.target;if(i.id!=='pfile'&&i.id!=='pcam')return;const f=i.files&&i.files[0];if(!f)return;
   const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
     const m=192,s=Math.max(m/im.width,m/im.height),w=im.width*s,h=im.height*s,c=document.createElement('canvas');c.width=c.height=m;
@@ -1523,11 +1524,11 @@ function kitSheet(){
   const link=kitURL(uid),wa='https://wa.me/?text='+encodeURIComponent('Mera Media Kit (Relsh Klik): '+link);
   return sheet(head('Media Kit','kitx')+`<div class="kitw"><div class="kithd">${avatar(u,60)}<div><b>${esc(u.name)}${bdg(uid)}</b><small>@${esc(u.handle)} \u00b7 ${acty}</small></div></div>
    ${u.bio?`<p class="small" style="text-align:left">${esc(u.bio)}</p>`:''}
-   <div class="kgrid">${stat(fol,'Connections')}${stat(ps.length,'Posts')}${stat(likes,'Spark')}${stat(cms,'Thoughts')}${stat(eng,'Har post par asar')}${stat(sp,'Sponsored posts')}</div>
+   <div class="kgrid">${stat(fol,'Connections')}${stat(ps.length,'Posts')}${stat(likes,'Spark')}${stat(cms,'Thoughts')}</div>
    ${topc.length?`<div class="zsec">Topic</div><div class="reasons">${topc.map(c=>`<span class="chip on">${esc(c)}</span>`).join('')}</div>`:''}
    ${langs.length?`<div class="zsec">Video ki bhasha</div><div class="reasons">${langs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}
    ${best.length?`<div class="zsec">Sabse achhi posts</div>${best.map(p=>`<div class="zrow"><span class="zu">${p.kind==='photo'||!p.kind?(okImg(p.img)?`<img src="${p.img}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">`:'<i class="zn">\ud83d\udcf7</i>'):'<i class="zn">\ud83c\udfac</i>'}<b style="font-size:12.5px">${esc((p.cap||'').slice(0,34))}<small>${esc(p.cat)}</small></b></span><span class="zbadge live">${L(p)} Spark</span></div>`).join('')}`:''}
-   <div class="zsec">Brand ke liye sampark</div><p class="small" style="text-align:left">${set.mkc?esc(set.mkc):(mine?'Abhi likha nahin. Settings \u2192 Account Type mein apna WhatsApp ya email likho.':'Yahin sandesh bhejo.')}</p>
+   <div class="zsec">Brand ke liye sampark</div>${mine?`<input class="plain" id="kitmkc" placeholder="Yahan apna WhatsApp number ya email likho" value="${esc(set.mkc||'')}"><p class="small" style="text-align:left">${set.mkc?'\u2705 Media Kit taiyaar hai. Ab share karo.':'Pehle ye bharo, tab brand tumse baat kar paayega.'}</p>`:`<p class="small" style="text-align:left">${set.mkc?esc(set.mkc):'Yahin sandesh bhejo.'}</p>`}
    ${mine?`<a class="btn" target="_blank" rel="noopener" style="text-align:center;display:block" href="${wa}">WhatsApp par share karo</a><button class="btn ghost" id="kitcopy">Link copy</button>`:`<button class="btn" id="kitmsg" data-kuid="${uid}">Brand deal ke liye sandesh bhejo</button>`}
    <p class="small" style="text-align:left">Ye aankde Relsh Klik ke hain aur app khud ginta hai.</p></div>`);
 }
