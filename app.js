@@ -274,7 +274,7 @@ function createSheet(){
    `<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple>`;
   return sheet(head('Create','sx')+modes+media+
    (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
-   ${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
+   ${(()=>{const k=upKind(),l=UP_LIM[k];return (typeof isAdmin==='function'&&isAdmin())?'':`<div class="small">Aaj ${upToday(k)}/${l} ho chuke${k==='long'?' \u00b7 Stage ke liye '+UP_STAGE_CONN+'+ Connections':''}${k==='clip'?' \u00b7 Clip 60 sec tak':''}</div>`})()}${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
 }
 function cmSheet(){
   const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
@@ -319,7 +319,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['stage','Stage','stage'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='chat');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v31</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v32</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -341,11 +341,21 @@ function bindReels(nr,sy){
 function shrink(file,cb,multi){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const hq=uset(S.uid).uq==='high',m=multi?(hq?900:640):(hq?1080:720),s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',multi?(hq?.78:.62):(hq?.85:.7)))};im.src=r.result};r.readAsDataURL(file)}
+const UP_LIM={photo:10,clip:3,long:2},UP_MAXMB=100,UP_STAGE_CONN=10;
+function upKind(){return mem.cm==='long'?'long':mem.cm==='clip'?'clip':'photo'}
+function upToday(k){const t=Date.now()-864e5;return S.posts.filter(p=>p.authorId===S.uid&&ms(p.createdAt)>t&&((k==='photo'&&(p.kind==='photo'||!p.kind))||(k==='clip'&&p.kind==='video')||(k==='long'&&p.kind==='long'))).length}
+function upCheck(k){
+  if(typeof isAdmin==='function'&&isAdmin())return '';
+  if(k==='long'&&(S.followersN||0)<UP_STAGE_CONN)return 'Stage ke liye '+UP_STAGE_CONN+' Connections chahiye. Aapke abhi '+(S.followersN||0)+' hain.';
+  if(upToday(k)>=UP_LIM[k])return 'Aaj ki limit poori ('+UP_LIM[k]+'). Kal dobara daalo.';
+  return '';
+}
 function setVid(f,cb){
-  const LIM=mem.cm==='long'?600:120;
+  const LIM=mem.cm==='long'?600:60;
+  if(f.size>UP_MAXMB*1048576){toast('Video bahut badi hai (max '+UP_MAXMB+' MB)');return}
   if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){}
   const u=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
-  v.onloadedmetadata=()=>{const d=v.duration;if(isFinite(d)&&d>LIM){URL.revokeObjectURL(u);toast(mem.cm==='long'?'Video 10 minute se lambi hai':'Video is too long (max 2 minutes)');return}mem.vfile=f;mem.vurl=u;mem.vdur=isFinite(d)?Math.round(d):0;cb()};
+  v.onloadedmetadata=()=>{const d=v.duration;if(isFinite(d)&&d>LIM){URL.revokeObjectURL(u);toast(mem.cm==='long'?'Video 10 minute se lambi hai':'Clip 60 second se lambi nahi ho sakti');return}mem.vfile=f;mem.vurl=u;mem.vdur=isFinite(d)?Math.round(d):0;cb()};
   v.onerror=()=>{URL.revokeObjectURL(u);toast('Cannot open this video. Try another one')};v.src=u;
 }
 function uploadVideo(file,onp){return new Promise((res,rej)=>{
@@ -370,6 +380,7 @@ function bindCreate(){
   if(mem.capDraft)$('cap').value=mem.capDraft;
   $('share').onclick=async()=>{
     if(mem.busy)return;
+    {const m=upCheck(upKind());if(m){toast(m);return}}
     if(mem.spon&&!(mem.sbrand||'').trim()){toast('Brand ka naam likho');return}
     const cap=$('cap').value.trim(),cat=($('pc').querySelector('.on')||{}).dataset.c||'Music';
     if(clip){
