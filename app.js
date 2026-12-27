@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v47</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v48</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -358,10 +358,15 @@ function upCheck(k){
 function setVid(f,cb){
   const LIM=mem.cm==='long'?600:60;
   if(f.size>UP_MAXMB*1048576){toast('Video bahut badi hai (max '+UP_MAXMB+' MB)');return}
+  if(f.size<1000){toast('Ye video khali lag rahi hai. Dusri chuno');return}
   if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){}
+  toast('Video check ho rahi hai...');
   const u=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
-  v.onloadedmetadata=()=>{const d=v.duration;if(isFinite(d)&&d>LIM){URL.revokeObjectURL(u);toast(mem.cm==='long'?'Video 10 minute se lambi hai':'Clip 60 second se lambi nahi ho sakti');return}mem.vfile=f;mem.vurl=u;mem.vdur=isFinite(d)?Math.round(d):0;cb()};
-  v.onerror=()=>{URL.revokeObjectURL(u);toast('Cannot open this video. Try another one')};v.src=u;
+  let done=false;
+  const ok=d=>{if(done)return;done=true;clearTimeout(tm);mem.vfile=f;mem.vurl=u;mem.vdur=isFinite(d)?Math.round(d):0;cb()};
+  const tm=setTimeout(()=>{if(done)return;ok(0);toast('Preview nahi dikh rahi, par video upload ho jayegi')},5000);
+  v.onloadedmetadata=()=>{if(done)return;const d=v.duration;if(isFinite(d)&&d>LIM){done=true;clearTimeout(tm);URL.revokeObjectURL(u);toast(mem.cm==='long'?'Video 10 minute se lambi hai':'Clip 60 second se lambi nahi ho sakti');return}ok(d)};
+  v.onerror=()=>{if(done)return;ok(0);toast('Preview nahi dikh rahi, par video upload ho jayegi')};v.src=u;
 }
 function uploadVideo(file,onp){return new Promise((res,rej)=>{
   const x=new XMLHttpRequest();x.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD+'/video/upload');
@@ -377,7 +382,7 @@ function bindCreate(){
   document.querySelectorAll('[data-mrm]').forEach(b=>b.onclick=()=>{mem.capDraft=$('cap')?$('cap').value:'';mem.medias.splice(+b.dataset.mrm,1);mem.media=mem.medias[0]||null;render(true)});
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
     const MB=mem.cm==='long'?100:40;if(f.size>MB*1048576){toast('Video is too big (max '+MB+' MB). Choose a shorter one');return}
-    mem.capDraft=$('cap').value;saveLd();setVid(f,()=>render(true))};
+    mem.capDraft=$('cap').value;saveLd();this.value='';setVid(f,()=>render(true))};
   if($('tfile'))$('tfile').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;saveLd();shrink(f,u=>{mem.thumb=u;render(true)})};
   if(lg&&mem.ld){}
   if($('vclear'))$('vclear').onclick=()=>{mem.capDraft=$('cap').value;saveLd();if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
