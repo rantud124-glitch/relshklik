@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v37</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v38</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -2114,7 +2114,9 @@ async function geoDraw(){
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'&copy; OpenStreetMap'}).addTo(m);
   const mx=Math.max(1,...pts.map(([k,v])=>v.n)),ll=[];
   pts.forEach(([k,v])=>{const r=8+22*Math.sqrt(v.n/mx);L.circleMarker([v.la,v.lo],{radius:r,color:'#0f766e',weight:2,fillColor:'#14b8a6',fillOpacity:.55}).addTo(m).bindPopup('<b>'+esc(k)+'</b><br>'+v.n+' users');ll.push([v.la,v.lo])});
-  if(ll.length)m.fitBounds(ll,{padding:[30,30],maxZoom:8});
+  const fit=()=>{try{m.invalidateSize();if(ll.length)m.fitBounds(ll,{padding:[30,30],maxZoom:8})}catch(_){}};
+  fit();[250,700,1500].forEach(t=>setTimeout(fit,t));
+  if(ll.length===1)m.setZoom(6);
 }
 {let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{if(document.getElementById('geomap'))geoDraw()},120)}).observe(document.body,{childList:true,subtree:true})}
 app.addEventListener('click',e=>{
