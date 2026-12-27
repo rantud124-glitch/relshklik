@@ -318,13 +318,13 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.kit||mem.xshare||mem.edit||mem.del));ensureFab();
+  const app=$('app');pending=false;document.body.classList.toggle('instage',!!S.uid&&!!S.me&&S.tab==='stage'&&!mem.thread);document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.kit||mem.xshare||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v46</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v47</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -817,7 +817,7 @@ app.addEventListener('click',e=>{
   if(e.target.closest('#sfbtn')){mem.sfo=!mem.sfo;const r=$('sflt');if(r)r.style.display=mem.sfo?'flex':'none';return}
   const b=e.target.closest('[data-sf]');if(b){mem.sflt=b.dataset.sf;document.querySelectorAll('[data-sf]').forEach(x=>x.classList.toggle('on',x===b));$('sres').innerHTML=exploreBody(($('sq')||{}).value||'')}
 });
-app.addEventListener('input',e=>{if(e.target.id==='sq')$('sres').innerHTML=exploreBody(e.target.value)});
+app.addEventListener('input',e=>{if(e.target.id==='sq'&&$('sres'))$('sres').innerHTML=exploreBody(e.target.value)});
 app.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;i.value='';
@@ -997,8 +997,8 @@ function stageView(){
   const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
   const cards=list.map(p=>{const u=user(p.authorId),q=((p.cap||'')+' '+(p.desc||'')+' '+(p.tags||[]).join(' ')+' '+u.handle).toLowerCase();return `<article class="scard" data-q="${esc(q)}"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumb(p))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
    <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''}<span class="svw" data-pid="${p.id}"></span> · ${ago(p.createdAt)}${sponTag(p)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div>${stageAct(p,u)}</article>`}).join('');
-  return hubSeg('stage')+`<div class="stagehd"><div><h3>Stage</h3><small>Lambi videos, 10 minute tak</small></div><button class="btn sm" data-newlong>+ Video daalo</button></div>
-   <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos">
+  return `<div class="stbar">${LOGO(34)}<div class="hubseg mini"><button data-nav="me">Profile</button><button data-nav="stage" class="on">Stage</button></div><button class="iconbtn" id="stsrch" aria-label="Search videos">${ic('search')}</button><button class="iconbtn stup" data-newlong aria-label="Upload video">${ic('plus')}</button></div>
+   <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos" style="display:none">
    <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">Sab</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
    `+
    (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>${sc==='All'?'Stage abhi khali hai':'Is category mein abhi koi video nahin'}</h3><p>Apni lambi video daalo. Kahani, tutorial, vlog, kuch bhi.</p><button class="btn" data-newlong>Video daalo</button></div>`);
@@ -1104,6 +1104,7 @@ app.addEventListener('click',e=>{
   if((b=t.closest('[data-stc]'))){mem.sc=b.dataset.stc;render(true);return}
   if(t.closest('#tclear')){saveLd();mem.thumb=null;render(true);return}
 });
+app.addEventListener('click',e=>{if(e.target.closest('#stsrch')){const i=$('sq');if(i){const show=i.style.display==='none';i.style.display=show?'':'none';if(show)i.focus();else{i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))}}}});
 app.addEventListener('input',e=>{
   if(e.target.id!=='sq')return;const q=e.target.value.toLowerCase().trim();
   document.querySelectorAll('.scard').forEach(c=>{c.hidden=!!q&&!(c.dataset.q||'').includes(q)});
@@ -2209,6 +2210,12 @@ app.addEventListener('click',e=>{if(e.target.closest('#ncclr')){mem.ncq='';const
 .ncbox input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:16px;padding:12px 0;color:inherit}
 .ncbox button{border:0;background:rgba(0,0,0,.12);border-radius:50%;width:26px;height:26px;font-size:12px;padding:0;margin-right:4px;color:inherit}
 .nclist{flex:1;overflow-y:auto;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}.ncrow{gap:14px!important}.ncrow b{font-size:16px}
+`;document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=`
+body.instage .top{display:none}
+.stbar{display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) 0 6px}
+.stbar .hubseg.mini{flex:1;margin:0;padding:3px;min-width:0}.stbar .hubseg.mini button{padding:7px 4px;font-size:13px}
+.stbar .iconbtn{width:38px;height:38px;flex:none}.stbar .stup{background:var(--coral,#ff6b5e);color:#fff;border-color:transparent}.stbar .stup svg{stroke:#fff}
 `;document.head.appendChild(st)}
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
