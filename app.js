@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v39</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v40</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -2110,10 +2110,10 @@ async function geoDraw(){
   try{await leafLoad()}catch(_){const e2=document.getElementById('geomap');if(e2)e2.innerHTML='<p class="small" style="padding:14px">Map nahi khula (internet?). Neeche ki list dekho.</p>';return}
   const e=document.getElementById('geomap');if(!e||e.classList.contains('leaflet-container'))return;e.innerHTML='';
   const pts=Object.entries(GEO.data.ct).filter(([k,v])=>v.la!=null);
-  const m=L.map(e,{zoomControl:true,attributionControl:true}).setView([22.5,80],4);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'&copy; OpenStreetMap'}).addTo(m);
+  const m=L.map(e,{zoomControl:false,attributionControl:true,zoomSnap:.5,minZoom:3,worldCopyJump:true}).setView([22.5,80],4);L.control.zoom({position:'bottomright'}).addTo(m);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:17,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(m);
   const mx=Math.max(1,...pts.map(([k,v])=>v.n)),ll=[];
-  pts.forEach(([k,v])=>{const r=8+22*Math.sqrt(v.n/mx);L.circleMarker([v.la,v.lo],{radius:r,color:'#0f766e',weight:2,fillColor:'#14b8a6',fillOpacity:.55}).addTo(m).bindPopup('<b>'+esc(k)+'</b><br>'+v.n+' users');ll.push([v.la,v.lo])});
+  pts.forEach(([k,v])=>{const d=30+26*Math.sqrt(v.n/mx);L.marker([v.la,v.lo],{icon:L.divIcon({className:'gpin',html:'<span style="width:'+d+'px;height:'+d+'px;line-height:'+d+'px">'+v.n+'</span>',iconSize:[d,d],iconAnchor:[d/2,d/2]})}).addTo(m).bindPopup('<b>'+esc(k)+'</b><br>'+v.n+' users');ll.push([v.la,v.lo])});
   const fit=()=>{try{m.invalidateSize();if(ll.length)m.fitBounds(ll,{padding:[30,30],maxZoom:8})}catch(_){}};
   fit();[250,700,1500].forEach(t=>setTimeout(fit,t));
   if(ll.length===1)m.setZoom(6);
@@ -2126,7 +2126,7 @@ app.addEventListener('click',e=>{
   if(t.closest('#gx')){mem.geo=false;render(true)}
 });
 {const st=document.createElement('style');st.textContent=`
-.geomap{height:280px;border-radius:18px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.gpin span{display:block;text-align:center;border-radius:50%;background:rgba(20,184,166,.88);color:#fff;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}.geomap{height:340px;border-radius:18px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
 .gstat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gstat div{background:var(--soft);border-radius:14px;padding:10px 4px;text-align:center}.gstat b{display:block;font-size:20px;color:var(--teal)}.gstat small{font-size:10.5px;color:var(--muted)}
 .grow2{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 32px;gap:8px;align-items:center;padding:5px 0;font-size:13px}.grow2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grow2 b{text-align:right}
 .gbar{display:block;height:8px;border-radius:9px;background:var(--soft)}.gbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#0f766e,#14b8a6)}
