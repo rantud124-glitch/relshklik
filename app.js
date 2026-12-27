@@ -324,9 +324,9 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v36</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v37</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
-   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
+   (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
   const nv=$('view');if(nv&&mem.lastKey===key)nv.scrollTop=sy;mem.lastKey=key;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
@@ -1938,7 +1938,7 @@ function adTab(){
 }
 function adAdmin(){
   const w=(DL.ads||[]).filter(a=>a.status==='pay_sent'),lv=(DL.ads||[]).filter(a=>a.status==='live');
-  let h=`<div class="zsec">Stage Ads: payment check karo (${w.length})</div>`+(w.length?w.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.brand)} \u00b7 ${inr(a.pay)}</b><small style="display:block;color:var(--muted)">UTR: ${esc(a.payRef||'')}</small><div class="drow"><button class="chip on" data-ad="live|${a.id}">Payment aa gayi, live karo</button><button class="chip" data-ad="rej|${a.id}">Payment nahi aayi</button></div></div>`).join(''):'<p class="small">Koi nahi.</p>');
+  let h=`<button class="zrow dcard" data-geo="open"><span style="flex:1"><b>🗺️ Users kahan se</b><small>Map aur list: kis shehar aur rajya me kitne users</small></span></button><div class="zsec">Stage Ads: payment check karo (${w.length})</div>`+(w.length?w.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.brand)} \u00b7 ${inr(a.pay)}</b><small style="display:block;color:var(--muted)">UTR: ${esc(a.payRef||'')}</small><div class="drow"><button class="chip on" data-ad="live|${a.id}">Payment aa gayi, live karo</button><button class="chip" data-ad="rej|${a.id}">Payment nahi aayi</button></div></div>`).join(''):'<p class="small">Koi nahi.</p>');
   h+=`<div class="zsec">Stage Ads: live (${lv.length})</div>`+lv.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.title)}</b><small style="display:block;color:var(--muted)">${esc(a.brand)} \u00b7 ${(AD.views[a.id]||0).toLocaleString('en-IN')}/${adMax(a).toLocaleString('en-IN')} views</small><button class="chip" data-ad="close|${a.id}">Band karo</button></div>`).join('');
   h+=`<div class="zsec">Dollar rate (\u20b9 = $1)</div><input class="plain" id="adusd" type="number" min="50" max="200" value="${ER.usd}">`;
   h+=`<div class="zsec">Stage Ads: creator ko 60% dena hai</div><button class="btn ghost" data-ad="calc">${AD.tally?'Dobara hisaab':'Hisaab dekho'}</button>`;
@@ -2044,6 +2044,92 @@ app.addEventListener('change',e=>{
 `;document.head.appendChild(st)}
 
 {const st=document.createElement('style');st.textContent='.sfield button.fic{border:0;background:none;padding:4px 6px;cursor:pointer}';document.head.appendChild(st)}
+
+/* ---------- RK_GEO: login place (city/state from IP) + owner-only map ---------- */
+const GEO={busy:false,data:null,err:''};
+async function geoLookup(){
+  const tryJ=async(u,f)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(u,{signal:c.signal});const j=await r.json();return f(j)}catch(_){return null}finally{clearTimeout(t)}};
+  return await tryJ('https://ipwho.is/',j=>j&&j.success!==false&&j.city?{c:j.city,s:j.region||'',k:j.country_code||'',la:Math.round(j.latitude*100)/100,lo:Math.round(j.longitude*100)/100}:null)
+   ||await tryJ('https://ipapi.co/json/',j=>j&&j.city?{c:j.city,s:j.region||'',k:j.country_code||'',la:Math.round(j.latitude*100)/100,lo:Math.round(j.longitude*100)/100}:null);
+}
+let geoDone='';
+async function geoStamp(){
+  if(!S.uid||!S.me||geoDone===S.uid)return;geoDone=S.uid;
+  let seen=false;try{seen=sessionStorage.getItem('rk.geo')===S.uid}catch(_){}
+  if(seen)return;try{sessionStorage.setItem('rk.geo',S.uid)}catch(_){}
+  const patch={lastLogin:Date.now(),logins:increment(1)};
+  const old=S.me.loc,fresh=old&&old.at&&Date.now()-old.at<432e5;
+  if(!fresh){const l=await geoLookup();if(l){l.at=Date.now();patch.loc=l}}
+  try{await setDoc(doc(db,'users',S.uid),patch,{merge:true})}catch(_){}
+}
+setInterval(geoStamp,4000);
+window.addEventListener('appinstalled',()=>{try{if(S.uid)setDoc(doc(db,'users',S.uid),{inst:true},{merge:true})}catch(_){}});
+async function geoLoad(){
+  if(GEO.busy)return;GEO.busy=true;GEO.err='';render(true);
+  try{
+    const q=await getDocs(query(collection(db,'users'),limit(3000)));
+    const d={n:0,today:0,week:0,noloc:0,inst:0,logins:0,st:{},ct:{}};const now=Date.now();
+    q.forEach(x=>{const u=x.data();d.n++;d.logins+=u.logins||0;if(u.inst)d.inst++;
+      if(u.lastLogin>now-864e5)d.today++;if(u.lastLogin>now-7*864e5)d.week++;
+      const l=u.loc;if(!l||!l.c){d.noloc++;return}
+      const sk=(l.s||'?')+', '+(l.k||'');const s=d.st[sk]||(d.st[sk]={n:0,lg:0});s.n++;s.lg+=u.logins||0;
+      const ck=l.c+', '+(l.s||'');const c=d.ct[ck]||(d.ct[ck]={n:0,la:l.la,lo:l.lo,s:l.s});c.n++});
+    GEO.data=d;
+  }catch(e){GEO.err=String((e&&e.code)||e).slice(0,50)}
+  GEO.busy=false;render(true);
+}
+function geoSheet(){
+  const d=GEO.data;
+  const bar=(n,mx)=>`<span class="gbar"><i style="width:${Math.max(4,Math.round(n/mx*100))}%"></i></span>`;
+  let body;
+  if(GEO.busy&&!d)body='<p class="small">Load ho raha hai...</p>';
+  else if(GEO.err)body=`<p class="small" style="color:#c2410c">Load nahi hua (${esc(GEO.err)})</p>`;
+  else if(!d)body='<p class="small">...</p>';
+  else{
+    const sts=Object.entries(d.st).sort((a,b)=>b[1].n-a[1].n),cts=Object.entries(d.ct).sort((a,b)=>b[1].n-a[1].n).slice(0,20);
+    const mxs=sts.length?sts[0][1].n:1,mxc=cts.length?cts[0][1].n:1;
+    body=`<div class="gstat"><div><b>${d.n}</b><small>Kul users</small></div><div><b>${d.today}</b><small>Aaj login</small></div><div><b>${d.week}</b><small>7 din me</small></div><div><b>${d.inst}</b><small>App install</small></div></div>
+    <div id="geomap" class="geomap"><p class="small" style="padding:14px">Map load ho raha hai...</p></div>
+    <div class="zsec">Rajya ke hisaab se</div>${sts.length?sts.map(([k,v])=>`<div class="grow2"><span>${esc(k)}</span>${bar(v.n,mxs)}<b>${v.n}</b></div>`).join(''):'<p class="small">Abhi kisi ki jagah nahi mili. Users ke agle login par bharegi.</p>'}
+    <div class="zsec">Top shehar</div>${cts.map(([k,v])=>`<div class="grow2"><span>${esc(k)}</span>${bar(v.n,mxc)}<b>${v.n}</b></div>`).join('')}
+    <p class="small" style="text-align:left">${d.noloc} users ki jagah abhi pata nahi (unhone naye version me login nahi kiya). Ye andaza internet (IP) se hai, ek shehar kabhi galat bhi ho sakta hai. Download ka asli hisaab Play Store aane par Play Console me dekhna.</p>`;
+  }
+  return sheet(head('Users kahan se','gx')+`<div class="earnw">${body}<button class="btn ghost" data-geo="reload">Dobara load karo</button></div>`);
+}
+let leafP=null;
+function leafLoad(){
+  if(window.L)return Promise.resolve();
+  if(leafP)return leafP;
+  leafP=new Promise((ok,no)=>{
+    const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);
+    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>{leafP=null;no()};document.head.appendChild(s)});
+  return leafP;
+}
+async function geoDraw(){
+  const el=document.getElementById('geomap');if(!el||!GEO.data||el.querySelector('.leaflet-container'))return;
+  try{await leafLoad()}catch(_){const e2=document.getElementById('geomap');if(e2)e2.innerHTML='<p class="small" style="padding:14px">Map nahi khula (internet?). Neeche ki list dekho.</p>';return}
+  const e=document.getElementById('geomap');if(!e||e.querySelector('.leaflet-container'))return;e.innerHTML='';
+  const pts=Object.entries(GEO.data.ct).filter(([k,v])=>v.la!=null);
+  const m=L.map(e,{zoomControl:true,attributionControl:true}).setView([22.5,80],4);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'&copy; OpenStreetMap'}).addTo(m);
+  const mx=Math.max(1,...pts.map(([k,v])=>v.n)),ll=[];
+  pts.forEach(([k,v])=>{const r=8+22*Math.sqrt(v.n/mx);L.circleMarker([v.la,v.lo],{radius:r,color:'#0f766e',weight:2,fillColor:'#14b8a6',fillOpacity:.55}).addTo(m).bindPopup('<b>'+esc(k)+'</b><br>'+v.n+' users');ll.push([v.la,v.lo])});
+  if(ll.length)m.fitBounds(ll,{padding:[30,30],maxZoom:8});
+}
+{let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{if(document.getElementById('geomap'))geoDraw()},120)}).observe(document.body,{childList:true,subtree:true})}
+app.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('[data-geo="open"]')&&isAdmin()){mem.geo=true;GEO.data=null;render(true);geoLoad();return}
+  if(t.closest('[data-geo="reload"]')){geoLoad();return}
+  if(t.closest('#gx')){mem.geo=false;render(true)}
+});
+{const st=document.createElement('style');st.textContent=`
+.geomap{height:280px;border-radius:18px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.gstat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gstat div{background:var(--soft);border-radius:14px;padding:10px 4px;text-align:center}.gstat b{display:block;font-size:20px;color:var(--teal)}.gstat small{font-size:10.5px;color:var(--muted)}
+.grow2{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 32px;gap:8px;align-items:center;padding:5px 0;font-size:13px}.grow2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grow2 b{text-align:right}
+.gbar{display:block;height:8px;border-radius:9px;background:var(--soft)}.gbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#0f766e,#14b8a6)}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
   try{if(u)localStorage.setItem('rk.lastok',String(Date.now()));else if(localStorage.getItem('rk.lastok'))localStorage.setItem('rk.lost',String(Date.now()))}catch(_){}
