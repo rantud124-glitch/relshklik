@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v41</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v42</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -1989,15 +1989,19 @@ setTimeout(()=>{if(S.uid)adsLoad()},4000);
 
 
 /* ---------- RK_EARN: creator earnings screen (Stage ad views per video) ---------- */
-const ER={loaded:false,busy:false,pv:{},old:0,total:0,paid:0,usd:85};
-const fUSD=r=>{const d=r/(ER.usd||85);return d>0&&d<0.01?'<$0.01':'$'+d.toFixed(2)};
+const ER={loaded:false,busy:false,pv:{},old:0,total:0,paid:0,usd:93};
+const fUSD=r=>{const d=r/(ER.usd||93);return d>0&&d<0.01?'<$0.01':'$'+d.toFixed(2)};
 const fINR=r=>'\u20b9'+(Math.round(r*100)/100).toFixed(2);
+async function liveUsd(){
+  try{const k=new AbortController(),t=setTimeout(()=>k.abort(),5000);const r=await fetch('https://open.er-api.com/v6/latest/USD',{signal:k.signal});clearTimeout(t);const j=await r.json();const v=j&&j.rates&&Number(j.rates.INR);if(v>50&&v<200)return Math.round(v*100)/100}catch(_){}
+  return 93;
+}
 async function earnLoad(){
   if(ER.busy)return;ER.busy=true;if(mem.earn)render(true);
   try{
     const [q,c,p]=await Promise.all([getDocs(query(collection(db,'rooms','adc_'+S.uid,'v'),limit(5000))),getDoc(doc(db,'config','pay')),getDoc(doc(db,'config','adpaid'))]);
     ER.pv={};ER.old=0;ER.total=0;q.forEach(d=>{const v=d.data();ER.total++;if(v.pid)ER.pv[v.pid]=(ER.pv[v.pid]||0)+1;else ER.old++});
-    ER.usd=(c.exists()&&Number(c.data().usd))||85;ER.paid=(p.exists()&&Number(p.data()[S.uid]))||0;ER.loaded=true;
+    ER.usd=(c.exists()&&Number(c.data().usd))||await liveUsd();ER.paid=(p.exists()&&Number(p.data()[S.uid]))||0;ER.loaded=true;
   }catch(e){ER.err=String((e&&e.code)||e).slice(0,40)}
   ER.busy=false;if(mem.earn)render(true);
 }
