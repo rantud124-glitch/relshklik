@@ -274,7 +274,7 @@ function createSheet(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
   const modes=`<div class="modes"><button data-mode="photo" class="${clip?'':'on'}">${ic('grid')}Photo</button><button data-mode="clip" class="${mem.cm==='clip'?'on':''}"><img src="${LOGOIMG}" alt="">Clip</button><button data-mode="long" class="${lg?'on':''}">${ic('stage')}Lambi</button></div>`;
   const media=clip?
-   `${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Record with camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Choose video from phone</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
+   `${bigCard()}${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Record with camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Choose video from phone</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
     ${mem.vurl?`<button class="small" id="vclear" type="button">Remove this video</button>`:''}${CLOUD?'':'<div class="small">Video setup is not finished yet.</div>'}`:
    `<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple>`;
   return sheet(head('Create','sx')+modes+media+
@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v48</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v49</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -357,7 +357,6 @@ function upCheck(k){
 }
 function setVid(f,cb){
   const LIM=mem.cm==='long'?600:60;
-  if(f.size>UP_MAXMB*1048576){toast('Video bahut badi hai (max '+UP_MAXMB+' MB)');return}
   if(f.size<1000){toast('Ye video khali lag rahi hai. Dusri chuno');return}
   if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){}
   toast('Video check ho rahi hai...');
@@ -376,12 +375,12 @@ function uploadVideo(file,onp){return new Promise((res,rej)=>{
   const f=new FormData();f.append('file',file);f.append('upload_preset',PRESET);x.send(f)})}
 function bindCreate(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
-  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true)};
+  $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;mem.big=null;CMP.stop=true;render(true)};
   $('pc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;[...$('pc').children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};
   if($('file'))$('file').onchange=async function(){const fs=[...this.files];this.value='';if(!fs.length)return;mem.capDraft=$('cap').value;saveLd();const cur=mem.medias||(mem.media?[mem.media]:[]);const room=6-cur.length;if(fs.length>room)toast('6 tak photo ho sakti hain');const take=fs.slice(0,Math.max(0,room));const multi=cur.length+take.length>1;const out=[];for(const f of take){out.push(await new Promise(r=>shrink(f,r,multi)))}mem.medias=cur.concat(out);mem.media=mem.medias[0]||null;render(true)};
   document.querySelectorAll('[data-mrm]').forEach(b=>b.onclick=()=>{mem.capDraft=$('cap')?$('cap').value:'';mem.medias.splice(+b.dataset.mrm,1);mem.media=mem.medias[0]||null;render(true)});
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
-    const MB=mem.cm==='long'?100:40;if(f.size>MB*1048576){toast('Video is too big (max '+MB+' MB). Choose a shorter one');return}
+    const MB=mem.cm==='long'?100:40;if(f.size>cmpLim()){this.value='';mem.capDraft=$('cap').value;saveLd();mem.big=f;if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true);return}mem.big=null;
     mem.capDraft=$('cap').value;saveLd();this.value='';setVid(f,()=>render(true))};
   if($('tfile'))$('tfile').onchange=function(){const f=this.files[0];if(!f)return;mem.capDraft=$('cap').value;saveLd();shrink(f,u=>{mem.thumb=u;render(true)})};
   if(lg&&mem.ld){}
@@ -2222,6 +2221,69 @@ body.instage .top{display:none}
 .stbar .hubseg.mini{flex:1;margin:0;padding:3px;min-width:0}.stbar .hubseg.mini button{padding:7px 4px;font-size:13px}
 .stbar .iconbtn{width:38px;height:38px;flex:none}.stbar .stup{background:var(--coral,#ff6b5e);color:#fff;border-color:transparent}.stbar .stup svg{stroke:#fff}
 `;document.head.appendChild(st)}
+
+/* ---------- RK_CMP: shrink a big video inside the app (re-encode in real time) ---------- */
+const CMP={busy:false,stop:false,pct:0,msg:''};
+const cmpLim=()=>(window.__CMP_LIM||((mem.cm==='long'?100:40)*1048576));
+function bigCard(){
+  const f=mem.big;if(!f||mem.vurl)return '';
+  const mb=Math.round(f.size/1048576),lim=Math.round(cmpLim()/1048576);
+  return `<div class="bigcard"><b>Ye video ${mb} MB ki hai (limit ${lim} MB)</b><small>App ise chhoti kar sakti hai. Isme video ke barabar samay lagta hai. Is dauran app ko khula rakho, screen band mat karo, aur dusri app mat kholo.</small>${CMP.busy?`<div class="cbar"><i id="cmpbar" style="width:${CMP.pct}%"></i></div><small id="cmptxt">${CMP.msg||CMP.pct+'% ho gaya'}</small><button class="btn ghost" data-cmp="stop">Rok do</button>`:`<button class="btn" data-cmp="go">Chhoti karo</button><button class="btn ghost" data-cmp="drop">Dusri video chuno</button>`}</div>`;
+}
+async function cmpRun(){
+  const f=mem.big;if(!f||CMP.busy)return;
+  if(typeof MediaRecorder==='undefined'){toast('Is phone me ye option nahi chalta');return}
+  CMP.busy=true;CMP.stop=false;CMP.pct=0;CMP.msg='Shuru ho raha hai...';render(true);
+  const LIM=mem.cm==='long'?600:60,lim=cmpLim()*0.9;
+  const u=URL.createObjectURL(f),v=document.createElement('video');
+  v.src=u;v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';
+  let wl=null,ctx=null,rec=null,tick=null;
+  const clean=()=>{clearInterval(tick);try{wl&&wl.release()}catch(_){}try{ctx&&ctx.close()}catch(_){}try{v.pause()}catch(_){}try{URL.revokeObjectURL(u)}catch(_){}CMP.busy=false};
+  const fail=m=>{clean();toast(m);if(mem.big)render(true)};
+  try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('open'));setTimeout(()=>no(new Error('slow')),15000)})}catch(_){return fail('Ye video khul nahi paayi. Dusri chuno')}
+  const dur=v.duration;
+  if(!isFinite(dur)||dur<=0)return fail('Video ki lambai pata nahi chali');
+  if(dur>LIM)return fail(mem.cm==='long'?'Video 10 minute se lambi hai':'Clip 60 second se lambi nahi ho sakti');
+  try{wl=await navigator.wakeLock.request('screen')}catch(_){}
+  let vs,as=[];
+  try{vs=(v.captureStream?v.captureStream():v.mozCaptureStream()).getVideoTracks()}catch(_){return fail('Is phone par ye option nahi chalta')}
+  try{ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(v),dest=ctx.createMediaStreamDestination();src.connect(dest);as=dest.stream.getAudioTracks();if(ctx.state==='suspended')await ctx.resume()}catch(_){as=[]}
+  const vb=Math.round(Math.max(250000,Math.min(3000000,lim*8/dur-(as.length?96000:0))));
+  const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const chunks=[];
+  try{rec=new MediaRecorder(new MediaStream([...vs,...as]),{mimeType:mt||undefined,videoBitsPerSecond:vb,audioBitsPerSecond:96000})}catch(_){return fail('Is phone par ye option nahi chalta')}
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{
+    const stopped=CMP.stop;clean();
+    if(stopped){CMP.pct=0;render(true);return}
+    const blob=new Blob(chunks,{type:'video/webm'});
+    if(blob.size>cmpLim()*1.02){toast('Phir bhi badi rahi ('+Math.round(blob.size/1048576)+' MB). Chhoti video chuno');render(true);return}
+    const nf=new File([blob],(f.name||'video').replace(/\.[^.]+$/,'')+'-small.webm',{type:'video/webm'});
+    mem.vfile=nf;mem.vurl=URL.createObjectURL(nf);mem.vdur=Math.round(dur);mem.big=null;CMP.pct=0;
+    toast('Video chhoti ho gayi: '+Math.round(nf.size/1048576)+' MB');render(true);
+  };
+  rec.start(1000);
+  tick=setInterval(()=>{
+    if(CMP.stop){try{rec.stop()}catch(_){}return}
+    const p=Math.min(99,Math.round(v.currentTime/dur*100));CMP.pct=p;
+    const b=document.getElementById('cmpbar');if(b)b.style.width=p+'%';
+    const left=Math.max(0,Math.round(dur-v.currentTime)),t=document.getElementById('cmptxt');
+    if(t){CMP.msg=p+'% ho gaya \u00b7 '+(left>=60?Math.ceil(left/60)+' minute':left+' second')+' baaki';t.textContent=CMP.msg}
+  },500);
+  v.onended=()=>{try{rec.stop()}catch(_){}};
+  try{await v.play()}catch(_){CMP.stop=true;try{rec.stop()}catch(_){}toast('Video chalu nahi ho paayi. Dobara dabao')}
+}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-cmp]');if(!b)return;const a=b.dataset.cmp;
+  if(a==='go')cmpRun();
+  else if(a==='stop'){CMP.stop=true}
+  else if(a==='drop'){mem.big=null;render(true)}
+});
+{const st=document.createElement('style');st.textContent=`
+.bigcard{display:grid;gap:8px;border:2px dashed var(--line);border-radius:18px;padding:14px;margin:8px 0;background:var(--soft)}.bigcard b{font-size:14px}.bigcard small{color:var(--muted);font-size:12px}
+.cbar{height:10px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden}.cbar i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#14b8a6);width:0;transition:width .4s}
+`;document.head.appendChild(st)}
+
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
   try{if(u)localStorage.setItem('rk.lastok',String(Date.now()));else if(localStorage.getItem('rk.lastok'))localStorage.setItem('rk.lost',String(Date.now()))}catch(_){}
