@@ -325,7 +325,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v55</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v56</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -413,45 +413,6 @@ function bindCreate(){
       mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.pi=0;audDrop();S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost();afterPost()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
 }
-/* in-app camera recorder (front camera by default) */
-async function openRecorder(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Camera is not supported here. Choose a video instead');return}
-  let facing='user',stream=null,rec=null,chunks=[],tm=null,t0=0,going=false;
-  const ov=document.createElement('div');ov.id='rcov';
-  ov.innerHTML='<video id="rcv" playsinline muted autoplay></video><div id="rct">0:00</div><button id="rcx" aria-label="Close">\u00d7</button><button id="rcf" aria-label="Flip camera">\u21c4</button><button id="rcb" aria-label="Record"><i></i></button><div id="rch">Tap the red button to record (max 60 sec)</div>';
-  document.body.appendChild(ov);
-  const vid=ov.querySelector('#rcv'),tt=ov.querySelector('#rct'),bt=ov.querySelector('#rcb');
-  const stopStream=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
-  const close=()=>{clearInterval(tm);if(rec&&rec.state!=='inactive'){rec.onstop=null;try{rec.stop()}catch(_){}}stopStream();ov.remove()};
-  const start=async()=>{
-    stopStream();
-    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:1280}},audio:true});
-      vid.srcObject=stream;vid.style.transform=facing==='user'?'scaleX(-1)':'none'}
-    catch(e){close();toast('Please allow camera and microphone to record')}
-  };
-  const fin=()=>{
-    clearInterval(tm);going=false;
-    const type=(rec&&rec.mimeType)||'video/webm',blob=new Blob(chunks,{type}),ext=/mp4/.test(type)?'mp4':'webm';
-    stopStream();ov.remove();
-    if(blob.size<2000){toast('Recording was empty. Try again');return}
-    if(blob.size>40*1048576){toast('Clip is too big. Record a shorter one');return}
-    setVid(new File([blob],'clip.'+ext,{type}),()=>render(true));
-  };
-  ov.querySelector('#rcx').onclick=close;
-  ov.querySelector('#rcf').onclick=()=>{if(going)return;facing=facing==='user'?'environment':'user';start()};
-  bt.onclick=()=>{
-    if(!stream)return;
-    if(going){try{rec.stop()}catch(_){fin()}return}
-    chunks=[];
-    const types=['video/webm;codecs=vp8,opus','video/webm','video/mp4'];const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
-    try{rec=new MediaRecorder(stream,Object.assign({videoBitsPerSecond:1500000},mt?{mimeType:mt}:{}))}catch(e){toast('Recording is not supported on this phone');return}
-    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=fin;rec.start(500);
-    going=true;t0=Date.now();bt.classList.add('on');ov.querySelector('#rch').style.display='none';
-    tm=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);tt.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=60&&rec.state!=='inactive')rec.stop()},250);
-  };
-  start();
-}
-
 /* ---------- actions ---------- */
 async function toggleFollow(id){
   const f=!S.following[id];
@@ -772,8 +733,8 @@ app.addEventListener('click',e=>{
   if((b=t.closest('[data-xs]'))){mem.xcat=b.dataset.xs;render(true);return}
   if(t.closest('[data-gest]')){if(mem.gest)stopGesture();else startGesture();return}
   if((b=t.closest('[data-cf]'))){mem.cf=b.dataset.cf;render(true);return}
-  if((b=t.closest('[data-mode]'))){const c=$('cap');if(c)mem.capDraft=c.value;saveLd();mem.cm=b.dataset.mode;render(true);return}
-  if(t.closest('[data-newclip]')){mem.cm='clip';mem.sheet=true;render(true);return}
+  if((b=t.closest('[data-mode]'))){const c=$('cap');if(c)mem.capDraft=c.value;saveLd();mem.cm=b.dataset.mode;render(true);if(mem.cm==='clip'&&!mem.vurl&&!mem.big&&!mem.busy)openRecorder();return}
+  if(t.closest('[data-newclip]')){mem.cm='clip';mem.sheet=true;render(true);if(!mem.vurl&&!mem.big)openRecorder();return}
   if((b=t.closest('[data-pt]'))){mem.pt=b.dataset.pt;render(true);return}
   if((b=t.closest('[data-pv]'))){mem.focus=b.dataset.pv;mem.cf='all';S.tab='reels';render(true);return}
   if(t.closest('#pav')){mem.edit=true;render(true);return}
@@ -2298,7 +2259,7 @@ app.addEventListener('click',e=>{
 
 /* ---------- RK_BACK: phone Back button goes one step at a time ---------- */
 const BK={d:0,last:null,pop:false,skip:0},TH=[];
-const BK_OV=['ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
+const BK_OV=['cam','ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
 const bkOv=()=>BK_OV.filter(k=>mem[k]);
 function bkSync(){
   if(!S.uid||!S.me)return;
@@ -2319,7 +2280,7 @@ window.addEventListener('popstate',()=>{
   BK.d=Math.max(0,BK.d-1);BK.pop=true;
   try{
     const ov=bkOv();
-    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='sheet')mem.big=null}
+    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='cam'&&window.__camx)window.__camx();if(k==='sheet')mem.big=null}
     else if(mem.thread){closeThread()}
     else if(TH.length){S.tab=TH.pop()}
     render(true);
@@ -2489,6 +2450,328 @@ app.addEventListener('change',e=>{
 .cfull>div.pup .modes{position:sticky;bottom:0;margin:auto 0 0;padding:8px 16px max(10px,env(safe-area-inset-bottom,0px));background:#0b0f14;border-top:1px solid rgba(255,255,255,.1);flex:none}
 .cfull>div.pup .modes button{color:rgba(255,255,255,.6)}.cfull>div.pup .modes button.on{color:#14b8a6;background:rgba(20,184,166,.14)}
 .art{position:relative}.pmus{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:17px;z-index:2}
+`;document.head.appendChild(st)}
+
+/* ---------- RK_CAM: full clip camera (music, effects, face effects, green screen, touch up, length, speed, timer, flash) ---------- */
+const CAM_FX=[
+  ['none','Normal','🚫','c',''],
+  ['warm','Garam Dhoop','🌅','c','sepia(.35) saturate(1.4) hue-rotate(-10deg)'],
+  ['cool','Thandi Shaam','🌊','c','saturate(1.15) hue-rotate(18deg) brightness(1.05)'],
+  ['bright','Chamak','☀️','c','brightness(1.25) saturate(1.15)'],
+  ['sweet','Meetha','🍬','c','brightness(1.1) saturate(1.3) contrast(.92) hue-rotate(-6deg)'],
+  ['night','Night Boost','🌙','c','brightness(1.7) contrast(1.05) saturate(1.1)'],
+  ['mono','Kala Safed','🎞️','c','grayscale(1) contrast(1.15)'],
+  ['old','Purani Yaad','📜','c','sepia(.8) contrast(.95)'],
+  ['drama','Filmi','🎬','c','contrast(1.4) saturate(.85) brightness(.95)'],
+  ['vivid','Rangeela','🌈','c','saturate(2) contrast(1.1)'],
+  ['neon','Neon','💜','c','hue-rotate(80deg) saturate(1.8) contrast(1.15)'],
+  ['neg','Ulta Rang','🔄','c','invert(1) hue-rotate(180deg)'],
+  ['hearts','Dil Barsaat','💕','o'],['glit','Sitare','✨','o'],['snow','Barf','❄️','o'],['flower','Phool','🌸','o'],
+  ['rain','Baarish','🌧️','o'],['frame','Rainbow Frame','🖼️','o'],['cine','Cinema Patti','🎥','o'],['vig','Gol Andhera','⚫','o'],
+  ['mirror','Sheesha','🪞','w'],['quad','Chaar Roop','🔲','w'],['fish','Zoom Lens','🔍','w'],['pixel','Pixel','🟦','w'],
+  ['shades','Kala Chashma','🕶️','f'],['specs','Gol Chashma','👓','f'],['crown','Taj','👑','f'],['puppy','Puppy','🐶','f'],
+  ['cat','Billi','🐱','f'],['mooch','Moonch','🥸','f'],['clown','Joker Naak','🔴','f'],['lovey','Dil Aankhen','😍','f'],['halo','Ghoomta Halo','🌟','f']
+];
+const CAM_TABS=[['all','Sab'],['c','Rang'],['o','Sajawat'],['w','Jaadu'],['f','Chehra'],['s','Saved']];
+const camSaved=()=>{try{return JSON.parse(localStorage.getItem('rk_fx')||'[]')}catch(_){return[]}};
+const CAMI={mus:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',fx:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15v6M16 18h6"/>',gs:'<rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="4 3"/><circle cx="12" cy="10" r="3"/><path d="M7 19c1-3 3-4 5-4s4 1 5 4"/>',tu:'<path d="M4 20L15 9M14 4v3M19 9h3M18 5l2-2M17 14v3"/>',len:'<circle cx="12" cy="12" r="9"/>',flash:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/>',flip:'<path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/>'};
+const cami=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${CAMI[k]}</svg>`;
+let camFace=null,camSeg=null,camVis=null;
+async function camVision(){
+  if(camVis)return camVis;
+  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+GV;
+  const m=await import(base+'/vision_bundle.mjs');
+  return camVis={m,fs:await m.FilesetResolver.forVisionTasks(base+'/wasm')};
+}
+async function camMake(kind){
+  const {m,fs}=await camVision();
+  const cls=kind==='face'?m.FaceLandmarker:m.ImageSegmenter;
+  const path=kind==='face'?'face_landmarker/face_landmarker/float16/1/face_landmarker.task':'image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+  const opt=d=>Object.assign({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/'+path,delegate:d},runningMode:'VIDEO'},kind==='face'?{numFaces:1}:{outputConfidenceMasks:true,outputCategoryMask:false});
+  try{return await cls.createFromOptions(fs,opt('GPU'))}catch(_){return await cls.createFromOptions(fs,opt('CPU'))}
+}
+async function openRecorder(){
+  if(document.getElementById('cam'))return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Is phone par camera nahi chalta. Gallery se video chuno');return}
+  const S0={facing:'user',fx:'none',str:1,len:30,speed:1,timer:0,flash:false,touch:0,gs:null,mirror:true,grid:false,mic:true,music:null,tab:'all'};
+  const C=mem.camSet||(mem.camSet=S0);C.gs=null;
+  const W=720,H=1280;
+  const ov=document.createElement('div');ov.id='cam';
+  const ib=(id,ic,lab)=>`<button type="button" id="${id}" aria-label="${lab}">${cami(ic)}<small>${lab}</small></button>`;
+  ov.innerHTML=`<div id="camstage"><canvas id="camc" width="${W}" height="${H}"></canvas><div id="camgrid" hidden></div><div id="camfill" hidden></div>
+   <div id="camtop"><button type="button" id="camx" aria-label="Close">\u2715</button><div class="camtr"><button type="button" id="camflash" aria-label="Flash">${cami('flash')}</button><button type="button" id="camspd">1\u00d7</button><button type="button" id="camtmr" aria-label="Timer">${cami('timer')}<i></i></button></div><button type="button" id="camgear" aria-label="Settings">${cami('gear')}</button></div>
+   <button type="button" id="camaud">\u266b <span>Audio lagao</span></button>
+   <div id="camside">${ib('cs-mus','mus','Audio')}${ib('cs-fx','fx','Effects')}${ib('cs-gs','gs','Green Screen')}${ib('cs-tu','tu','Touch up')}<button type="button" id="cs-len" aria-label="Length"><b id="camlenb">30</b><small>Length</small></button></div>
+   <input type="range" id="camstr" min="0" max="100" value="100" hidden aria-label="Effect ki taqat">
+   <div id="camcount" hidden></div><div id="camtime" hidden></div><div id="cammsg" hidden></div>
+   <div id="camwheel"></div><button type="button" id="camrec" aria-label="Record"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" id="camring"/></svg><i></i></button></div>
+   <div id="cambot"><button type="button" id="camgal" aria-label="Gallery">\ud83d\uddbc\ufe0f</button><div id="camname"></div><button type="button" id="camflip" aria-label="Flip">${cami('flip')}</button></div>
+   <div id="campan" hidden></div>
+   <input type="file" id="camfa" accept="audio/*" hidden><input type="file" id="camfv" accept="video/*" hidden><input type="file" id="camfg" accept="image/*" hidden>`;
+  document.body.appendChild(ov);mem.cam=true;try{bkSync()}catch(_){}
+  const q=id=>ov.querySelector('#'+id);
+  const cv=q('camc'),cx=cv.getContext('2d');
+  const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;
+  const tmp=document.createElement('canvas'),tx=tmp.getContext('2d'),mk=document.createElement('canvas'),mx=mk.getContext('2d'),small=document.createElement('canvas'),sx=small.getContext('2d');
+  let stream=null,raf=0,alive=true,face=null,faces=null,segBusy=false,fc=0,rec=null,chunks=[],going=false,t0=0,recTm=null,cntTm=null,ac=null,dest=null,micNode=null,mel=null,parts=[],busyP=false,lastTs=0;
+  const msg=(t,ms)=>{const m=q('cammsg');m.textContent=t;m.hidden=!t;clearTimeout(m._t);if(ms)m._t=setTimeout(()=>m.hidden=true,ms)};
+  const stopStream=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;micNode=null};
+  const fxOf=id=>CAM_FX.find(f=>f[0]===id)||CAM_FX[0];
+  async function start(){
+    stopStream();msg('Camera khul raha hai...');
+    const v={facingMode:C.facing,width:{ideal:1280},height:{ideal:720}};
+    try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:{echoCancellation:true,noiseSuppression:true}})}
+    catch(_){try{stream=await navigator.mediaDevices.getUserMedia({video:v});toast('Mic band hai, video bina awaaz ke banegi')}catch(e){close();toast('Camera allow karo: Chrome \u2192 Site settings \u2192 Camera');return}}
+    if(!alive){stopStream();return}
+    vid.srcObject=stream;try{await vid.play()}catch(_){}msg('');torch();
+  }
+  function torch(){
+    const tr=stream&&stream.getVideoTracks()[0];q('camfill').hidden=!(C.flash&&C.facing==='user');
+    if(tr&&C.facing!=='user')tr.applyConstraints({advanced:[{torch:C.flash}]}).catch(()=>{if(C.flash)toast('Is camera me flash nahi hai')});
+    q('camflash').classList.toggle('on',C.flash);
+  }
+  /* ----- drawing ----- */
+  function cover(c,src,sw,sh,w,h){const s=Math.max(w/sw,h/sh),dw=sw*s,dh=sh*s;c.drawImage(src,(w-dw)/2,(h-dh)/2,dw,dh)}
+  function baseFrame(filter){
+    tx.save();tx.filter=filter||'none';if(C.facing==='user'&&C.mirror){tx.translate(W,0);tx.scale(-1,1)}
+    cover(tx,vid,vid.videoWidth,vid.videoHeight,W,H);tx.restore();tx.filter='none';
+  }
+  function greenScreen(ts){
+    if(!C.gs)return false;
+    if(camSeg&&!segBusy&&fc%2===0){segBusy=true;try{camSeg.segmentForVideo(tmp,ts,r=>{
+      const ms=r.confidenceMasks;if(ms&&ms.length){const m=ms[ms.length-1],a=m.getAsFloat32Array(),w=m.width,h=m.height;if(mk.width!==w||mk.height!==h){mk.width=w;mk.height=h}const im=mx.createImageData(w,h);for(let i=0;i<a.length;i++)im.data[i*4+3]=a[i]>.5?255:Math.max(0,a[i]*255-40);mx.putImageData(im,0,0)}
+      segBusy=false})}catch(_){segBusy=false}}
+    if(!camSeg||!mk.width)return false;
+    if(C.gs.img){cover(cx,C.gs.img,C.gs.img.width,C.gs.img.height,W,H)}else{cx.filter='blur(18px)';cx.drawImage(tmp,-30,-30,W+60,H+60);cx.filter='none'}
+    if(small.width!==W||small.height!==H){small.width=W;small.height=H}
+    sx.globalCompositeOperation='source-over';sx.clearRect(0,0,W,H);sx.drawImage(mk,0,0,W,H);sx.globalCompositeOperation='source-in';sx.drawImage(tmp,0,0);sx.globalCompositeOperation='source-over';
+    cx.drawImage(small,0,0);return true;
+  }
+  function touchUp(){
+    if(!C.touch)return;const w=W/6,h=H/6;if(mx&&small.width!==w){small.width=w;small.height=h}
+    sx.clearRect(0,0,w,h);sx.drawImage(cv,0,0,w,h);cx.save();cx.globalAlpha=.42*C.touch;cx.drawImage(small,0,0,W,H);cx.globalCompositeOperation='screen';cx.globalAlpha=.14*C.touch;cx.drawImage(small,0,0,W,H);cx.restore();
+  }
+  function world(id){
+    if(id==='mirror'){cx.save();cx.translate(W,0);cx.scale(-1,1);cx.drawImage(tmp,0,0,W/2,H,0,0,W/2,H);cx.restore();cx.drawImage(tmp,0,0,W/2,H,0,0,W/2,H)}
+    else if(id==='quad'){for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])cx.drawImage(tmp,a*W/2,b*H/2,W/2,H/2)}
+    else if(id==='fish'){cx.drawImage(tmp,0,0);const r=W*.46;cx.save();cx.beginPath();cx.arc(W/2,H*.42,r,0,7);cx.clip();const k=1+.6*C.str;cx.drawImage(tmp,W/2-r/k,H*.42-r/k,2*r/k,2*r/k,W/2-r,H*.42-r,2*r,2*r);cx.restore();cx.lineWidth=8;cx.strokeStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(W/2,H*.42,r,0,7);cx.stroke()}
+    else if(id==='pixel'){const n=Math.round(90-60*C.str),w=Math.max(24,n),h=Math.round(w*H/W);if(mk.width!==w){mk.width=w;mk.height=h}mx.drawImage(tmp,0,0,w,h);cx.imageSmoothingEnabled=false;cx.drawImage(mk,0,0,W,H);cx.imageSmoothingEnabled=true}
+  }
+  const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+  function overlay(id,t){
+    const n=Math.round(10+30*C.str);cx.textAlign='center';cx.textBaseline='middle';
+    const fall=(em,size,sp,up)=>{for(let i=0;i<n;i++){const s=size*(.6+rnd(i+3)*.8),p=(rnd(i+1)+t*sp*(.6+rnd(i+2)))%1,y=(up?1-p:p)*(H+100)-50,x=rnd(i)*W+Math.sin(t+i)*30;cx.font=s+'px sans-serif';cx.fillText(em,x,y)}};
+    if(id==='hearts')fall('\ud83d\udc96',54,.12,true);
+    else if(id==='snow')fall('\u2744\ufe0f',40,.09);
+    else if(id==='flower')fall('\ud83c\udf38',52,.1);
+    else if(id==='glit'){for(let i=0;i<n*1.5;i++){const a=Math.max(0,Math.sin(t*4+i*2.3));cx.globalAlpha=a;cx.font=(20+rnd(i)*42)+'px sans-serif';cx.fillText('\u2728',rnd(i+7)*W,rnd(i+9)*H)}cx.globalAlpha=1}
+    else if(id==='rain'){cx.strokeStyle='rgba(190,220,255,.6)';cx.lineWidth=3;for(let i=0;i<n*3;i++){const y=((rnd(i)+t*(1.1+rnd(i+1)))%1)*H,x=rnd(i+2)*W;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-10,y+46);cx.stroke()}}
+    else if(id==='frame'){const g=cx.createLinearGradient(0,0,W,H);['#ff5a4f','#facc15','#22c55e','#3b82f6','#a855f7','#ec4899'].forEach((c,i)=>g.addColorStop(i/5,c));cx.strokeStyle=g;cx.lineWidth=20+40*C.str;cx.strokeRect(0,0,W,H)}
+    else if(id==='cine'){const h=H*(.05+.11*C.str);cx.fillStyle='#000';cx.fillRect(0,0,W,h);cx.fillRect(0,H-h,W,h)}
+    else if(id==='vig'){const g=cx.createRadialGradient(W/2,H/2,W*.3,W/2,H/2,H*.62);g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(0,0,0,'+(.5+.45*C.str)+')');cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+  }
+  function faceDraw(id,t){
+    const L=faces;if(!L)return;const P=i=>[L[i].x*W,L[i].y*H];
+    let a=P(33),b=P(263);if(a[0]>b[0]){const s=a;a=b;b=s}
+    const top=P(10),chin=P(152),nose=P(1),lip=P(0);
+    const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),d=Math.hypot(b[0]-a[0],b[1]-a[1]),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    const at=(p,fn)=>{cx.save();cx.translate(p[0],p[1]);cx.rotate(ang);fn();cx.restore()};
+    const em=(e,s,x,y)=>{cx.font=s+'px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(e,x||0,y||0)};
+    const ell=(x,y,rx,ry,f)=>{cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,7);if(f){cx.fillStyle=f;cx.fill()}};
+    if(id==='shades'||id==='specs')at(mid,()=>{const dark=id==='shades';cx.lineWidth=d*.07;cx.strokeStyle=dark?'#111':'#c9a227';for(const s of [-1,1]){ell(s*d*.5,0,d*.38,dark?d*.28:d*.36,dark?'rgba(10,10,14,.93)':'rgba(200,230,255,.18)');cx.stroke();if(dark){ell(s*d*.5-d*.12,-d*.1,d*.09,d*.05,'rgba(255,255,255,.45)')}}cx.beginPath();cx.moveTo(-d*.14,-d*.05);cx.quadraticCurveTo(0,-d*.16,d*.14,-d*.05);cx.moveTo(-d*.88,-d*.04);cx.lineTo(-d*1.1,-d*.12);cx.moveTo(d*.88,-d*.04);cx.lineTo(d*1.1,-d*.12);cx.stroke()});
+    else if(id==='crown')at([top[0],top[1]-d*.35],()=>em('\ud83d\udc51',d*1.5,0,-d*.15));
+    else if(id==='halo'){for(let i=0;i<7;i++){const k=t*2+i*.9;em('\u2b50',d*.28,top[0]+Math.cos(k)*d*1.15,top[1]-d*.55+Math.sin(k)*d*.3)}}
+    else if(id==='puppy'){at(top,()=>{for(const s of [-1,1]){ell(s*d*.95,d*.05,d*.3,d*.62,'#8b5a2b');ell(s*d*.95,d*.12,d*.16,d*.4,'#f0a0a0')}});at(nose,()=>{ell(0,0,d*.22,d*.16,'#151515');ell(-d*.06,-d*.05,d*.05,d*.03,'#fff')});at(lip,()=>ell(0,d*.42,d*.17,d*.28,'#ff6b81'))}
+    else if(id==='cat'){at(top,()=>{for(const s of [-1,1]){cx.beginPath();cx.moveTo(s*d*.3,0);cx.lineTo(s*d*.95,-d*.8);cx.lineTo(s*d*1.05,d*.2);cx.fillStyle='#222';cx.fill();cx.beginPath();cx.moveTo(s*d*.55,-d*.08);cx.lineTo(s*d*.9,-d*.55);cx.lineTo(s*d*.93,d*.05);cx.fillStyle='#f9a8d4';cx.fill()}});at(nose,()=>{ell(0,0,d*.11,d*.08,'#ec4899');cx.strokeStyle='#fff';cx.lineWidth=d*.03;for(const s of [-1,1])for(const k of [-1,0,1]){cx.beginPath();cx.moveTo(s*d*.2,d*.12+k*d*.07);cx.lineTo(s*d*.95,d*.08+k*d*.22);cx.stroke()}})}
+    else if(id==='mooch')at([(nose[0]+lip[0])/2,(nose[1]+lip[1]*1.6)/2.6+ (lip[1]-nose[1])*.12],()=>{cx.fillStyle='#1c120a';for(const s of [-1,1]){cx.beginPath();cx.moveTo(0,-d*.06);cx.quadraticCurveTo(s*d*.45,-d*.22,s*d*.72,d*.02);cx.quadraticCurveTo(s*d*.86,d*.06,s*d*.84,-d*.12);cx.quadraticCurveTo(s*d*.98,d*.24,s*d*.55,d*.2);cx.quadraticCurveTo(s*d*.25,d*.18,0,d*.06);cx.fill()}});
+    else if(id==='clown')at(nose,()=>{ell(0,0,d*.3,d*.3,'#ef2b2b');ell(-d*.09,-d*.1,d*.08,d*.06,'rgba(255,255,255,.75)')});
+    else if(id==='lovey'){for(const p of [a,b])at(p,()=>em('\ud83d\udc96',d*(.6+.06*Math.sin(t*6))))}
+  }
+  let skip=0;
+  function frame(){
+    if(!alive)return;raf=requestAnimationFrame(frame);
+    if(!stream||vid.readyState<2||!vid.videoWidth||busyP)return;
+    const now=performance.now();if(now-skip<30)return;skip=now;fc++;
+    const t=now/1000,fx=fxOf(C.fx),ts=lastTs=Math.max(lastTs+1,Math.round(now));
+    if(tmp.width!==W){tmp.width=W;tmp.height=H}
+    baseFrame(fx[3]==='c'&&C.str>=.99?fx[4]:'none');
+    if(fx[3]==='f'&&camFace&&fc%2===0){try{const r=camFace.detectForVideo(tmp,ts);faces=r.faceLandmarks&&r.faceLandmarks[0]||null}catch(_){faces=null}}
+    cx.filter='none';
+    if(!greenScreen(ts)){if(fx[3]==='w')world(fx[0]);else cx.drawImage(tmp,0,0)}
+    if(fx[3]==='c'&&fx[4]&&C.str<.99){cx.save();cx.globalAlpha=C.str;cx.filter=fx[4];cx.drawImage(tmp,0,0);cx.restore();cx.filter='none'}
+    touchUp();
+    if(fx[3]==='o')overlay(fx[0],t);
+    if(fx[3]==='f')faceDraw(fx[0],t);
+  }
+  /* ----- effects ui ----- */
+  async function setFx(id){
+    C.fx=id;faces=null;wheel();
+    const f=fxOf(id);q('camname').innerHTML=id==='none'?'':`<button type="button" id="camsave" aria-label="Save">${camSaved().includes(id)?'\u2605':'\u2606'}</button><span>${f[1]}</span><button type="button" id="camnofx" aria-label="Hatao">\u2715</button>`;
+    q('camstr').hidden=!['c','o','w'].includes(f[3])||id==='none'||id==='mirror'||id==='quad';
+    if(f[3]==='f'&&!camFace){msg('Chehra effect load ho raha hai...');try{camFace=await camMake('face');msg('Chehra camera ke saamne rakho',2500)}catch(_){msg('');toast('Effect load nahi hua. Internet check karo')}}
+  }
+  function wheel(){
+    const w=q('camwheel');
+    if(!w.children.length){w.innerHTML='<b></b>'+CAM_FX.map(f=>`<button type="button" data-fx="${f[0]}">${f[2]}</button>`).join('')+'<b></b>';
+      let st;w.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const mid=w.scrollLeft+w.clientWidth/2;let best=null,bd=1e9;w.querySelectorAll('button').forEach(b=>{const d=Math.abs(b.offsetLeft+b.offsetWidth/2-mid);if(d<bd){bd=d;best=b}});if(best&&best.dataset.fx!==C.fx&&!going&&!w._auto)setFx(best.dataset.fx);w._auto=false},140)},{passive:true})}
+    w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.fx===C.fx));
+    const b=w.querySelector(`[data-fx="${C.fx}"]`);if(b){const to=b.offsetLeft+b.offsetWidth/2-w.clientWidth/2;if(Math.abs(to-w.scrollLeft)>4){w._auto=true;w.scrollTo({left:to,behavior:'smooth'})}}
+  }
+  function panel(kind){
+    const p=q('campan');if(!kind){p.hidden=true;p.innerHTML='';p.dataset.k='';return}
+    p.dataset.k=kind;p.hidden=false;let h='';
+    if(kind==='fx'){const sv=camSaved(),l=CAM_FX.filter(f=>C.tab==='all'||(C.tab==='s'?sv.includes(f[0]):f[3]===C.tab||f[0]==='none'));
+      h=`<div class="camtabs">${CAM_TABS.map(a=>`<button type="button" data-tab="${a[0]}" class="${C.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</div><div class="camgridfx">${l.map(f=>`<button type="button" data-fx="${f[0]}" class="${C.fx===f[0]?'on':''}"><i>${f[2]}</i><small>${f[1]}</small></button>`).join('')||'<div class="camnote">Abhi koi saved effect nahi. Effect chunkar \u2606 dabao.</div>'}</div>`}
+    else if(kind==='mus')h=`<h3>Audio</h3>${C.music?`<div class="camrow"><span>\u266b ${esc(C.music.name)}</span><button type="button" data-a="play">Suno</button><button type="button" data-a="mdel">Hatao</button></div><label class="camsl">Gaana kahan se shuru ho: <b>${Math.round(C.music.start||0)}s</b><input type="range" data-a="start" min="0" max="${Math.max(0,Math.floor((C.music.dur||0)-5))}" value="${C.music.start||0}"></label>`:''}<button type="button" class="camwide" data-a="mpick">Phone se gaana chuno</button><div class="camnote">Gaana lagane par mic band rahega, taaki gaana saaf aaye. Sirf apna ya copyright-free gaana lagao.</div>`;
+    else if(kind==='gs')h=`<h3>Green Screen</h3><button type="button" class="camwide" data-a="gimg">Peeche apni photo lagao</button><button type="button" class="camwide" data-a="gblur">Peeche dhundhla (blur)</button><button type="button" class="camwide" data-a="goff">Band karo</button>`;
+    else if(kind==='tu')h=`<h3>Touch up</h3><div class="camrow">${[['Band',0],['Halka',.45],['Zyada',1]].map(a=>`<button type="button" data-tu="${a[1]}" class="${C.touch===a[1]?'on':''}">${a[0]}</button>`).join('')}</div>`;
+    else if(kind==='len')h=`<h3>Length</h3><div class="camrow">${[15,30,60].map(n=>`<button type="button" data-len="${n}" class="${C.len===n?'on':''}">${n} sec</button>`).join('')}</div>`;
+    else if(kind==='set')h=`<h3>Settings</h3><button type="button" class="camwide" data-a="mir">Front camera sheesha: ${C.mirror?'ON':'OFF'}</button><button type="button" class="camwide" data-a="grd">Grid lines: ${C.grid?'ON':'OFF'}</button><button type="button" class="camwide" data-a="mic">Mic: ${C.mic?'ON':'OFF'}</button>`;
+    p.innerHTML='<button type="button" class="camgrab" aria-label="Band karo" data-a="pclose"></button>'+h;
+  }
+  async function gsOn(img){
+    C.gs={img};q('cs-gs').classList.add('on');
+    if(!camSeg){msg('Green screen load ho raha hai...');try{camSeg=await camMake('seg');msg('')}catch(_){msg('');C.gs=null;toast('Green screen load nahi hua. Internet check karo')}}
+  }
+  function top2(){q('camspd').textContent=C.speed+'\u00d7';q('camlenb').textContent=C.len;q('camtmr').querySelector('i').textContent=C.timer||'';q('camtmr').classList.toggle('on',!!C.timer);q('camgrid').hidden=!C.grid;
+    q('camaud').querySelector('span').textContent=C.music?C.music.name.slice(0,22):'Audio lagao';q('cs-tu').classList.toggle('on',!!C.touch)}
+  /* ----- recording ----- */
+  async function record(){
+    if(!stream||going||busyP)return;
+    chunks=[];
+    const cs=cv.captureStream(30);let tracks=cs.getVideoTracks();
+    try{
+      ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')await ac.resume();dest=ac.createMediaStreamDestination();
+      if(C.music){if(!C.music.node){C.music.el=new Audio(C.music.url);C.music.node=ac.createMediaElementSource(C.music.el)}mel=C.music.el;C.music.node.disconnect();C.music.node.connect(dest);C.music.node.connect(ac.destination);mel.currentTime=C.music.start||0;mel.playbackRate=1/C.speed;mel.preservesPitch=false;tracks=tracks.concat(dest.stream.getAudioTracks())}
+      else if(C.mic&&stream.getAudioTracks().length){tracks=tracks.concat(stream.getAudioTracks())}
+    }catch(_){tracks=tracks.concat(stream.getAudioTracks())}
+    const mt=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+    try{rec=new MediaRecorder(new MediaStream(tracks),Object.assign({videoBitsPerSecond:2500000},mt?{mimeType:mt}:{}))}catch(_){toast('Is phone par recording nahi chalti');return}
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=fin;
+    going=true;panel(null);ov.classList.add('going');rec.start(500);if(mel)mel.play().catch(()=>{});t0=Date.now();
+    const max=C.len*C.speed;
+    q('camtime').hidden=false;
+    recTm=setInterval(()=>{const s=(Date.now()-t0)/1000;q('camtime').textContent=Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');q('camring').style.strokeDashoffset=String(289*(1-Math.min(1,s/max)));if(s>=max)halt()},200);
+  }
+  function halt(){if(!going)return;going=false;clearInterval(recTm);if(mel){mel.pause();mel=null}try{rec.stop()}catch(_){fin()}}
+  async function fin(){
+    const secs=Math.max(1,(Date.now()-t0)/1000);ov.classList.remove('going');q('camtime').hidden=true;q('camring').style.strokeDashoffset='289';
+    const type=((rec&&rec.mimeType)||'video/webm').split(';')[0];let blob=new Blob(chunks,{type});
+    if(blob.size<2000){toast('Recording khaali rahi. Dobara karo');return}
+    let dur=secs;
+    if(C.speed!==1){try{blob=await retime(blob,C.speed,secs);dur=secs/C.speed}catch(_){toast('Speed nahi badal paayi, normal video rakhi hai')}}
+    if(!alive)return;
+    if(blob.size>40*1048576){toast('Clip badi ho gayi. Chhoti record karo');return}
+    finish(new File([blob],'clip.'+(/mp4/.test(blob.type)?'mp4':'webm'),{type:blob.type||type}),Math.round(dur));
+  }
+  async function retime(blob,rate,secs){
+    busyP=true;const u=URL.createObjectURL(blob),v=document.createElement('video');v.src=u;v.playsInline=true;
+    const pc=document.createElement('canvas');pc.width=W;pc.height=H;const p=pc.getContext('2d');
+    try{
+      msg('Speed '+rate+'\u00d7 lag rahi hai... ruko');await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no});
+      if(ac.state==='suspended')await ac.resume();const d=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(d);
+      v.preservesPitch=false;v.playbackRate=rate;
+      const out=[],r=new MediaRecorder(new MediaStream(pc.captureStream(30).getVideoTracks().concat(d.stream.getAudioTracks())),{videoBitsPerSecond:2500000});
+      r.ondataavailable=e=>{if(e.data.size)out.push(e.data)};
+      const done=new Promise(ok=>r.onstop=ok);let live=true;(function loop(){if(!live)return;p.drawImage(v,0,0,W,H);requestAnimationFrame(loop)})();
+      r.start(500);await v.play();await new Promise(ok=>{v.onended=ok;setTimeout(ok,(secs/rate+3)*1000)});live=false;r.stop();await done;
+      return new Blob(out,{type:'video/webm'});
+    }finally{busyP=false;msg('');URL.revokeObjectURL(u)}
+  }
+  function finish(file,dur){
+    close();mem.cm='clip';
+    setVid(file,()=>{if(dur)mem.vdur=dur;render(true)});
+  }
+  function countThen(){
+    if(going){halt();return}
+    if(cntTm){clearInterval(cntTm);cntTm=null;q('camcount').hidden=true;return}
+    if(!C.timer){record();return}
+    let n=C.timer;const c=q('camcount');c.hidden=false;c.textContent=n;panel(null);
+    cntTm=setInterval(()=>{n--;if(n<=0){clearInterval(cntTm);cntTm=null;c.hidden=true;record()}else c.textContent=n},1000);
+  }
+  function close(){
+    if(!alive)return;alive=false;cancelAnimationFrame(raf);clearInterval(recTm);clearInterval(cntTm);
+    if(rec&&going){rec.onstop=null;try{rec.stop()}catch(_){}}
+    if(C.music){try{C.music.el&&C.music.el.pause()}catch(_){}C.music.el=C.music.node=null}
+    stopStream();try{ac&&ac.close()}catch(_){}ov.remove();mem.cam=false;window.__camx=null;try{bkSync()}catch(_){}
+  }
+  window.__camx=()=>{close()};
+  ov.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(!b){if(!q('campan').hidden&&!e.target.closest('#campan'))panel(null);return}
+    const id=b.id,a=b.dataset.a;
+    if(id==='camx'){close();return}
+    if(id==='camrec'||(b.closest('#camwheel')&&b.dataset.fx===C.fx)){countThen();return}
+    if(b.dataset.fx){if(going)return;setFx(b.dataset.fx);if(b.closest('#campan'))panel('fx');return}
+    if(b.dataset.tab){C.tab=b.dataset.tab;panel('fx');return}
+    if(b.dataset.tu!==undefined){C.touch=+b.dataset.tu;top2();panel('tu');return}
+    if(b.dataset.len){C.len=+b.dataset.len;top2();panel(null);msg(C.len+' Seconds',1200);return}
+    if(going&&id!=='camflash')return;
+    if(id==='camflash'){C.flash=!C.flash;torch();return}
+    if(id==='camspd'){C.speed=C.speed===1?2:C.speed===2?.5:1;top2();msg('Speed '+C.speed+'\u00d7',1200);return}
+    if(id==='camtmr'){C.timer=C.timer===0?3:C.timer===3?10:0;top2();msg(C.timer?'Timer '+C.timer+' sec':'Timer band',1200);return}
+    if(id==='camgear'){panel('set');return}
+    if(id==='camaud'||id==='cs-mus'){panel('mus');return}
+    if(id==='cs-fx'){panel('fx');return}
+    if(id==='cs-gs'){panel('gs');return}
+    if(id==='cs-tu'){panel('tu');return}
+    if(id==='cs-len'){panel('len');return}
+    if(id==='camflip'){C.facing=C.facing==='user'?'environment':'user';faces=null;start();return}
+    if(id==='camgal'){q('camfv').click();return}
+    if(id==='camnofx'){setFx('none');return}
+    if(id==='camsave'){let s=camSaved();s=s.includes(C.fx)?s.filter(x=>x!==C.fx):s.concat(C.fx);try{localStorage.setItem('rk_fx',JSON.stringify(s))}catch(_){}b.textContent=s.includes(C.fx)?'\u2605':'\u2606';return}
+    if(a==='pclose'){panel(null);return}
+    if(a==='mpick'){q('camfa').click();return}
+    if(a==='mdel'){C.music=null;top2();panel('mus');return}
+    if(a==='play'){const m=C.music;if(m.pre&&!m.pre.paused){m.pre.pause();return}m.pre=m.pre||new Audio(m.url);m.pre.currentTime=m.start||0;m.pre.play().catch(()=>toast('Gaana chal nahi paaya'));setTimeout(()=>m.pre.pause(),8000);return}
+    if(a==='gimg'){q('camfg').click();return}
+    if(a==='gblur'){panel(null);gsOn(null);return}
+    if(a==='goff'){C.gs=null;q('cs-gs').classList.remove('on');panel(null);return}
+    if(a==='mir'){C.mirror=!C.mirror;panel('set');return}
+    if(a==='grd'){C.grid=!C.grid;top2();panel('set');return}
+    if(a==='mic'){C.mic=!C.mic;panel('set');return}
+  });
+  ov.addEventListener('input',e=>{
+    if(e.target.id==='camstr')C.str=e.target.value/100;
+    if(e.target.dataset.a==='start'){C.music.start=+e.target.value;e.target.parentNode.querySelector('b').textContent=e.target.value+'s'}
+  });
+  ov.addEventListener('change',e=>{
+    const id=e.target.id,f=e.target.files&&e.target.files[0];if(!f)return;e.target.value='';
+    if(id==='camfa'){if(f.size>15*1048576){toast('Gaana 15 MB se chhota hona chahiye');return}if(C.music){try{C.music.pre&&C.music.pre.pause()}catch(_){}}const m={name:f.name||'Mera gaana',url:URL.createObjectURL(f),start:0,dur:0};C.music=m;const a=new Audio(m.url);a.onloadedmetadata=()=>{m.dur=a.duration||0;if(alive&&q('campan').dataset.k==='mus')panel('mus')};top2();panel('mus')}
+    if(id==='camfg'){const im=new Image();im.onload=()=>{panel(null);gsOn(im)};im.onerror=()=>toast('Photo khul nahi paayi');im.src=URL.createObjectURL(f)}
+    if(id==='camfv'){const big=f.size>cmpLim();close();mem.cm='clip';if(big){mem.big=f;mem.vurl=mem.vfile=null;render(true)}else setVid(f,()=>render(true))}
+  });
+  C.str=C.str==null?1:C.str;q('camstr').value=C.str*100;
+  top2();wheel();setFx(C.fx);frame();await start();
+}
+{const st=document.createElement('style');st.textContent=`
+#cam{position:fixed;inset:0;z-index:8000;background:#000;color:#fff;display:flex;flex-direction:column;user-select:none}
+#camstage{position:relative;flex:1;min-height:0;margin-top:env(safe-area-inset-top,0px);border-radius:22px;overflow:hidden;background:#0a0a0a}
+#camc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam button{border:0;background:transparent;color:#fff;padding:0;font:inherit}#cam svg{width:26px;height:26px}
+#camtop{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center}
+#camtop button{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.38);display:grid;place-items:center;font-size:18px;font-weight:800;position:relative}#camtop button.on{background:#fff;color:#000}#camtmr i{position:absolute;bottom:-2px;right:0;font-size:10px;font-style:normal;font-weight:800}.camtr{display:flex;gap:8px}
+#cam #camaud{position:absolute;top:62px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap}
+#camside{position:absolute;left:6px;top:22%;display:grid;gap:8px}#camside button{display:grid;justify-items:center;width:62px;gap:2px;filter:drop-shadow(0 1px 3px #000)}#camside small{font-size:10px;font-weight:700}#camside button.on{color:#2dd4bf}#camlenb{width:28px;height:28px;border-radius:50%;border:2px dashed #fff;display:grid;place-items:center;font-size:11px}
+#camstr{position:absolute;right:-62px;top:40%;width:170px;transform:rotate(-90deg);accent-color:#fff}
+#camwheel{position:absolute;left:0;right:0;bottom:14px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:center;height:86px}#camwheel::-webkit-scrollbar{display:none}#camwheel b{flex:0 0 calc(50% - 44px)}
+#cam #camwheel button{flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);font-size:26px;scroll-snap-align:center}#cam #camwheel button.on{background:rgba(255,255,255,.92)}
+#cam #camrec{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);width:80px;height:80px;border-radius:50%;pointer-events:none}#camrec svg{position:absolute;inset:0;width:80px!important;height:80px!important;transform:rotate(-90deg)}#camrec circle{fill:none;stroke:#fff;stroke-width:7}#camring{stroke-dasharray:289}
+#cam.going #camrec{pointer-events:auto}#cam.going #camrec circle{stroke:#ff3b3b;stroke-dashoffset:289}#camrec i{display:none}#cam.going #camrec i{display:block;width:26px;height:26px;border-radius:7px;background:#ff3b3b;margin:27px}
+#cam.going #camwheel,#cam.going #camside,#cam.going #camaud,#cam.going #camtop,#cam.going #cambot,#cam.going #camstr{visibility:hidden}
+#cambot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px max(12px,env(safe-area-inset-bottom,0px))}#cambot>button{width:44px;height:44px;flex:none;border-radius:12px;background:rgba(255,255,255,.14)!important;display:grid;place-items:center;font-size:22px}
+#camname{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:6px}#camname:not(:empty){background:rgba(255,255,255,.14);border-radius:20px;height:40px}#camname span{flex:1;text-align:center;font-size:13px;font-weight:700}#camname button{width:36px;height:36px;font-size:16px}
+#camcount{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:900;text-shadow:0 4px 20px #000;pointer-events:none}#camcount[hidden],#camfill[hidden],#camgrid[hidden]{display:none}
+#camtime{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#ff3b3b;border-radius:14px;padding:4px 12px;font-weight:800;font-size:13px}
+#cammsg{position:absolute;top:110px;left:20px;right:20px;text-align:center;font-weight:800;text-shadow:0 1px 6px #000;pointer-events:none}
+#camgrid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(33.3% - 1px),rgba(255,255,255,.35) 33.3%,transparent calc(33.3% + 1px),transparent calc(66.6% - 1px),rgba(255,255,255,.35) 66.6%,transparent calc(66.6% + 1px)),linear-gradient(transparent calc(33.3% - 1px),rgba(255,255,255,.35) 33.3%,transparent calc(33.3% + 1px),transparent calc(66.6% - 1px),rgba(255,255,255,.35) 66.6%,transparent calc(66.6% + 1px))}
+#camfill{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 40px rgba(255,248,230,.95)}
+#campan{position:absolute;left:0;right:0;bottom:0;max-height:52%;overflow-y:auto;background:#151a21;border-radius:22px 22px 0 0;padding:6px 14px max(16px,env(safe-area-inset-bottom,0px));display:grid;gap:10px;align-content:start;z-index:3}#campan[hidden]{display:none}
+#cam .camgrab{width:44px;height:5px;border-radius:3px;background:#556;justify-self:center;margin:4px 0}#campan h3{font-size:15px;margin:0}
+.camtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#cam .camtabs button{flex:none;padding:7px 14px;border-radius:14px;font-size:13px;font-weight:700;color:#9aa4b2}#cam .camtabs button.on{background:#fff;color:#000}
+.camgridfx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#cam .camgridfx button{display:grid;justify-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.07);border:2px solid transparent}#cam .camgridfx button.on{border-color:#2dd4bf}.camgridfx i{font-style:normal;font-size:30px}.camgridfx small{font-size:11px}
+#cam .camwide,#cam .camrow button{padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:700;font-size:13px}.camrow{display:flex;gap:8px;align-items:center}.camrow button{flex:1}.camrow span{flex:2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}#cam .camrow button.on{background:#14b8a6}
+.camsl{display:grid;gap:4px;font-size:12px}.camnote{font-size:11px;color:#9aa4b2;grid-column:1/-1}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
