@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v51</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v52</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -2283,6 +2283,37 @@ app.addEventListener('click',e=>{
 .cbar{height:10px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden}.cbar i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#14b8a6);width:0;transition:width .4s}
 `;document.head.appendChild(st)}
 {const st=document.createElement('style');st.textContent='body .toast{position:fixed;top:70px;z-index:9999}';document.head.appendChild(st)}
+
+
+/* ---------- RK_BACK: phone Back button goes one step at a time ---------- */
+const BK={d:0,last:null,pop:false,skip:0},TH=[];
+const BK_OV=['cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
+const bkOv=()=>BK_OV.filter(k=>mem[k]);
+function bkSync(){
+  if(!S.uid||!S.me)return;
+  if(BK.last===null)BK.last=S.tab;
+  if(S.tab!==BK.last){
+    if(!BK.pop){if(TH.length&&TH[TH.length-1]===S.tab)TH.pop();else{TH.push(BK.last);if(TH.length>15)TH.shift()}}
+    BK.last=S.tab;
+  }
+  const d=bkOv().length+(mem.thread?1:0)+TH.length;
+  if(d>BK.d){for(let i=BK.d;i<d;i++)history.pushState({rk:i+1},'')}
+  else if(d<BK.d){BK.skip++;history.go(d-BK.d)}
+  BK.d=d;
+}
+{const _r=render;render=function(f){_r(f);try{bkSync()}catch(_){}}}
+window.addEventListener('popstate',()=>{
+  if(BK.skip>0){BK.skip--;return}
+  if(!S.uid||!S.me)return;
+  BK.d=Math.max(0,BK.d-1);BK.pop=true;
+  try{
+    const ov=bkOv();
+    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='sheet')mem.big=null}
+    else if(mem.thread){closeThread()}
+    else if(TH.length){S.tab=TH.pop()}
+    render(true);
+  }finally{BK.pop=false}
+});
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
