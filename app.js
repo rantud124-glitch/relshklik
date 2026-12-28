@@ -274,12 +274,12 @@ function createSheet(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
   const modes=`<div class="modes"><button data-mode="photo" class="${clip?'':'on'}">${ic('grid')}Photo</button><button data-mode="clip" class="${mem.cm==='clip'?'on':''}"><img src="${LOGOIMG}" alt="">Clip</button><button data-mode="long" class="${lg?'on':''}">${ic('stage')}Lambi</button></div>`;
   const media=clip?
-   `${bigCard()}${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Record with camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Choose video from phone</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
+   `${bigCard()}${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Gallery</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
     ${mem.vurl?`<button class="small" id="vclear" type="button">Remove this video</button>`:''}${CLOUD?'':'<div class="small">Video setup is not finished yet.</div>'}`:
-   `<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple>`;
-  return sheet(head('Create','sx')+modes+media+
+   `${(mem.medias||[]).length?`<img class="cbig" alt="Preview" src="${mem.medias[0]}">`:`<div class="cpick"><img class="eimg" src="${LOGOIMG}" alt=""><b>Nayi photo</b><div class="crow"><label class="btn" for="file">Gallery</label><label class="btn ghost" for="pcam">Camera</label></div></div>`}<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length&&(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple><input type="file" id="pcam" hidden accept="image/*" capture="environment">`;
+  return sheet(head('Create','sx')+media+
    (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
-   ${(()=>{const k=upKind(),l=UP_LIM[k];return (typeof isAdmin==='function'&&isAdmin())?'':`<div class="small">Aaj ${upToday(k)}/${l} ho chuke${k==='clip'?' \u00b7 Clip 60 sec tak':''}</div>`})()}${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`);
+   ${(()=>{const k=upKind(),l=UP_LIM[k];return (typeof isAdmin==='function'&&isAdmin())?'':`<div class="small">Aaj ${upToday(k)}/${l} ho chuke${k==='clip'?' \u00b7 Clip 60 sec tak':''}</div>`})()}${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`+modes).replace('class="sheet"','class="sheet cfull"');
 }
 function cmSheet(){
   const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v52</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v53</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -377,6 +377,7 @@ function bindCreate(){
   $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;mem.big=null;CMP.stop=true;render(true)};
   $('pc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;[...$('pc').children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};
   if($('file'))$('file').onchange=async function(){const fs=[...this.files];this.value='';if(!fs.length)return;mem.capDraft=$('cap').value;saveLd();const cur=mem.medias||(mem.media?[mem.media]:[]);const room=6-cur.length;if(fs.length>room)toast('6 tak photo ho sakti hain');const take=fs.slice(0,Math.max(0,room));const multi=cur.length+take.length>1;const out=[];for(const f of take){out.push(await new Promise(r=>shrink(f,r,multi)))}mem.medias=cur.concat(out);mem.media=mem.medias[0]||null;render(true)};
+  if($('pcam')&&$('file'))$('pcam').onchange=$('file').onchange;
   document.querySelectorAll('[data-mrm]').forEach(b=>b.onclick=()=>{mem.capDraft=$('cap')?$('cap').value:'';mem.medias.splice(+b.dataset.mrm,1);mem.media=mem.medias[0]||null;render(true)});
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
     const MB=mem.cm==='long'?100:40;if(f.size>cmpLim()){this.value='';mem.capDraft=$('cap').value;saveLd();mem.big=f;if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;render(true);return}mem.big=null;
@@ -2281,6 +2282,14 @@ app.addEventListener('click',e=>{
 {const st=document.createElement('style');st.textContent=`
 .bigcard{display:grid;gap:8px;border:2px dashed var(--line);border-radius:18px;padding:14px;margin:8px 0;background:var(--soft)}.bigcard b{font-size:14px}.bigcard small{color:var(--muted);font-size:12px}
 .cbar{height:10px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden}.cbar i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#14b8a6);width:0;transition:width .4s}
+`;document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=`
+.cfull{background:var(--bg)!important;align-items:stretch!important}.cfull>div{border-radius:0!important;max-height:100%!important;height:100%;align-content:start;padding-bottom:0!important;background:var(--bg)!important}
+.cfull .modes{position:sticky;bottom:0;margin:6px -16px 0;padding:10px 16px max(12px,env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:3}
+.cfull .modes button{border:0;background:transparent;border-radius:12px;flex-direction:column;gap:3px;font-size:12px}.cfull .modes button.on{background:var(--soft);color:var(--teal)}
+.cpick{display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 14px;border:2px dashed var(--line);border-radius:22px;background:var(--soft)}.cpick .eimg{width:64px;height:64px}.crow{display:flex;gap:10px;width:100%}.crow .btn{flex:1;text-align:center}
+.cbig{width:100%;max-height:46vh;object-fit:cover;border-radius:18px;display:block;background:#000}
+.cfull .vprev video{max-height:46vh}.cfull .vpick{min-height:34vh;align-content:center}
 `;document.head.appendChild(st)}
 {const st=document.createElement('style');st.textContent='body .toast{position:fixed;top:70px;z-index:9999}';document.head.appendChild(st)}
 
