@@ -276,7 +276,7 @@ function createSheet(){
   const media=clip?
    `${bigCard()}${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Gallery</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
     ${mem.vurl?`<button class="small" id="vclear" type="button">Remove this video</button>`:''}${CLOUD?'':'<div class="small">Video setup is not finished yet.</div>'}`:
-   `${(mem.medias||[]).length?`<img class="cbig" alt="Preview" src="${mem.medias[0]}">`:`<div class="cpick"><img class="eimg" src="${LOGOIMG}" alt=""><b>Nayi photo</b><div class="crow"><label class="btn" for="file">Gallery</label><label class="btn ghost" for="pcam">Camera</label></div></div>`}<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length&&(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple><input type="file" id="pcam" hidden accept="image/*" capture="environment">`;
+   `${(mem.medias||[]).length?`<div class="cbw"><img class="cbig" alt="Preview" src="${mem.medias[0]}"><button class="cedit" data-pedit="0" type="button">\u270e Edit</button></div>`:`<div class="cpick"><img class="eimg" src="${LOGOIMG}" alt=""><b>Nayi photo</b><div class="crow"><label class="btn" for="file">Gallery</label><label class="btn ghost" for="pcam">Camera</label></div></div>`}<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img data-pedit="${i}" alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length&&(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple><input type="file" id="pcam" hidden accept="image/*" capture="environment">`;
   return sheet(head('Create','sx')+media+
    (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
    ${(()=>{const k=upKind(),l=UP_LIM[k];return (typeof isAdmin==='function'&&isAdmin())?'':`<div class="small">Aaj ${upToday(k)}/${l} ho chuke${k==='clip'?' \u00b7 Clip 60 sec tak':''}</div>`})()}${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`+modes).replace('class="sheet"','class="sheet cfull"');
@@ -324,7 +324,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v53</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v54</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -2296,7 +2296,7 @@ app.addEventListener('click',e=>{
 
 /* ---------- RK_BACK: phone Back button goes one step at a time ---------- */
 const BK={d:0,last:null,pop:false,skip:0},TH=[];
-const BK_OV=['cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
+const BK_OV=['ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
 const bkOv=()=>BK_OV.filter(k=>mem[k]);
 function bkSync(){
   if(!S.uid||!S.me)return;
@@ -2317,12 +2317,105 @@ window.addEventListener('popstate',()=>{
   BK.d=Math.max(0,BK.d-1);BK.pop=true;
   try{
     const ov=bkOv();
-    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='sheet')mem.big=null}
+    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='sheet')mem.big=null}
     else if(mem.thread){closeThread()}
     else if(TH.length){S.tab=TH.pop()}
     render(true);
   }finally{BK.pop=false}
 });
+
+
+/* ---------- RK_PED: photo editor (crop, filter, adjust, text, draw, emoji) ---------- */
+const PF={Normal:'',Warm:'sepia(.35) saturate(1.25) hue-rotate(-10deg)',Cool:'saturate(1.1) hue-rotate(15deg) brightness(1.03)',Mono:'grayscale(1)',Vivid:'saturate(1.7) contrast(1.1)',Fade:'contrast(.85) brightness(1.1) saturate(.8)',Old:'sepia(.8) contrast(.95)',Drama:'contrast(1.35) saturate(.9) brightness(.95)',Soft:'brightness(1.08) contrast(.92) saturate(1.1)'};
+const PCOL=['#ffffff','#111111','#ff5a4f','#14b8a6','#facc15','#3b82f6','#ec4899'];
+const PEMO=['😀','😍','🥳','😎','🔥','❤️','✨','👍','🎉','😂','🙏','💯','🌸','🌈','⭐','🎵','🍕','☕','🐥','👑'];
+function pedOpen(idx){
+  const list=mem.medias||(mem.media?[mem.media]:[]);const src=list[idx];if(!src||document.getElementById('phed'))return;
+  const img=new Image();img.onload=()=>start(img);img.onerror=()=>toast('Photo khul nahi paayi');img.src=src;
+  function start(im){
+    const E={crop:'orig',f:'Normal',br:100,ct:100,sa:100,items:[],strokes:[],tool:'crop',col:'#ffffff',pw:5,sel:null};
+    const ov=document.createElement('div');ov.id='phed';
+    ov.innerHTML=`<div class="phtop"><button id="phx" aria-label="Close">\u2715</button><b>Edit</b><button id="phd" class="phdone">Done</button></div><div class="phcv"><canvas id="phc"></canvas></div><div class="phpanel" id="php"></div><div class="phtabs" id="pht">${[['crop','Crop'],['filter','Filter'],['adj','Adjust'],['text','Text'],['draw','Draw'],['emo','Emoji']].map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+    document.body.appendChild(ov);mem.ped=true;try{bkSync()}catch(_){}
+    const cv=ov.querySelector('#phc'),cx=cv.getContext('2d'),panel=ov.querySelector('#php');
+    const ratio=()=>E.crop==='1:1'?1:E.crop==='4:5'?0.8:E.crop==='9:16'?9/16:im.width/im.height;
+    function draw(c,W,H){
+      const r=W/H,ir=im.width/im.height;let sw=im.width,sh=im.height,sx=0,sy=0;
+      if(ir>r){sw=im.height*r;sx=(im.width-sw)/2}else{sh=im.width/r;sy=(im.height-sh)/2}
+      c.save();c.filter=`${PF[E.f]||''} brightness(${E.br}%) contrast(${E.ct}%) saturate(${E.sa}%)`.trim();c.drawImage(im,sx,sy,sw,sh,0,0,W,H);c.restore();c.filter='none';
+      c.lineCap='round';c.lineJoin='round';
+      E.strokes.forEach(s=>{if(s.p.length<1)return;c.strokeStyle=s.c;c.lineWidth=s.w*W/360;c.beginPath();c.moveTo(s.p[0][0]*W,s.p[0][1]*H);s.p.forEach(q=>c.lineTo(q[0]*W+.01,q[1]*H));c.stroke()});
+      E.items.forEach((it,i)=>{c.font=`800 ${it.s*W}px Inter,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';
+        if(!it.e){c.lineWidth=it.s*W*.12;c.strokeStyle=it.c==='#111111'?'#fff':'rgba(0,0,0,.45)';c.strokeText(it.t,it.x*W,it.y*H)}
+        c.fillStyle=it.c;c.fillText(it.t,it.x*W,it.y*H);
+        if(i===E.sel&&c===cx&&(E.tool==='text'||E.tool==='emo')){const m=c.measureText(it.t).width;c.strokeStyle='#14b8a6';c.setLineDash([6,4]);c.lineWidth=2;c.strokeRect(it.x*W-m/2-8,it.y*H-it.s*W*.7,m+16,it.s*W*1.4);c.setLineDash([])}});
+    }
+    function paint(){const r=ratio(),W=720,H=Math.round(W/r);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cv.style.aspectRatio=r;draw(cx,W,H)}
+    const sw=()=>PCOL.map(c=>`<button class="phsw ${E.col===c?'on':''}" data-col="${c}" style="background:${c}"></button>`).join('');
+    function ui(){
+      ov.querySelectorAll('#pht button').forEach(b=>b.classList.toggle('on',b.dataset.t===E.tool));
+      const t=E.tool;let h='';
+      if(t==='crop')h=`<div class="phrow">${[['orig','Poori'],['1:1','Square'],['4:5','4:5'],['9:16','9:16']].map(o=>`<button class="phchip ${E.crop===o[0]?'on':''}" data-crop="${o[0]}">${o[1]}</button>`).join('')}</div>`;
+      else if(t==='filter')h=`<div class="phrow sc">${Object.keys(PF).map(k=>`<button class="phchip ${E.f===k?'on':''}" data-f="${k}">${k}</button>`).join('')}</div>`;
+      else if(t==='adj')h=[['br','Roshni'],['ct','Contrast'],['sa','Rang']].map(a=>`<label class="phsl"><span>${a[1]}</span><input type="range" min="50" max="150" value="${E[a[0]]}" data-adj="${a[0]}"></label>`).join('')+`<button class="phchip" data-adjr="1">Reset</button>`;
+      else if(t==='text')h=`<div class="phrow"><input id="phti" class="phin" maxlength="40" placeholder="Yahan likho..."><button class="phchip on" id="phta">Add</button></div><div class="phrow">${sw()}<button class="phchip" data-sz="-1">A-</button><button class="phchip" data-sz="1">A+</button><button class="phchip" data-del="1">Hatao</button></div>`;
+      else if(t==='draw')h=`<div class="phrow">${sw()}<button class="phchip" data-pw="-2">Patla</button><button class="phchip" data-pw="2">Mota</button><button class="phchip" data-undo="1">Undo</button></div>`;
+      else h=`<div class="phrow sc emo">${PEMO.map(e=>`<button class="phem" data-em="${e}">${e}</button>`).join('')}</div><div class="phrow"><button class="phchip" data-sz="-1">Chhota</button><button class="phchip" data-sz="1">Bada</button><button class="phchip" data-del="1">Hatao</button></div>`;
+      panel.innerHTML=h;paint();
+    }
+    const close=()=>{ov.remove();mem.ped=false;window.__pedx=null;try{bkSync()}catch(_){}};
+    window.__pedx=()=>ov.remove();
+    ov.addEventListener('click',e=>{
+      const t=e.target,b=t.closest('button');if(!b)return;
+      if(b.id==='phx'){close();return}
+      if(b.id==='phd'){done();return}
+      if(b.dataset.t){E.tool=b.dataset.t;ui();return}
+      if(b.dataset.crop){E.crop=b.dataset.crop;ui();return}
+      if(b.dataset.f){E.f=b.dataset.f;ui();return}
+      if(b.dataset.adjr){E.br=E.ct=E.sa=100;ui();return}
+      if(b.dataset.col){E.col=b.dataset.col;if(E.sel!=null&&E.items[E.sel]&&!E.items[E.sel].e)E.items[E.sel].c=E.col;ui();return}
+      if(b.id==='phta'){const i=$('phti').value.trim();if(!i)return;E.items.push({t:i,x:.5,y:.5,s:.09,c:E.col});E.sel=E.items.length-1;$('phti').value='';paint();return}
+      if(b.dataset.em){E.items.push({t:b.dataset.em,x:.5,y:.5,s:.16,c:'#fff',e:1});E.sel=E.items.length-1;paint();return}
+      if(b.dataset.sz){const it=E.items[E.sel];if(it){it.s=Math.max(.04,Math.min(.5,it.s*(b.dataset.sz>0?1.2:.83)));paint()}return}
+      if(b.dataset.del){if(E.sel!=null){E.items.splice(E.sel,1);E.sel=null;paint()}return}
+      if(b.dataset.pw){E.pw=Math.max(2,Math.min(24,E.pw+ +b.dataset.pw));toast('Brush: '+E.pw);return}
+      if(b.dataset.undo){E.strokes.pop();paint();return}
+    });
+    ov.addEventListener('input',e=>{const a=e.target.dataset&&e.target.dataset.adj;if(a){E[a]=+e.target.value;paint()}});
+    let drag=null;
+    const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+    cv.addEventListener('pointerdown',e=>{
+      const p=pt(e);cv.setPointerCapture(e.pointerId);
+      if(E.tool==='draw'){const s={c:E.col,w:E.pw,p:[p]};E.strokes.push(s);drag={k:'d',s};paint();return}
+      if(E.tool==='text'||E.tool==='emo'){let best=null,bd=1e9;E.items.forEach((it,i)=>{const d=Math.hypot((it.x-p[0])*cv.width,(it.y-p[1])*cv.height);if(d<it.s*cv.width*1.3&&d<bd){bd=d;best=i}});E.sel=best;if(best!=null)drag={k:'m',i:best,dx:E.items[best].x-p[0],dy:E.items[best].y-p[1]};paint()}
+    });
+    cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);if(drag.k==='d')drag.s.p.push(p);else{const it=E.items[drag.i];it.x=Math.max(0,Math.min(1,p[0]+drag.dx));it.y=Math.max(0,Math.min(1,p[1]+drag.dy))}paint()});
+    const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+    function done(){
+      const r=ratio();let out=null;
+      const lim=Math.floor(900000/Math.max(1,list.length));
+      for(const w of [1080,900,720,600]){const c=document.createElement('canvas');c.width=w;c.height=Math.round(w/r);draw(c.getContext('2d'),c.width,c.height);
+        for(const q of [.82,.7,.6]){out=c.toDataURL('image/jpeg',q);if(out.length<=lim)break}if(out.length<=lim)break}
+      if(!out||out.length>lim){toast('Photo bahut bhaari hai');return}
+      mem.medias=list.slice();mem.medias[idx]=out;mem.media=mem.medias[0];close();render(true);toast('Edit ho gayi');
+    }
+    ui();
+  }
+}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-pedit]');if(!b)return;e.preventDefault();const c=$('cap');if(c){mem.capDraft=c.value;saveLd()}pedOpen(+b.dataset.pedit)});
+{const st=document.createElement('style');st.textContent=`
+#phed{position:fixed;inset:0;z-index:9000;background:#0b0f14;color:#fff;display:flex;flex-direction:column}
+.phtop{display:flex;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top,0px)) 14px 10px}.phtop button{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px}.phtop .phdone{background:var(--teal,#14b8a6)}
+.phcv{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 10px}.phcv canvas{max-width:100%;max-height:100%;touch-action:none;border-radius:12px;background:#222}
+.phpanel{padding:10px 14px;display:grid;gap:10px;min-height:96px;align-content:center}.phrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.phrow.sc{flex-wrap:nowrap;overflow-x:auto}
+.phchip{flex:none;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:14px;padding:8px 14px;font-weight:700;font-size:13px}.phchip.on{background:#14b8a6;border-color:#14b8a6}
+.phin{flex:1;min-width:0;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:14px;padding:9px 12px;font:inherit;font-size:14px}
+.phsw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.5);padding:0}.phsw.on{border-color:#14b8a6;box-shadow:0 0 0 2px #14b8a6}
+.phsl{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px;font-size:13px}.phsl input{width:100%}
+.phem{flex:none;border:0;background:transparent;font-size:30px;padding:2px 6px}
+.phtabs{display:flex;padding:8px 8px max(12px,env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.12)}.phtabs button{flex:1;border:0;background:transparent;color:rgba(255,255,255,.65);font-weight:700;font-size:13px;padding:10px 0;border-radius:12px}.phtabs button.on{color:#14b8a6;background:rgba(20,184,166,.14)}
+.cbw{position:relative}.cedit{position:absolute;right:10px;bottom:10px;border:0;border-radius:14px;padding:9px 16px;background:rgba(0,0,0,.65);color:#fff;font-weight:700;font-size:14px}.mth img{cursor:pointer}
+`;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
