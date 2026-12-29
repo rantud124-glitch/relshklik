@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && request.auth.token.email == 'rantud124@gmail.com' && request.auth.token.email_verified == true; }
+    function inChat(chatId) {
+      return signedIn() &&
+        request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+    }
+    function coinGift() {
+      return signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins','refN'])
+        && request.resource.data.get('coins', 0) >= resource.data.get('coins', 0)
+        && request.resource.data.get('coins', 0) - resource.data.get('coins', 0) <= 1000;
+    }
+    function isPrivate(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.get('set', {}).get('priv', false) == true;
+    }
+    function asked(owner, who) {
+      return exists(/databases/$(database)/documents/users/$(owner)/requests/$(who));
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, delete: if isOwner(uid);
+      allow update: if isOwner(uid) || coinGift()
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loc']));
+
+      match /private/{docId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+      match /requests/{fromUid} {
+        allow create, update: if isOwner(fromUid);
+        allow read, delete: if isOwner(uid) || isOwner(fromUid);
+      }
+      match /following/{otherUid} {
+        allow read: if signedIn();
+        allow write: if isOwner(uid) || (isOwner(otherUid) && asked(otherUid, uid));
+      }
+      match /followers/{otherUid} {
+        allow read: if signedIn();
+        allow create, update: if (isOwner(otherUid) && !isPrivate(uid)) || (isOwner(uid) && asked(uid, otherUid));
+        allow delete: if isOwner(otherUid) || isOwner(uid);
+      }
+      match /blocked/{otherUid} {
+        allow read, write: if isOwner(uid);
+      }
+      match /notifs/{nid} {
+        allow read, update, delete: if isOwner(uid);
+        allow create: if signedIn();
+      }
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
+
+      match /likes/{uid} {
+        allow read: if signedIn();
+        allow write: if isOwner(uid);
+      }
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+        allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
+      }
+    }
+
+    match /pposts/{postId} {
+      allow read: if signedIn() && (resource.data.authorId == request.auth.uid || isAdmin()
+        || exists(/databases/$(database)/documents/users/$(resource.data.authorId)/followers/$(request.auth.uid)));
+      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    match /chats/{chatId} {
+      allow read, update: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && request.auth.uid in request.resource.data.members;
+
+      match /messages/{messageId} {
+        allow read: if inChat(chatId);
+        allow create: if inChat(chatId) && request.resource.data.senderId == request.auth.uid;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow create: if signedIn() && request.resource.data.reporterId == request.auth.uid;
+    }
+
+    match /rooms/{roomId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.hostId == request.auth.uid;
+      allow update, delete: if signedIn();
+      match /{sub}/{docId} {
+        allow read, write: if signedIn();
+      }
+    }
+
+    match /deals/{dealId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.brandId == request.auth.uid && request.resource.data.status == 'pay_wait';
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.brandId == request.auth.uid
+        && request.resource.data.brandId == resource.data.brandId
+        && request.resource.data.pay == resource.data.pay
+        && request.resource.data.slots == resource.data.slots
+        && request.resource.data.status in ['pay_sent', 'closed']);
+      allow delete: if isAdmin();
+    }
+
+    match /dealapps/{appId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'applied'
+        && request.resource.data.brandId == get(/databases/$(database)/documents/deals/$(request.resource.data.dealId)).data.brandId;
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.brandId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])
+        && request.resource.data.status in ['approved', 'rejected', 'done']);
+    }
+
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

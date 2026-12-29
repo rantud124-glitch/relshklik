@@ -143,13 +143,13 @@ function authBind(){
 
 /* ---------- data ---------- */
 function stopData(){unsubs.forEach(u=>u());unsubs=[];if(unsubThread)unsubThread();if(unsubCm)unsubCm();unsubThread=unsubCm=null;
-  S.users={};S.posts=[];S.following={};S.followersN=0;S.blocked={};S.chats=[];S.notifs=[];mem.nsub=false;mem.sessDone=false}
+  prvStop();S.users={};S.posts=[];S.following={};S.followersN=0;S.blocked={};S.chats=[];S.notifs=[];S.reqs=[];S.requested={};S.asked={};mem.nsub=false;mem.sessDone=false}
 function startData(){
   stopData();const uid=S.uid,D=(d,s)=>d.data({serverTimestamps:'estimate'});
   const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,e=>{if(e.code!=='permission-denied')toast(errMsg(e))}));
-  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart();kitCheck()}rr()});
-  sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(60)),s=>{S.posts=s.docs.map(d=>({id:d.id,...D(d)}));S.posts.forEach(p=>ensureMeta(p.id));rr()});
-  sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>S.following[d.id]=true);rr()});
+  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart();kitCheck();prvSync()}rr()});
+  sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(60)),s=>{pubList=s.docs.map(d=>({id:d.id,...D(d)}));prvMerge()});
+  sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>{S.following[d.id]=true;delete S.requested[d.id]});prvSync();rr()});
   sub(collection(db,'users',uid,'followers'),s=>{S.followersN=s.size;rr()});
   sub(collection(db,'users',uid,'blocked'),s=>{S.blocked={};s.forEach(d=>S.blocked[d.id]=true);rr()});
   sub(query(collection(db,'chats'),where('members','array-contains',uid)),s=>{S.chats=s.docs.map(d=>({id:d.id,...D(d)}));rr()});
@@ -180,7 +180,7 @@ function postHTML(p){
   const art=arr.length>1?`<div class="pcar">${arr.map(x=>`<img alt="Post by ${esc(u.name)}" src="${x}">`).join('')}</div><span class="pcnt">1/${arr.length}</span>`:okImg(p.img)?`<img alt="Post by ${esc(u.name)}" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${a[1]},${a[2]})">${a[0]}</div>`;
   const f=S.following[p.authorId];
   return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}${bdg(p.authorId)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}${sponTag(p)}</small></div>
-   ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
+   ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${fbl(p.authorId)}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
    <div class="art">${art}${p.aud&&okVid(p.aud)?`<button class="pmus" data-aud="${p.aud}" aria-label="Music chalao">\u266b</button>`:''}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)}</span></button>
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
@@ -199,7 +199,7 @@ function reelHTML(p){
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
    ${waA(p,u)}
    <button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div>
-   <div class="rinfo"><div class="rwho">${avatar(u,34)}<b>@${esc(u.handle)}</b>${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${f?'Connected':'+ Connect'}</button>`}</div><p>${sponTag(p)}${esc(p.cap)}</p></div></section>`;
+   <div class="rinfo"><div class="rwho">${avatar(u,34)}<b>@${esc(u.handle)}</b>${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${fbl(p.authorId)}</button>`}</div><p>${sponTag(p)}${esc(p.cap)}</p></div></section>`;
 }
 function reelsView(){
   const all=S.posts.filter(p=>p.kind==='video'&&okVid(p.vid)&&visible(p));
@@ -224,7 +224,7 @@ function chatView(){
    `<div class="sec" id="startchat">Start a chat</div>`+(others.length?others.map(u=>`<button class="row" data-th="${u.id}">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div></button>`).join(''):'<div class="empty">Nobody else has joined yet. Invite friends with WhatsApp!</div>');
 }
 function personRow(u,extra=''){const f=S.following[u.id];
-  return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)} · ${esc((u.cats||[]).slice(0,2).join(', '))}</small></div><button class="cbtn ${f?'on':''}" data-fol="${u.id}">${f?'Connected':'+ Connect'}</button>${extra}</div>`}
+  return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)} · ${esc((u.cats||[]).slice(0,2).join(', '))}</small></div><button class="cbtn ${f?'on':''}" data-fol="${u.id}">${fbl(u.id)}</button>${extra}</div>`}
 function resultsHTML(q){
   q=(q||'').trim().toLowerCase();
   const f=mem.sflt||'all',any=!!q||f!=='all';
@@ -264,7 +264,7 @@ function profileView(){
    <div class="pbody"><div class="pav" id="pav">${avatar(me,76)}<span class="pedit">${ic('plus')}</span></div><div class="pinfo"><h2>${esc(me.name)}</h2><div class="phandle">@${esc(me.handle)}${bdg(S.uid)}${(me.cats||[]).length?`<span class="pill">${ic('note')}${esc(me.cats[0])}</span>`:''}</div></div>
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
    <div class="pbtns2"><button id="editp">Edit Profile</button><a id="shp" class="solid" target="_blank" rel="noopener" href="${wa}">Share Profile</a></div></div></div>
-   <div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
+   ${(S.reqs||[]).length?`<button class="btn" data-reqopen="1">\ud83d\udd12 ${S.reqs.length} Connect request</button>`:''}<div class="pulse"><b>${ic('spark')}Creator Pulse</b><span>${fmt(S.followersN)} ${S.followersN===1?'connection':'connections'} · ${mine.length} ${mine.length===1?'post':'posts'}</span></div>
    <div class="ptabs2"><button data-pt="posts" class="${mem.pt==='clips'?'':'on'}">${ic('grid')}Posts</button><button data-pt="clips" class="${mem.pt==='clips'?'on':''}"><img class="tlogo" src="${LOGOIMG}" alt="">Clips</button></div>${mem.pt==='clips'?(myVids.length?`<div class="pgrid">${myVids.map(p=>`<button class="ptile vt" data-pv="${p.id}"><img alt="" src="${esc(thumbOf(p.vid))}"><span class="vplay">${ic('reel')}</span></button>`).join('')}</div>`:`<div class="emptyp"><img class="eimg" src="${LOGOIMG}" alt=""><h3>Create your first clip</h3><p>Record a short video with your camera.</p><button class="btn" data-newclip="1">Create a clip</button></div>`):grid}
    <div class="sec">People to Connect</div>`+(otherUsers().length?otherUsers().map(u=>personRow(u)).join(''):'<div class="empty">Invite friends to join Relsh Klik!</div>')+hubCards;
 }
@@ -325,7 +325,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v57</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v58</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -400,7 +400,7 @@ function bindCreate(){
       mem.busy=true;const sb=$('share');sb.textContent='Uploading 0%';sb.disabled=true;
       try{const r=await uploadVideo(mem.vfile,p=>{const b=$('share');if(b)b.textContent='Uploading '+p+'%'});
         if(!okVid(r.secure_url))throw new Error('Upload failed');
-        await addDoc(collection(db,'posts'),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',...spx(),...(lg?{desc:($('ldesc').value||'').trim().slice(0,1000),lang:$('llang').value,tags:($('ltags').value||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5),vis:$('lvis').value,...(mem.thumb?{thumb:mem.thumb}:{})}:{}),createdAt:serverTimestamp()});
+        await addDoc(collection(db,myCol()),{authorId:S.uid,cat,cap:cap||(lg?'My new video':'My new clip \u2728'),vid:r.secure_url,dur:Math.round(r.duration||mem.vdur||0),kind:lg?'long':'video',...spx(),...(lg?{desc:($('ldesc').value||'').trim().slice(0,1000),lang:$('llang').value,tags:($('ltags').value||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5),vis:$('lvis').value,...(mem.thumb?{thumb:mem.thumb}:{})}:{}),createdAt:serverTimestamp()});
         mem.sheet=false;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;S.tab=lg?'stage':'reels';mem.cf='all';toast(lg?'Video posted! \ud83c\udf89':'Clip posted! \ud83c\udf89');rewardFirstPost();afterPost()}
       catch(e){toast(errMsg(e))}
       mem.busy=false;render(true);return}
@@ -409,12 +409,13 @@ function bindCreate(){
     if(ims.reduce((t,x)=>t+x.length,0)>930000){toast('Photo bahut bhaari hain. Kam photo chuno');return}
     mem.capDraft=$('cap').value;mem.busy=true;render(true);
     try{let snd={};if(mem.aud){if(!CLOUD)throw new Error('Music setup is not finished yet');toast('Music upload ho rahi hai...');const r=await uploadVideo(mem.aud.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');snd={aud:r.secure_url}}
-      await addDoc(collection(db,'posts'),{...snd,authorId:S.uid,cat,cap:cap||'My new post \u2728',img:ims[0],...(ims.length>1?{imgs:ims}:{}),kind:'photo',...spx(),createdAt:serverTimestamp()});
+      await addDoc(collection(db,myCol()),{...snd,authorId:S.uid,cat,cap:cap||'My new post \u2728',img:ims[0],...(ims.length>1?{imgs:ims}:{}),kind:'photo',...spx(),createdAt:serverTimestamp()});
       mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.pi=0;audDrop();S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost();afterPost()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
 }
 /* ---------- actions ---------- */
 async function toggleFollow(id){
+  if(!S.following[id]&&(uset(id).priv||S.requested[id]))return reqToggle(id);
   const f=!S.following[id];
   if(f)S.following[id]=true;else delete S.following[id];render(true);
   try{const b=writeBatch(db);const a=doc(db,'users',S.uid,'following',id),c=doc(db,'users',id,'followers',S.uid);
@@ -458,7 +459,7 @@ async function blockUser(uid){
   mem.pm=null;render(true);
 }
 async function deletePost(id){
-  try{await deleteDoc(doc(db,'posts',id));toast('Post deleted')}catch(e){toast(errMsg(e))}
+  try{await deleteDoc(doc(db,cOf(id),id));toast('Post deleted')}catch(e){toast(errMsg(e))}
   mem.pm=null;render(true);
 }
 async function deleteAccount(){
@@ -466,7 +467,9 @@ async function deleteAccount(){
   try{
     const posts=await getDocs(query(collection(db,'posts'),where('authorId','==',S.uid)));
     for(const d of posts.docs)await deleteDoc(d.ref);
+    try{const pp=await getDocs(query(collection(db,'pposts'),where('authorId','==',S.uid)));for(const d of pp.docs)await deleteDoc(d.ref)}catch(_){}
     for(const col of ['following','blocked']){const s=await getDocs(collection(db,'users',S.uid,col));for(const d of s.docs)await deleteDoc(d.ref)}
+    try{await setDoc(doc(db,'users',S.uid,'private','geo'),{loc:null})}catch(_){}
     await deleteDoc(doc(db,'users',S.uid));
     try{await deleteUser(auth.currentUser)}
     catch(e){if(e.code==='auth/requires-recent-login'){try{localStorage.setItem('rk.del','1')}catch(_){}toast('Please log in once more to finish deleting your account');await signOut(auth)}else throw e}
@@ -804,7 +807,7 @@ function zusers(key,intro){
 }
 function zpage(k,it){
   switch(k){
-    case 'priv':return ztog('priv','Private account','Sirf wahi log aapki posts dekhenge jo aapse Connect kar chuke hain.');
+    case 'priv':return ztog('priv','Private account','Naye logon ko pehle aapse manzoori leni padegi. Aapki posts sirf aapke Connections dekh sakte hain.')+reqRows();
     case 'cf':return zusers('cf','Apne close friends chuno. Jab Stories aayengi, tab ye list kaam aayegi.');
     case 'blocked':{const ids=Object.keys(S.blocked);return zinfo('Block kiye hue log aapki posts aur chat nahin dekhte.')+(ids.length?ids.map(id=>{const u=user(id);return `<div class="zrow"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span><button class="btn sm ghost" data-zb="${id}">Unblock</button></div>`}).join(''):'<div class="empty">Kisi ko block nahin kiya.</div>')}
     case 'loc':return ztog('noloc','Meri city/state save mat karo','Band nahin karoge to app internet connection se andaazan city aur state save karti hai, sirf app owner dekh sakta hai. Ye chalu karne par save ki hui jagah mita di jaati hai.');
@@ -982,7 +985,7 @@ function playSheet(){
   return `<div class="splayer"><div class="spbar"><button class="iconbtn" id="spx" aria-label="Close">\u2715</button></div>
    <video src="${esc(vsrc(p.vid))}" ${p.thumb&&okImg(p.thumb)?`poster="${p.thumb}"`:''} controls playsinline ${mem.adp?'':'autoplay'}></video>${mem.adp?adOverlay():''}
    <div class="spinfo"><h3>${esc(p.cap)}</h3><small>${esc(p.cat)}${p.lang?' \u00b7 '+esc(p.lang):''}<span class="svw" data-pid="${p.id}"></span> \u00b7 ${ago(p.createdAt)}${sponTag(p)}</small>
-   <div class="sprow">${avatar(u,38)}<div style="flex:1;min-width:0"><b>${esc(u.name)}${bdg(p.authorId)}</b><small>@${esc(u.handle)}</small></div>${u.id!==S.uid?`<button class="cbtn ${f?'on':''}" data-fol="${u.id}">${f?'Connected':'+ Connect'}</button>`:''}</div>
+   <div class="sprow">${avatar(u,38)}<div style="flex:1;min-width:0"><b>${esc(u.name)}${bdg(p.authorId)}</b><small>@${esc(u.handle)}</small></div>${u.id!==S.uid?`<button class="cbtn ${f?'on':''}" data-fol="${u.id}">${fbl(u.id)}</button>`:''}</div>
    ${stageAct(p,u)}
    ${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
    ${more.length?`<div class="spnext"><b>Aage dekho</b>${more.map(x=>{const xu=user(x.authorId);return `<button class="spn" data-play="${x.id}"><span class="spnt"><img alt="" src="${esc(th(x))}"><i>${durTxt(x.dur)}</i></span><span class="spnm"><b>${esc(x.cap)}</b><small>@${esc(xu.handle)}<span class="svw" data-pid="${x.id}"></span> \u00b7 ${ago(x.createdAt)}</small></span></button>`}).join('')}</div>`:''}</div></div>`;
@@ -1434,9 +1437,9 @@ function sessCheck(){
   if(s&&s.kill&&!mem.killing){mem.killing=true;setDoc(doc(db,'users',S.uid),{sess:{[SDEV]:{kill:false}}},{merge:true}).finally(()=>{mem.killing=false;mem.sessDone=false;toast('Is device se logout kar diya gaya');signOut(auth)})}
 }
 function nfSheet(){
-  const T={like:'ne aapki post ko Spark kiya \u2728',cm:'ne thought likha \ud83d\udcac',fol:'ne aapko Connect kiya \ud83e\udd1d',gift:'ne gift bheja \ud83c\udf81'};
+  const T={like:'ne aapki post ko Spark kiya \u2728',cm:'ne thought likha \ud83d\udcac',fol:'ne aapko Connect kiya \ud83e\udd1d',freq:'ne Connect request bheji \ud83d\udd12',gift:'ne gift bheja \ud83c\udf81'};
   const rows=(S.notifs||[]).filter(n=>uset(S.uid)['nt_'+n.type]!==false).map(n=>`<div class="cmrow"><b>@${esc(n.handle)}</b> ${T[n.type]||''}<small>${ago(n.ts)}</small></div>`).join('');
-  return sheet(head('Notifications','nfx')+`<div class="cmlist">${rows||'<div class="empty">Abhi koi notification nahin.</div>'}</div>`);
+  return sheet(head('Notifications','nfx')+`<div class="cmlist">${reqRows()}${rows||'<div class="empty">Abhi koi notification nahin.</div>'}</div>`);
 }
 /* ---- settings pages ---- */
 const ZP={
@@ -1502,7 +1505,7 @@ app.addEventListener('click',e=>{
   if(!mem.set)return;
   if((b=t.closest('[data-ztd]'))){const k=b.dataset.ztd;zsave({[k]:SG()[k]===false});return}
   if((b=t.closest('[data-zl]'))){const p=b.dataset.zl.split(':'),a=(SG()[p[0]]||[]).slice(),i=a.indexOf(p[1]);if(i>=0)a.splice(i,1);else a.push(p[1]);zsave({[p[0]]:a});return}
-  if((b=t.closest('[data-arc]'))){const p=S.posts.find(x=>x.id===b.dataset.arc);if(p){setDoc(doc(db,'posts',p.id),{archived:!p.archived},{merge:true}).then(()=>toast(p.archived?'Wapas aa gayi':'Archive ho gayi')).catch(er=>toast(errMsg(er)))}return}
+  if((b=t.closest('[data-arc]'))){const p=S.posts.find(x=>x.id===b.dataset.arc);if(p){setDoc(doc(db,cOf(p.id),p.id),{archived:!p.archived},{merge:true}).then(()=>toast(p.archived?'Wapas aa gayi':'Archive ho gayi')).catch(er=>toast(errMsg(er)))}return}
   if(t.closest('#zlogout')){mem.set=false;signOut(auth);return}
   if((b=t.closest('[data-sk]'))){setDoc(doc(db,'users',S.uid),{sess:{[b.dataset.sk]:{kill:true}}},{merge:true}).then(()=>toast('Logout bhej diya')).catch(er=>toast(errMsg(er)));return}
   if(t.closest('#sk-all')){const o={};Object.keys((S.me&&S.me.sess)||{}).forEach(k=>{if(k!==SDEV)o[k]={kill:true}});setDoc(doc(db,'users',S.uid),{sess:o},{merge:true}).then(()=>toast('Baaki devices logout')).catch(er=>toast(errMsg(er)));return}
@@ -2081,22 +2084,25 @@ async function geoStamp(){
   if(!S.uid||!S.me||geoDone===S.uid)return;geoDone=S.uid;
   let seen=false;try{seen=sessionStorage.getItem('rk.geo')===S.uid}catch(_){}
   if(seen)return;try{sessionStorage.setItem('rk.geo',S.uid)}catch(_){}
-  const patch={lastLogin:Date.now(),logins:increment(1)};const off=!!uset(S.uid).noloc;if(off)patch.loc=null;
-  const old=S.me.loc,fresh=old&&old.at&&Date.now()-old.at<432e5;
-  if(!fresh&&!off){const l=await geoLookup();if(l){l.at=Date.now();patch.loc=l}}
+  const patch={lastLogin:Date.now(),logins:increment(1),loc:null};const off=!!uset(S.uid).noloc,gref=doc(db,'users',S.uid,'private','geo');
+  try{if(off)await setDoc(gref,{loc:null});else{const g=await getDoc(gref),old=(g.exists()&&g.data().loc)||S.me.loc,fresh=old&&old.at&&Date.now()-old.at<432e5,l=fresh?old:await geoLookup();if(l){l.at=l.at||Date.now();await setDoc(gref,{loc:l})}}}catch(_){}
   try{await setDoc(doc(db,'users',S.uid),patch,{merge:true})}catch(_){}
 }
 setInterval(geoStamp,4000);
-document.addEventListener('click',e=>{if(!e.target.closest('[data-zt="noloc"]'))return;setTimeout(()=>{if(uset(S.uid).noloc)setDoc(doc(db,'users',S.uid),{loc:null},{merge:true}).catch(()=>{})},300)},true);
+document.addEventListener('click',e=>{if(!e.target.closest('[data-zt="noloc"]'))return;setTimeout(()=>{if(uset(S.uid).noloc)setDoc(doc(db,'users',S.uid,'private','geo'),{loc:null}).catch(()=>{})},300)},true);
 window.addEventListener('appinstalled',()=>{try{if(S.uid)setDoc(doc(db,'users',S.uid),{inst:true},{merge:true})}catch(_){}});
 async function geoLoad(){
   if(GEO.busy)return;GEO.busy=true;GEO.err='';render(true);
   try{
     const q=await getDocs(query(collection(db,'users'),limit(3000)));
     const d={n:0,today:0,week:0,noloc:0,inst:0,logins:0,st:{},ct:{}};const now=Date.now();
+    const locs={};
+    await Promise.all(q.docs.map(async x=>{const pub=x.data().loc;try{const g=await getDoc(doc(db,'users',x.id,'private','geo'));if(g.exists()&&g.data().loc)locs[x.id]=g.data().loc;
+      if(pub){if(!g.exists())await setDoc(doc(db,'users',x.id,'private','geo'),{loc:pub});await setDoc(doc(db,'users',x.id),{loc:null},{merge:true})}}catch(_){}
+      if(!locs[x.id]&&pub)locs[x.id]=pub}));
     q.forEach(x=>{const u=x.data();d.n++;d.logins+=u.logins||0;if(u.inst)d.inst++;
       if(u.lastLogin>now-864e5)d.today++;if(u.lastLogin>now-7*864e5)d.week++;
-      const l=u.loc;if(!l||!l.c){d.noloc++;return}
+      const l=locs[x.id];if(!l||!l.c){d.noloc++;return}
       const sk=(l.s||'?')+', '+(l.k||'');const s=d.st[sk]||(d.st[sk]={n:0,lg:0});s.n++;s.lg+=u.logins||0;
       const ck=l.c+', '+(l.s||'');const c=d.ct[ck]||(d.ct[ck]={n:0,la:l.la,lo:l.lo,s:l.s});c.n++});
     GEO.data=d;
@@ -2774,6 +2780,65 @@ async function openRecorder(){
 #cam .camwide,#cam .camrow button{padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:700;font-size:13px}.camrow{display:flex;gap:8px;align-items:center}.camrow button{flex:1}.camrow span{flex:2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}#cam .camrow button.on{background:#14b8a6}
 .camsl{display:grid;gap:4px;font-size:12px}.camnote{font-size:11px;color:#9aa4b2;grid-column:1/-1}
 `;document.head.appendChild(st)}
+
+/* ---------- RK_PRV: private account (connect requests + server-locked posts) ---------- */
+let prvSubs={},pubList=[],prvList={},reqUnsub=null,prvMoving=false;
+const cOf=id=>((S.posts.find(x=>x.id===id)||{})._c)||'posts';
+const myCol=()=>uset(S.uid).priv?'pposts':'posts';
+function prvMerge(){
+  const m=new Map();pubList.forEach(p=>m.set(p.id,p));
+  Object.values(prvList).forEach(l=>l.forEach(p=>m.set(p.id,p)));
+  S.posts=[...m.values()].sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));
+  S.posts.forEach(p=>ensureMeta(p.id));rr();
+}
+function prvStop(){Object.values(prvSubs).forEach(u=>u());prvSubs={};prvList={};pubList=[];if(reqUnsub)reqUnsub();reqUnsub=null}
+function prvSync(){
+  if(!S.uid)return;
+  const want=new Set([S.uid]);Object.keys(S.following).forEach(id=>{if(uset(id).priv)want.add(id)});
+  Object.keys(prvSubs).forEach(id=>{if(!want.has(id)){prvSubs[id]();delete prvSubs[id];delete prvList[id];prvMerge()}});
+  want.forEach(id=>{if(prvSubs[id])return;
+    prvSubs[id]=onSnapshot(query(collection(db,'pposts'),where('authorId','==',id)),s=>{prvList[id]=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'}),_c:'pposts'}));prvMerge()},()=>{delete prvSubs[id]})});
+  if(!reqUnsub)reqUnsub=onSnapshot(collection(db,'users',S.uid,'requests'),s=>{S.reqs=s.docs.map(d=>({id:d.id,...d.data()}));rr()},()=>{});
+  /* which private people have I already asked? */
+  Object.keys(S.users).forEach(id=>{if(id===S.uid||!uset(id).priv||S.following[id]||id in S.asked)return;S.asked[id]=1;
+    getDoc(doc(db,'users',id,'requests',S.uid)).then(d=>{if(d.exists()){S.requested[id]=true;rr()}}).catch(()=>{})});
+  if(uset(S.uid).priv)prvMove(true,true);
+}
+const fbl=id=>S.following[id]?'Connected':S.requested[id]?'Requested':'+ Connect';
+async function reqToggle(id){
+  const r=doc(db,'users',id,'requests',S.uid),had=!!S.requested[id];
+  try{
+    if(had){await deleteDoc(r);delete S.requested[id];toast('Request wapas le li')}
+    else{await setDoc(r,{at:Date.now()});S.requested[id]=true;notify(id,'freq');toast('Request bhej di. Manzoori ka intezaar karo')}
+  }catch(e){toast(errMsg(e))}
+  render(true);
+}
+async function reqAnswer(rid,ok){
+  try{
+    const b=writeBatch(db);
+    if(ok){b.set(doc(db,'users',S.uid,'followers',rid),{at:serverTimestamp()});b.set(doc(db,'users',rid,'following',S.uid),{at:serverTimestamp()})}
+    b.delete(doc(db,'users',S.uid,'requests',rid));await b.commit();toast(ok?'Manzoor kar liya':'Mana kar diya');
+  }catch(e){toast(errMsg(e))}
+}
+/* move my old posts into (or out of) the locked collection */
+async function prvMove(toPriv,quiet){
+  if(prvMoving)return;prvMoving=true;const from=toPriv?'posts':'pposts',to=toPriv?'pposts':'posts';
+  try{
+    const q=await getDocs(query(collection(db,from),where('authorId','==',S.uid)));
+    for(const d of q.docs){await setDoc(doc(db,to,d.id),d.data());await deleteDoc(d.ref)}
+    if(!quiet&&q.docs.length)toast(q.docs.length+(toPriv?' post lock ho gayi':' post sabke liye khul gayi'));
+  }catch(e){if(!quiet)toast('Private lock abhi chalu nahin hua (Rules publish karna baaki hai)')}
+  prvMoving=false;
+}
+function reqRows(){
+  const l=S.reqs||[];if(!l.length)return '';
+  return `<div class="zsec">Connect requests (${l.length})</div>`+l.map(r=>{const u=user(r.id);return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div><button class="cbtn" data-req="1:${r.id}">Manzoor</button><button class="cbtn on" data-req="0:${r.id}">Nahin</button></div>`}).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-req]');if(b){const [ok,id]=b.dataset.req.split(':');reqAnswer(id,ok==='1');return}
+  if(e.target.closest('[data-reqopen]')){mem.nf=true;render(true);return}
+  if(e.target.closest('[data-zt="priv"]'))setTimeout(()=>{const on=!!uset(S.uid).priv;prvMove(on,false);prvSync()},800);
+},true);
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
