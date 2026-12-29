@@ -325,7 +325,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v60</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v61</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -2268,7 +2268,7 @@ app.addEventListener('click',e=>{
 
 /* ---------- RK_BACK: phone Back button goes one step at a time ---------- */
 const BK={d:0,last:null,pop:false,skip:0},TH=[];
-const BK_OV=['stv','stn','cam','ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
+const BK_OV=['stm','stv','stn','cam','ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
 const bkOv=()=>BK_OV.filter(k=>mem[k]);
 function bkSync(){
   if(!S.uid||!S.me)return;
@@ -2289,7 +2289,7 @@ window.addEventListener('popstate',()=>{
   BK.d=Math.max(0,BK.d-1);BK.pop=true;
   try{
     const ov=bkOv();
-    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='cam'&&window.__camx)window.__camx();if(k==='stv'&&window.__stvx)window.__stvx();if(k==='stn'&&window.__stnx)window.__stnx();if(k==='sheet')mem.big=null}
+    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='cam'&&window.__camx)window.__camx();if(k==='stv'&&window.__stvx)window.__stvx();if(k==='stm'&&window.__stmx)window.__stmx();if(k==='stn'&&window.__stnx)window.__stnx();if(k==='sheet')mem.big=null}
     else if(mem.thread){closeThread()}
     else if(TH.length){S.tab=TH.pop()}
     render(true);
@@ -2881,9 +2881,12 @@ function stLoad(f){
 function stCompose(m){
   if(document.getElementById('stn'))return;
   const o=document.createElement('div');o.id='stn';o.className='stov';
-  o.innerHTML=`<div class="sttop"><button id="stx" aria-label="Close">\u2715</button><b>Nayi story</b></div><div class="stmid">${m.img?`<img alt="" src="${m.img}">`:`<video src="${m.url}" autoplay loop muted playsinline></video>`}</div><div class="stbot"><input id="stt" maxlength="100" placeholder="Kuch likho (chaho to)"><button id="sts">Lagao</button></div>`;
-  document.body.appendChild(o);let busy=false;
-  const close=()=>{mem.stn=false;window.__stnx=null;if(m.url)URL.revokeObjectURL(m.url);o.remove()};
+  o.innerHTML=`<div class="sttop"><button id="stx" aria-label="Close">\u2715</button><b>Nayi story</b></div><div class="stmid">${m.img?`<img alt="" src="${m.img}">`:`<video src="${m.url}" autoplay loop muted playsinline></video>`}</div><div class="stsong"><button id="stm">\u266b Gaana lagao</button><button id="stmx" hidden aria-label="Gaana hatao">\u2715</button></div><div class="stbot"><input id="stt" maxlength="100" placeholder="Kuch likho (chaho to)"><button id="sts">Lagao</button></div>`;
+  document.body.appendChild(o);let busy=false,song=null;const au=new Audio();au.loop=true;
+  const setSong=x=>{song=x;const v=o.querySelector('video');au.pause();if(x){au.src=x.url||x.local;au.play().catch(()=>{})}if(v)v.muted=true;o.querySelector('#stm').textContent=x?'\u266b '+x.name:'\u266b Gaana lagao';o.querySelector('#stmx').hidden=!x};
+  const close=()=>{mem.stn=false;window.__stnx=null;au.pause();if(window.__stmx)window.__stmx();mem.stm=false;if(m.url)URL.revokeObjectURL(m.url);if(song&&song.local)URL.revokeObjectURL(song.local);o.remove()};
+  o.querySelector('#stm').onclick=()=>{au.pause();sngOpen(x=>{if(x)setSong(x);else if(song)au.play().catch(()=>{})})};
+  o.querySelector('#stmx').onclick=()=>setSong(null);
   window.__stnx=close;mem.stn=true;render(true);
   o.querySelector('#stx').onclick=()=>{close();render(true)};
   o.querySelector('#sts').onclick=async e=>{
@@ -2892,6 +2895,7 @@ function stCompose(m){
       let d;
       if(m.img){if(m.img.length>930000)throw new Error('Photo bahut bhaari hai. Dusri chuno');d={img:m.img}}
       else{if(!CLOUD)throw new Error('Video setup is not finished yet');const r=await uploadVideo(m.file,p=>{b.textContent=p+'%'});if(!okVid(r.secure_url))throw new Error('Upload failed');d={vid:r.secure_url}}
+      if(song){let url=song.url;if(!url){if(!CLOUD)throw new Error('Music setup is not finished yet');b.textContent='Gaana...';const r=await uploadVideo(song.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');url=r.secure_url}d.aud=url;d.an=song.name.slice(0,60)}
       if(!o.isConnected)return;
       await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:o.querySelector('#stt').value.trim(),kind:'story',createdAt:serverTimestamp()});
       close();toast('Story lag gayi \u2714 26 ghante rahegi');render(true);
@@ -2901,27 +2905,30 @@ function stCompose(m){
 function stView(id){
   if(document.getElementById('stv')||!stOf(id).length)return;
   const seen=stSeen(),people=id===S.uid?[id]:[id,...stPeople().filter(x=>x!==id&&stOf(x).some(p=>!seen[p.id]))];
+  const au=new Audio();au.loop=true;let quiet=false;
   let pi=0,list=stOf(id),n=Math.max(0,list.findIndex(p=>!seen[p.id])),timer=null,cur=null;
   const o=document.createElement('div');o.id='stv';o.className='stov';document.body.appendChild(o);
-  const close=()=>{clearTimeout(timer);mem.stv=false;window.__stvx=null;o.remove()};
+  const close=()=>{clearTimeout(timer);au.pause();mem.stv=false;window.__stvx=null;o.remove()};
   const shut=()=>{close();render(true)};
   const next=()=>{if(n<list.length-1){n++;show()}else if(pi<people.length-1){pi++;list=stOf(people[pi]);n=0;list.length?show():shut()}else shut()};
   const prev=()=>{if(n>0)n--;else if(pi>0){pi--;list=stOf(people[pi]);n=0}list.length?show():shut()};
   function show(){
-    clearTimeout(timer);const p=list[n];if(!p){shut();return}cur=p;
+    clearTimeout(timer);au.pause();const p=list[n];if(!p){shut();return}cur=p;const hasSong=okVid(p.aud);
     const u=user(p.authorId),mine=p.authorId===S.uid;
     o.innerHTML=`<div class="stprog">${list.map((x,i)=>`<i class="${i<n?'full':i===n?'run':''}"><em></em></i>`).join('')}</div><div class="sttop">${avatar(u,34)}<b>${esc(u.handle)}<small>${ago(p.createdAt)}</small></b><button class="stdo" data-a="${mine?'del':'rep'}">${mine?'Hatao':'Report'}</button><button data-a="x" aria-label="Close">\u2715</button></div>
-      <div class="stmid">${okImg(p.img)?`<img alt="Story" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" autoplay playsinline></video>`:''}<button class="sthit l" data-a="prev" aria-label="Pichhli"></button><button class="sthit r" data-a="next" aria-label="Agli"></button></div>${p.cap?`<div class="stcap">${esc(p.cap)}</div>`:''}`;
+      <div class="stmid">${okImg(p.img)?`<img alt="Story" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" autoplay playsinline></video>`:''}<button class="sthit l" data-a="prev" aria-label="Pichhli"></button><button class="sthit r" data-a="next" aria-label="Agli"></button></div>${hasSong?`<div class="stsong"><span>\u266b ${esc(p.an||'Gaana')}</span><button data-a="snd" aria-label="Sound">${quiet?'\ud83d\udd07':'\ud83d\udd0a'}</button></div>`:''}${p.cap?`<div class="stcap">${esc(p.cap)}</div>`:''}`;
     stMark(p);
     const bar=o.querySelector('.stprog .run em'),v=o.querySelector('video');
-    if(v){v.onended=next;v.onerror=()=>{timer=setTimeout(next,3000)};v.ontimeupdate=()=>{if(v.duration)bar.style.width=(v.currentTime/v.duration*100)+'%'};const pl=v.play();if(pl&&pl.catch)pl.catch(()=>{v.muted=true;v.play().catch(()=>{})})}
-    else{bar.style.animation='stfill 5s linear forwards';timer=setTimeout(next,5000)}
+    if(v){v.onended=next;v.onerror=()=>{timer=setTimeout(next,3000)};v.ontimeupdate=()=>{if(v.duration)bar.style.width=(v.currentTime/v.duration*100)+'%'};v.muted=hasSong||quiet;const pl=v.play();if(pl&&pl.catch)pl.catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+    else{const sec=hasSong?15:5;bar.style.animation='stfill '+sec+'s linear forwards';timer=setTimeout(next,sec*1000)}
+    if(hasSong){au.src=p.aud;au.muted=quiet;au.play().catch(()=>{})}
   }
   o.onclick=async e=>{
     const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,p=cur;
+    if(a==='snd'){quiet=!quiet;au.muted=quiet;const v=o.querySelector('video');if(v&&!okVid(p.aud))v.muted=quiet;b.textContent=quiet?'\ud83d\udd07':'\ud83d\udd0a';return}
     if(a==='x')shut();else if(a==='next')next();else if(a==='prev')prev();
     else{
-      clearTimeout(timer);const v=o.querySelector('video');if(v)v.pause();const bar=o.querySelector('.stprog .run em');bar.style.animationPlayState='paused';
+      clearTimeout(timer);au.pause();const v=o.querySelector('video');if(v)v.pause();const bar=o.querySelector('.stprog .run em');bar.style.animationPlayState='paused';
       if(!b.dataset.sure){b.dataset.sure='1';b.textContent=a==='del'?'Pakka hatao?':'Pakka report?';timer=setTimeout(show,4000);return}
       try{
         if(a==='del'){await deleteDoc(doc(db,p._c||'posts',p.id));S.stories=S.stories.filter(x=>x.id!==p.id);toast('Story hata di')}
@@ -2964,6 +2971,76 @@ body:has(.stov) #ghf{display:none}
 .stbot{display:flex;gap:8px;padding:10px 12px max(12px,env(safe-area-inset-bottom,0px))}
 .stbot input{flex:1;min-width:0;border-radius:99px;border:0;padding:0 16px;height:44px;background:#1c252d;color:#fff;font-size:15px}
 .stov .stbot button{background:#ff5a4f;height:44px;padding:0 20px}
+`;document.head.appendChild(st)}
+
+/* ---------- RK_SONG: song list (only the owner adds songs; anyone can use a song from their own phone) ---------- */
+const sngRef=()=>doc(db,'config','sounds');
+async function sngLoad(){const d=await getDoc(sngRef());const l=d.exists()&&d.data().list;return Array.isArray(l)?l.filter(x=>x&&okVid(x.url)):[]}
+function sngOpen(done){
+  if(document.getElementById('stm2'))return;
+  const owner=typeof isAdmin==='function'&&isAdmin(),au=new Audio();
+  let list=null,tab='all',q='',playing='',adding=null,busy=false,err='';
+  const o=document.createElement('div');o.id='stm2';o.className='sngov';document.body.appendChild(o);
+  const close=x=>{au.pause();mem.stm=false;window.__stmx=null;o.remove();done(x||null)};
+  const fav=()=>uset(S.uid).sfav||[];
+  const pickFile=cb=>{const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>15*1048576){toast('Gaana 15 MB se chhota chuno');return}cb(f,f.name.replace(/\.[A-Za-z0-9]+$/,'').slice(0,60))};i.click()};
+  o.innerHTML=`<div class="sngbox"><div class="sngtop"><input id="sngq" type="search" placeholder="Gaana dhundho" aria-label="Gaana dhundho"><button data-a="x" aria-label="Close">\u2715</button></div><div class="sngtabs"><button data-a="all" class="on">Sab gaane</button><button data-a="saved">Saved</button><button data-a="phone">Phone se</button>${owner?'<button data-a="add">+ Jodo (owner)</button>':''}</div><div class="snglist" id="sngl"></div></div>`;
+  const box=o.querySelector('#sngl');
+  function draw(){
+    o.querySelectorAll('.sngtabs [data-a=all],.sngtabs [data-a=saved]').forEach(b=>b.classList.toggle('on',b.dataset.a===tab));
+    if(adding){box.innerHTML=`<div class="sngform"><input id="sngn" maxlength="60" value="${esc(adding.name).replace(/"/g,'&quot;')}" placeholder="Gaane ka naam"><input id="sngb" maxlength="40" placeholder="Gaayak / banane wala"><label><input type="checkbox" id="sngok"> Ye mera apna gaana hai ya ise app mein dene ki ijazat hai</label><button data-a="save">List mein jodo</button><button data-a="cancel">Rehne do</button></div>`;return}
+    if(err){box.innerHTML=`<p class="sngnote">${esc(err)}</p>`;return}
+    if(!list){box.innerHTML='<p class="sngnote">Gaane aa rahe hain...</p>';return}
+    const f=fav(),show=list.filter(x=>(tab==='all'||f.includes(x.id))&&(x.name+' '+(x.by||'')).toLowerCase().includes(q));
+    box.innerHTML=show.length?show.map(x=>`<div class="sngrow ${playing===x.id?'on':''}"><button class="sngplay" data-a="play" data-i="${esc(x.id)}"><i>${playing===x.id?'\u275a\u275a':'\u25b6'}</i><span><b>${esc(x.name)}</b><small>${esc(x.by||'')}</small></span></button><button data-a="fav" data-i="${esc(x.id)}" aria-label="Save">${f.includes(x.id)?'\u2605':'\u2606'}</button>${owner?`<button data-a="del" data-i="${esc(x.id)}" aria-label="Hatao">\ud83d\uddd1</button>`:''}${playing===x.id?`<button class="snguse" data-a="use" data-i="${esc(x.id)}" aria-label="Chuno">\u2192</button>`:''}</div>`).join(''):`<p class="sngnote">${tab==='saved'?'Koi gaana save nahin kiya.':q?'Aisa koi gaana nahin mila.':'List abhi khaali hai. "Phone se" dabakar apna gaana lagao.'}</p>`;
+  }
+  o.querySelector('#sngq').oninput=e=>{q=e.target.value.trim().toLowerCase();adding=null;draw()};
+  o.onclick=async e=>{
+    const b=e.target.closest('[data-a]');if(!b){if(e.target===o)close();return}
+    const a=b.dataset.a,x=(list||[]).find(y=>y.id===b.dataset.i);
+    if(a==='x')close();
+    else if(a==='all'||a==='saved'){tab=a;adding=null;draw()}
+    else if(a==='phone')pickFile((file,name)=>close({file,name,local:URL.createObjectURL(file)}));
+    else if(a==='add')pickFile((file,name)=>{au.pause();playing='';adding={file,name};draw()});
+    else if(a==='cancel'){adding=null;draw()}
+    else if(a==='play'&&x){if(playing===x.id){au.pause();playing=''}else{au.src=x.url;au.play().catch(()=>toast('Gaana baj nahin paaya'));playing=x.id}draw()}
+    else if(a==='use'&&x)close({url:x.url,name:x.name});
+    else if(a==='fav'&&x){const f=fav(),nf=f.includes(x.id)?f.filter(i=>i!==x.id):f.concat(x.id);S.me=Object.assign({},S.me);S.me.set=Object.assign({},S.me.set,{sfav:nf});if(S.users[S.uid])S.users[S.uid]=S.me;draw();setDoc(doc(db,'users',S.uid),{set:S.me.set},{merge:true}).catch(er=>toast(errMsg(er)))}
+    else if(a==='del'&&x){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Pakka?';return}try{const l=(await sngLoad()).filter(y=>y.id!==x.id);await setDoc(sngRef(),{list:l});list=l;au.pause();playing='';draw()}catch(er){toast(errMsg(er))}}
+    else if(a==='save'&&adding&&!busy){
+      const name=o.querySelector('#sngn').value.trim(),by=o.querySelector('#sngb').value.trim();
+      if(!name){toast('Gaane ka naam likho');return}
+      if(!o.querySelector('#sngok').checked){toast('Pehle ijazat wale box par tick lagao');return}
+      busy=true;b.textContent='Jud raha hai...';
+      try{if(!CLOUD)throw new Error('Music setup is not finished yet');const r=await uploadVideo(adding.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');
+        const l=await sngLoad();l.unshift({id:Date.now().toString(36),name,by,url:r.secure_url});await setDoc(sngRef(),{list:l.slice(0,300)});list=l;adding=null;toast('Gaana list mein jud gaya \u2714')}catch(er){b.textContent='List mein jodo';toast(errMsg(er))}
+      busy=false;if(!adding)draw();
+    }
+  };
+  window.__stmx=()=>close();mem.stm=true;render(true);draw();
+  sngLoad().then(l=>{list=l;draw()}).catch(er=>{err=errMsg(er);draw()});
+}
+{const st=document.createElement('style');st.textContent=`
+body:has(.sngov) #ghf{display:none}
+.stsong{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px 12px 0;font-size:13px}
+.stsong button,.stsong span{max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sngov{position:fixed;inset:0;max-width:600px;margin:0 auto;z-index:7500;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;color:#fff}
+.sngbox{width:100%;height:75%;background:#10212b;border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding:12px 12px max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.sngov button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;min-height:36px;padding:0 12px;font-weight:700}
+.sngov input[type=search],.sngform input:not([type=checkbox]){flex:1;min-width:0;height:42px;border-radius:12px;border:0;padding:0 14px;background:#1d333f;color:#fff;font-size:15px}
+.sngtop{display:flex;gap:8px;align-items:center}
+.sngtabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0;flex:none}
+.sngtabs button{flex:none;font-size:12px}
+.sngov .sngtabs button.on{background:#14b8a6}
+.snglist{flex:1;overflow-y:auto}
+.sngrow{display:flex;align-items:center;gap:6px;padding:4px;border-radius:14px}
+.sngrow.on{background:rgba(20,184,166,.18)}
+.sngov button.sngplay{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;text-align:left;padding:6px 2px;border-radius:12px}
+.sngplay i{flex:none;width:42px;height:42px;border-radius:12px;background:#14b8a6;display:grid;place-items:center;font-style:normal}
+.sngplay span{min-width:0}.sngplay b,.sngplay small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sngplay small{opacity:.65;font-weight:500}
+.sngov button.snguse{background:#ff5a4f;font-size:18px}
+.sngnote{text-align:center;opacity:.7;padding:30px 10px}
+.sngform{display:flex;flex-direction:column;gap:10px}.sngform input:not([type=checkbox]){flex:none}.sngform label{font-size:13px;display:flex;gap:8px}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
