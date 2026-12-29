@@ -143,12 +143,12 @@ function authBind(){
 
 /* ---------- data ---------- */
 function stopData(){unsubs.forEach(u=>u());unsubs=[];if(unsubThread)unsubThread();if(unsubCm)unsubCm();unsubThread=unsubCm=null;
-  prvStop();S.users={};S.posts=[];S.following={};S.followersN=0;S.blocked={};S.chats=[];S.notifs=[];S.reqs=[];S.requested={};S.asked={};mem.nsub=false;mem.sessDone=false}
+  prvStop();S.users={};S.posts=[];S.stories=[];S.following={};S.followersN=0;S.blocked={};S.chats=[];S.notifs=[];S.reqs=[];S.requested={};S.asked={};mem.nsub=false;mem.sessDone=false}
 function startData(){
   stopData();const uid=S.uid,D=(d,s)=>d.data({serverTimestamps:'estimate'});
   const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,e=>{if(e.code!=='permission-denied')toast(errMsg(e))}));
   sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart();kitCheck();prvSync()}rr()});
-  sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(60)),s=>{pubList=s.docs.map(d=>({id:d.id,...D(d)}));prvMerge()});
+  sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(90)),s=>{pubList=s.docs.map(d=>({id:d.id,...D(d)}));prvMerge()});
   sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>{S.following[d.id]=true;delete S.requested[d.id]});prvSync();rr()});
   sub(collection(db,'users',uid,'followers'),s=>{S.followersN=s.size;rr()});
   sub(collection(db,'users',uid,'blocked'),s=>{S.blocked={};s.forEach(d=>S.blocked[d.id]=true);rr()});
@@ -190,7 +190,7 @@ function postHTML(p){
 function homeView(){
   const chips=`<div class="chips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
   const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&p.kind!=='long'&&(S.cat==='All'||p.cat===S.cat)).filter(feedFilt).sort(feedSort);
-  return chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap Create to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
+  return stStrip()+chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap Create to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
 }
 function reelHTML(p){
   const u=user(p.authorId),m=meta[p.id]||{likes:0,liked:false,comments:0},mine=p.authorId===S.uid,f=S.following[p.authorId];
@@ -325,7 +325,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v59</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v60</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -2268,7 +2268,7 @@ app.addEventListener('click',e=>{
 
 /* ---------- RK_BACK: phone Back button goes one step at a time ---------- */
 const BK={d:0,last:null,pop:false,skip:0},TH=[];
-const BK_OV=['cam','ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
+const BK_OV=['stv','stn','cam','ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
 const bkOv=()=>BK_OV.filter(k=>mem[k]);
 function bkSync(){
   if(!S.uid||!S.me)return;
@@ -2289,7 +2289,7 @@ window.addEventListener('popstate',()=>{
   BK.d=Math.max(0,BK.d-1);BK.pop=true;
   try{
     const ov=bkOv();
-    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='cam'&&window.__camx)window.__camx();if(k==='sheet')mem.big=null}
+    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='cam'&&window.__camx)window.__camx();if(k==='stv'&&window.__stvx)window.__stvx();if(k==='stn'&&window.__stnx)window.__stnx();if(k==='sheet')mem.big=null}
     else if(mem.thread){closeThread()}
     else if(TH.length){S.tab=TH.pop()}
     render(true);
@@ -2790,7 +2790,7 @@ const myCol=()=>uset(S.uid).priv?'pposts':'posts';
 function prvMerge(){
   const m=new Map();pubList.forEach(p=>m.set(p.id,p));
   Object.values(prvList).forEach(l=>l.forEach(p=>m.set(p.id,p)));
-  S.posts=[...m.values()].sort((a,b)=>ms(b.createdAt)-ms(a.createdAt));
+  stSplit([...m.values()].sort((a,b)=>ms(b.createdAt)-ms(a.createdAt)));
   S.posts.forEach(p=>ensureMeta(p.id));rr();
 }
 function prvStop(){Object.values(prvSubs).forEach(u=>u());prvSubs={};prvList={};pubList=[];if(reqUnsub)reqUnsub();reqUnsub=null}
@@ -2841,6 +2841,130 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-reqopen]')){mem.nf=true;render(true);return}
   if(e.target.closest('[data-zt="priv"]'))setTimeout(()=>{const on=!!uset(S.uid).priv;prvMove(on,false);prvSync()},800);
 },true);
+
+/* ---------- RK_STORY: stories that stay for 26 hours ---------- */
+const ST_MS=26*36e5,ST_DAY=10,ST_SEC=30;
+const stLive=p=>Date.now()-ms(p.createdAt)<ST_MS;
+const stGone=new Set();
+function stSplit(all){
+  S.posts=all.filter(p=>p.kind!=='story');
+  const st=all.filter(p=>p.kind==='story');
+  S.stories=st.filter(stLive);
+  st.filter(p=>p.authorId===S.uid&&!stLive(p)&&!stGone.has(p.id)).forEach(p=>{stGone.add(p.id);deleteDoc(doc(db,p._c||'posts',p.id)).catch(()=>{})});
+}
+const stSeen=()=>{try{return JSON.parse(localStorage.getItem('rk.seen')||'{}')}catch(_){return {}}};
+function stMark(p){try{const o=stSeen(),t=Date.now();Object.keys(o).forEach(k=>{if(t-o[k]>ST_MS)delete o[k]});o[p.id]=t;localStorage.setItem('rk.seen',JSON.stringify(o))}catch(_){}}
+const stOf=id=>(S.stories||[]).filter(p=>p.authorId===id&&stLive(p)&&visible(p)).sort((a,b)=>ms(a.createdAt)-ms(b.createdAt));
+const stPeople=()=>[...new Set((S.stories||[]).map(p=>p.authorId))].filter(id=>id!==S.uid&&S.following[id]&&stOf(id).length);
+const stCover=p=>okImg(p.img)?p.img:okVid(p.vid)?esc(thumbOf(p.vid)):'';
+function stStrip(){
+  const seen=stSeen(),mine=stOf(S.uid);
+  const tile=(id,list,name)=>{const c=stCover(list[list.length-1]),fresh=list.some(p=>!seen[p.id]);return `<button class="stile ${fresh?'new':''}" data-stv="${id}">${c?`<img alt="" src="${c}">`:''}<span>${esc(name)}</span></button>`};
+  const ppl=stPeople().sort((a,b)=>stOf(a).every(p=>seen[p.id])-stOf(b).every(p=>seen[p.id]));
+  return `<div class="stbar"><button class="stile add" data-stadd="1"><i>+</i><span>Aapki story</span></button>${mine.length?tile(S.uid,mine,'Meri story'):''}${ppl.map(id=>tile(id,stOf(id),user(id).handle)).join('')}</div>`;
+}
+function stPick(){
+  if((S.stories||[]).filter(p=>p.authorId===S.uid).length>=ST_DAY){toast('Ek baar mein '+ST_DAY+' story tak. Purani hata do');return}
+  const i=document.createElement('input');i.type='file';i.accept='image/*,video/*';
+  i.onchange=()=>{const f=i.files[0];if(f)stLoad(f)};i.click();
+}
+function stLoad(f){
+  if(f.type.startsWith('image/')){shrink(f,u=>stCompose({img:u}));return}
+  if(!f.type.startsWith('video/')){toast('Photo ya video chuno');return}
+  if(f.size<1000){toast('Ye video khali lag rahi hai. Dusri chuno');return}
+  if(f.size>40*1048576){toast('Video 40 MB se badi hai. Chhoti video chuno');return}
+  const url=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
+  let done=false;const go=d=>{if(done)return;done=true;clearTimeout(tm);if(isFinite(d)&&d>ST_SEC+.9){URL.revokeObjectURL(url);toast('Story ki video '+ST_SEC+' second tak ho sakti hai');return}stCompose({file:f,url})};
+  const tm=setTimeout(()=>{done=true;URL.revokeObjectURL(url);toast('Ye video khul nahin paayi. Dusri chuno')},8000);
+  v.onloadedmetadata=()=>go(v.duration);v.onerror=()=>{if(done)return;done=true;clearTimeout(tm);URL.revokeObjectURL(url);toast('Ye video khul nahin paayi. Dusri chuno')};v.src=url;
+}
+function stCompose(m){
+  if(document.getElementById('stn'))return;
+  const o=document.createElement('div');o.id='stn';o.className='stov';
+  o.innerHTML=`<div class="sttop"><button id="stx" aria-label="Close">\u2715</button><b>Nayi story</b></div><div class="stmid">${m.img?`<img alt="" src="${m.img}">`:`<video src="${m.url}" autoplay loop muted playsinline></video>`}</div><div class="stbot"><input id="stt" maxlength="100" placeholder="Kuch likho (chaho to)"><button id="sts">Lagao</button></div>`;
+  document.body.appendChild(o);let busy=false;
+  const close=()=>{mem.stn=false;window.__stnx=null;if(m.url)URL.revokeObjectURL(m.url);o.remove()};
+  window.__stnx=close;mem.stn=true;render(true);
+  o.querySelector('#stx').onclick=()=>{close();render(true)};
+  o.querySelector('#sts').onclick=async e=>{
+    if(busy)return;busy=true;const b=e.currentTarget;b.disabled=true;b.textContent='Lag rahi hai...';
+    try{
+      let d;
+      if(m.img){if(m.img.length>930000)throw new Error('Photo bahut bhaari hai. Dusri chuno');d={img:m.img}}
+      else{if(!CLOUD)throw new Error('Video setup is not finished yet');const r=await uploadVideo(m.file,p=>{b.textContent=p+'%'});if(!okVid(r.secure_url))throw new Error('Upload failed');d={vid:r.secure_url}}
+      if(!o.isConnected)return;
+      await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:o.querySelector('#stt').value.trim(),kind:'story',createdAt:serverTimestamp()});
+      close();toast('Story lag gayi \u2714 26 ghante rahegi');render(true);
+    }catch(err){busy=false;b.disabled=false;b.textContent='Lagao';toast(errMsg(err))}
+  };
+}
+function stView(id){
+  if(document.getElementById('stv')||!stOf(id).length)return;
+  const seen=stSeen(),people=id===S.uid?[id]:[id,...stPeople().filter(x=>x!==id&&stOf(x).some(p=>!seen[p.id]))];
+  let pi=0,list=stOf(id),n=Math.max(0,list.findIndex(p=>!seen[p.id])),timer=null,cur=null;
+  const o=document.createElement('div');o.id='stv';o.className='stov';document.body.appendChild(o);
+  const close=()=>{clearTimeout(timer);mem.stv=false;window.__stvx=null;o.remove()};
+  const shut=()=>{close();render(true)};
+  const next=()=>{if(n<list.length-1){n++;show()}else if(pi<people.length-1){pi++;list=stOf(people[pi]);n=0;list.length?show():shut()}else shut()};
+  const prev=()=>{if(n>0)n--;else if(pi>0){pi--;list=stOf(people[pi]);n=0}list.length?show():shut()};
+  function show(){
+    clearTimeout(timer);const p=list[n];if(!p){shut();return}cur=p;
+    const u=user(p.authorId),mine=p.authorId===S.uid;
+    o.innerHTML=`<div class="stprog">${list.map((x,i)=>`<i class="${i<n?'full':i===n?'run':''}"><em></em></i>`).join('')}</div><div class="sttop">${avatar(u,34)}<b>${esc(u.handle)}<small>${ago(p.createdAt)}</small></b><button class="stdo" data-a="${mine?'del':'rep'}">${mine?'Hatao':'Report'}</button><button data-a="x" aria-label="Close">\u2715</button></div>
+      <div class="stmid">${okImg(p.img)?`<img alt="Story" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" autoplay playsinline></video>`:''}<button class="sthit l" data-a="prev" aria-label="Pichhli"></button><button class="sthit r" data-a="next" aria-label="Agli"></button></div>${p.cap?`<div class="stcap">${esc(p.cap)}</div>`:''}`;
+    stMark(p);
+    const bar=o.querySelector('.stprog .run em'),v=o.querySelector('video');
+    if(v){v.onended=next;v.onerror=()=>{timer=setTimeout(next,3000)};v.ontimeupdate=()=>{if(v.duration)bar.style.width=(v.currentTime/v.duration*100)+'%'};const pl=v.play();if(pl&&pl.catch)pl.catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+    else{bar.style.animation='stfill 5s linear forwards';timer=setTimeout(next,5000)}
+  }
+  o.onclick=async e=>{
+    const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,p=cur;
+    if(a==='x')shut();else if(a==='next')next();else if(a==='prev')prev();
+    else{
+      clearTimeout(timer);const v=o.querySelector('video');if(v)v.pause();const bar=o.querySelector('.stprog .run em');bar.style.animationPlayState='paused';
+      if(!b.dataset.sure){b.dataset.sure='1';b.textContent=a==='del'?'Pakka hatao?':'Pakka report?';timer=setTimeout(show,4000);return}
+      try{
+        if(a==='del'){await deleteDoc(doc(db,p._c||'posts',p.id));S.stories=S.stories.filter(x=>x.id!==p.id);toast('Story hata di')}
+        else{await addDoc(collection(db,'reports'),{reporterId:S.uid,type:'story',targetId:p.id,targetUserId:p.authorId,reason:'Story report',createdAt:serverTimestamp()});toast('Thanks. We will review this.')}
+      }catch(err){toast(errMsg(err))}
+      shut();
+    }
+  };
+  window.__stvx=close;mem.stv=true;render(true);show();
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-stadd]')){stPick();return}
+  const b=e.target.closest('[data-stv]');if(b)stView(b.dataset.stv);
+});
+{const st=document.createElement('style');st.textContent=`
+.stbar{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 2px;scrollbar-width:none}
+.stile{flex:none;position:relative;width:74px;height:104px;border-radius:14px;overflow:hidden;border:2px solid transparent;background:linear-gradient(160deg,#10212b,#14b8a6);color:#fff;padding:0}
+.stile.new{border-color:#ff5a4f}
+.stile img{width:100%;height:100%;object-fit:cover;display:block}
+.stile span{position:absolute;left:0;right:0;bottom:0;padding:14px 4px 5px;font-size:11px;font-weight:700;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stile.add{background:var(--soft,#eef5f4);color:var(--fg,#10212b);border:2px dashed #14b8a6}
+.stile.add i{display:block;font-style:normal;font-size:30px;font-weight:700;color:#14b8a6;margin-bottom:18px}
+.stile.add span{background:none}
+.stov{position:fixed;inset:0;max-width:600px;margin:0 auto;z-index:7000;background:#000;color:#fff;display:flex;flex-direction:column}
+.stov button{color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:99px;min-width:38px;height:38px;padding:0 12px;font-weight:700}
+.sttop{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.sttop b{flex:1;min-width:0;font-size:14px}
+.sttop b small{display:block;font-weight:500;opacity:.7;font-size:11px}
+.stmid{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+.stmid img,.stmid video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.stov button.sthit{position:absolute;top:0;bottom:0;height:auto;background:none;border-radius:0;-webkit-tap-highlight-color:transparent}
+.sthit.l{left:0;width:35%}.sthit.r{right:0;width:65%}
+.stcap{padding:12px 16px max(16px,env(safe-area-inset-bottom,0px));text-align:center;font-size:15px}
+body:has(.stov) #ghf{display:none}
+.stprog{display:flex;gap:4px;padding:8px 10px 0}
+.stprog i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}
+.stprog em{display:block;height:100%;width:0;background:#fff}
+.stprog i.full em{width:100%}
+@keyframes stfill{to{width:100%}}
+.stbot{display:flex;gap:8px;padding:10px 12px max(12px,env(safe-area-inset-bottom,0px))}
+.stbot input{flex:1;min-width:0;border-radius:99px;border:0;padding:0 16px;height:44px;background:#1c252d;color:#fff;font-size:15px}
+.stov .stbot button{background:#ff5a4f;height:44px;padding:0 20px}
+`;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
