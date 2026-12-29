@@ -325,7 +325,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v56</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v57</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -807,7 +807,7 @@ function zpage(k,it){
     case 'priv':return ztog('priv','Private account','Sirf wahi log aapki posts dekhenge jo aapse Connect kar chuke hain.');
     case 'cf':return zusers('cf','Apne close friends chuno. Jab Stories aayengi, tab ye list kaam aayegi.');
     case 'blocked':{const ids=Object.keys(S.blocked);return zinfo('Block kiye hue log aapki posts aur chat nahin dekhte.')+(ids.length?ids.map(id=>{const u=user(id);return `<div class="zrow"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span><button class="btn sm ghost" data-zb="${id}">Unblock</button></div>`}).join(''):'<div class="empty">Kisi ko block nahin kiya.</div>')}
-    case 'loc':return ztog('noloc','Location kabhi share mat karo','Relsh Klik abhi aapki location leta hi nahin. Ye setting aage ke liye save hai.');
+    case 'loc':return ztog('noloc','Meri city/state save mat karo','Band nahin karoge to app internet connection se andaazan city aur state save karti hai, sirf app owner dekh sakta hai. Ye chalu karne par save ki hui jagah mita di jaati hai.');
     case 'msg':return zinfo('Aapko kaun message bhej sakta hai?')+zch('msgw',[['all','Sab log'],['none','Koi nahin']],'all');
     case 'srep':return zinfo('Stories par kaun reply kar sakta hai? (Stories aane par kaam karegi)')+zch('srepw',[['all','Sab log'],['none','Koi nahin']],'all');
     case 'tag':return zinfo('Aapko photo mein kaun tag ya mention kar sakta hai? (Save ho jati hai)')+zch('tagw',[['all','Sab log'],['none','Koi nahin']],'all');
@@ -830,11 +830,11 @@ function setSheet(){
   const k=mem.set;
   if(k==='root'){
     const live=i=>!!i[2];
-    return sheet(head('Settings','zclose')+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><i class="zn">${i[0]}</i><b>${i[1]}</b></span><span class="zbadge ${live(i)?'live':''}">${live(i)?'ON':SET_PAID.includes(i[0])?'Paid':'Soon'}</span></button>`).join('')).join(''));
+    return sheet(head('Settings','zclose')+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><b>${i[1]}</b></span><span class="zbadge ${live(i)?'live':''}">${live(i)?'ON':SET_PAID.includes(i[0])?'Paid':'Soon'}</span></button>`).join('')).join(''));
   }
   const all=[];SET_GROUPS.forEach(g=>g[1].forEach(i=>all.push(i)));
   const it=all.find(i=>(i[2]||'s'+i[0])===k)||[0,'Settings'];
-  return sheet(`<div style="display:flex;align-items:center;gap:8px"><button class="iconbtn" id="zback" aria-label="Back">${ic('back')}</button><h2 style="flex:1">${it[0]}. ${it[1]}</h2><button class="iconbtn" id="zclose" aria-label="Close">✕</button></div>`+zpage(k,it));
+  return sheet(`<div style="display:flex;align-items:center;gap:8px"><button class="iconbtn" id="zback" aria-label="Back">${ic('back')}</button><h2 style="flex:1">${it[1]}</h2><button class="iconbtn" id="zclose" aria-label="Close">✕</button></div>`+zpage(k,it));
 }
 function zsave(patch){
   const sc=document.querySelector('.sheet>div'),y=sc?sc.scrollTop:0;
@@ -1377,11 +1377,11 @@ body.roomopen #ghf,body.roomopen #gvf{display:none!important}
 
 /* ---------- RK_SET2: the rest of the Settings systems, all working ---------- */
 const SET_GROUPS=[
- ['Privacy and safety',[[1,'Account Privacy','priv'],[2,'Close Friends','cf'],[4,'Blocked Accounts','blocked'],[7,'Location Privacy','loc'],[8,'Message Controls','msg'],[9,'Story Replies','srep'],[10,'Tags and Mentions','tag'],[11,'Comments','cmw'],[13,'Restricted Accounts','restr'],[14,'Limit Interactions','limit'],[15,'Hidden Words','words'],[17,'Muted Accounts','muted'],[19,'Like and Share Counts','cnt']]],
- ['Your content',[[3,'Crossposting','xpost'],[5,'Story Settings'],[6,'Live Settings','live'],[12,'Sharing and Reuse','share'],[16,'Favorites','fav'],[18,'Content Preferences','cprefs'],[20,'Feed Preferences','feedp'],[22,'Archiving and Downloading','archive']]],
+ ['Privacy and safety',[[1,'Account Privacy','priv'],[4,'Blocked Accounts','blocked'],[7,'Location Privacy','loc'],[8,'Message Controls','msg'],[11,'Comments','cmw'],[13,'Restricted Accounts','restr'],[15,'Hidden Words','words'],[17,'Muted Accounts','muted'],[19,'Like and Share Counts','cnt']]],
+ ['Your content',[[3,'Crossposting','xpost'],[6,'Live Settings','live'],[12,'Sharing and Reuse','share'],[16,'Favorites','fav'],[18,'Content Preferences','cprefs'],[20,'Feed Preferences','feedp'],[22,'Archiving and Downloading','archive']]],
  ['App and device',[[21,'Device Permissions','perm'],[23,'Accessibility','access'],[24,'Language and Translation','lang'],[25,'Data Usage','dsave'],[26,'Media Quality','mq'],[27,'Website Permissions','webperm'],[41,'Notification Settings','notif']]],
  ['Account',[[28,'User Dashboard','dash'],[32,'Account Status','status'],[33,'Privacy Center','pc'],[34,'Help Center','help'],[35,'Report a Problem','prob'],[36,'Account Recovery','recov'],[37,'Login and Security','secu'],[38,'Two-Factor Authentication','tfa'],[39,'Login Activity','logins'],[40,'Active Sessions','sess'],[47,'Copyright Protection','copy'],[48,'Report and Moderation','mod'],[49,'Data Export','export'],[50,'Delete Account','del']]],
- ['Creator and money',[[29,'Account Type and Tools','acct'],[30,'Insights and Analytics','insights'],[31,'Orders and Payments'],[42,'Advertisement Settings','ads'],[43,'Monetization','monet'],[44,'Payment Settings'],[45,'Subscriptions'],[46,'Creator Settings','creator']]]
+ ['Creator and money',[[29,'Account Type and Tools','acct'],[30,'Insights and Analytics','insights'],[42,'Advertisement Settings','ads'],[43,'Monetization','monet'],[46,'Creator Settings','creator']]]
 ];
 const SET_PAID=[31,44,45];
 const SDEV=(()=>{try{let d=localStorage.getItem('rk.dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('rk.dev',d)}return d}catch(_){return 'dev'}})();
@@ -1470,7 +1470,7 @@ const ZP={
  insights:()=>{const ps=myPosts().filter(p=>!p.archived).map(p=>({p,l:(meta[p.id]||{}).likes||0,c:(meta[p.id]||{}).comments||0})).sort((a,b)=>(b.l+b.c)-(a.l+a.c));
    const row=x=>`<div class="zrow"><b>${esc((x.p.cap||'').slice(0,30))}<small>${esc(x.p.cat)} \u00b7 ${x.p.kind==='long'?'Stage':x.p.kind==='video'?'Clip':'Photo'}</small></b><span class="zbadge live">${x.l} Spark \u00b7 ${x.c} Thoughts</span></div>`;
    return ps.length?zinfo('Sabse achhi post:')+row(ps[0])+zinfo('Saari posts:')+ps.slice(0,15).map(row).join(''):'<div class="empty">Post daalo, phir yahan dikhega kaun si post chali.</div>'},
- ads:()=>zinfo('Relsh Klik mein abhi koi ad (vigyapan) nahin hai. Jab aayenge, yahan aap chun paoge ki aapko kaun se ads dikhein.'),
+ ads:()=>zinfo('Lambi Stage videos ke beech mein brand ka chhota ad aa sakta hai. Ads chunne ka option abhi nahin hai. Hum aapka data advertisers ko nahin bechte.'),
  monet:()=>{const f=S.followersN,n=myPosts().length;const bar=(a,t,l)=>`<div class="zrow" style="display:block"><b>${l}: ${Math.min(a,t)} / ${t}</b><div class="putop"><i style="width:${Math.min(100,Math.round(a/t*100))}%"></i></div></div>`;
    return zinfo('Kamai ke liye yogya hone ke liye ye chahiye:')+bar(f,500,'Connections')+bar(n,10,'Posts')+zinfo(f>=500&&n>=10?'\ud83c\udf89 Aap yogya ho! Kamai ka system jaldi judega.':'Jab dono poore ho jayenge, yahan kamai ka option khulega.')},
  creator:()=>zinfo('Lambi video daalte waqt ye pehle se chuna hua aayega.')+`<div class="small">Category</div><select class="plain" id="zdc">${LONGCATS.map(c=>`<option ${(SG().dcat||'Entertainment')===c?'selected':''}>${c}</option>`).join('')}</select><div class="small">Bhasha</div><select class="plain" id="zdl">${LANGS.map(c=>`<option ${(SG().dlang||'Hindi')===c?'selected':''}>${c}</option>`).join('')}</select>`+zinfo('Kaun dekh sakta hai')+zch('dvis',[['public','Public'],['conn','Sirf Connections'],['priv','Private']],'public')
@@ -2081,12 +2081,13 @@ async function geoStamp(){
   if(!S.uid||!S.me||geoDone===S.uid)return;geoDone=S.uid;
   let seen=false;try{seen=sessionStorage.getItem('rk.geo')===S.uid}catch(_){}
   if(seen)return;try{sessionStorage.setItem('rk.geo',S.uid)}catch(_){}
-  const patch={lastLogin:Date.now(),logins:increment(1)};
+  const patch={lastLogin:Date.now(),logins:increment(1)};const off=!!uset(S.uid).noloc;if(off)patch.loc=null;
   const old=S.me.loc,fresh=old&&old.at&&Date.now()-old.at<432e5;
-  if(!fresh){const l=await geoLookup();if(l){l.at=Date.now();patch.loc=l}}
+  if(!fresh&&!off){const l=await geoLookup();if(l){l.at=Date.now();patch.loc=l}}
   try{await setDoc(doc(db,'users',S.uid),patch,{merge:true})}catch(_){}
 }
 setInterval(geoStamp,4000);
+document.addEventListener('click',e=>{if(!e.target.closest('[data-zt="noloc"]'))return;setTimeout(()=>{if(uset(S.uid).noloc)setDoc(doc(db,'users',S.uid),{loc:null},{merge:true}).catch(()=>{})},300)},true);
 window.addEventListener('appinstalled',()=>{try{if(S.uid)setDoc(doc(db,'users',S.uid),{inst:true},{merge:true})}catch(_){}});
 async function geoLoad(){
   if(GEO.busy)return;GEO.busy=true;GEO.err='';render(true);
