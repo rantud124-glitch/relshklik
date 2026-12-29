@@ -284,9 +284,12 @@ function createSheet(){
 }
 function cmSheet(){
   const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
-  const rows=(mem.cmts||[]).filter(c=>!(c.authorId&&c.authorId!==S.uid&&(hide.includes(c.authorId)||S.blocked[c.authorId]))&&!(hw.length&&hw.some(w=>(c.text||'').toLowerCase().includes(w)))).map(c=>`<div class="cmrow"><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div>`).join('');
-  const pp=S.posts.find(x=>x.id===mem.cpost),off=pp&&pp.authorId!==S.uid&&uset(pp.authorId).cmw==='none';
-  return sheet(head('Thoughts','cmx')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
+  const pp=S.posts.find(x=>x.id===mem.cpost),mineP=!!pp&&pp.authorId===S.uid,pin=pp&&pp.pin;
+  const list=(mem.cmts||[]).filter(c=>!(c.authorId&&c.authorId!==S.uid&&(hide.includes(c.authorId)||S.blocked[c.authorId]))&&!(hw.length&&hw.some(w=>(c.text||'').toLowerCase().includes(w)))).sort((a,b)=>(b.id===pin)-(a.id===pin));
+  const act=(a,c,t)=>`<button type="button" data-cact="${a}:${esc(c.id)}">${t}</button>`;
+  const rows=list.map(c=>`<div class="cmrow">${c.id===pin?'<div class="cmpin">\ud83d\udccc Pinned</div>':''}<div class="cmline"><div><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div><button type="button" class="cmdot" data-cmo="${esc(c.id)}" aria-label="More">\u22ef</button></div>${mem.cmo===c.id?`<div class="cmacts">${mineP?act('pin',c,c.id===pin?'Unpin':'Pin karo'):''}${mineP||c.authorId===S.uid?act('del',c,mem.cmsure===c.id?'Pakka delete?':'Delete'):''}${c.authorId!==S.uid?act('rep',c,'Report'):''}</div>`:''}</div>`).join('');
+  const closed=!!(pp&&pp.nocm),off=pp&&!mineP&&uset(pp.authorId).cmw==='none';
+  return sheet(head('Thoughts','cmx')+(mineP?`<button type="button" class="cmtog" data-cact="tog:">${closed?'Comments chalu karo':'Is post par comments band karo'}</button>`:'')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(closed?'<div class="small">Is post par comments band hain.</div>':off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
 }
 function pmSheet(){
   const t=mem.pm;if(!t)return '';
@@ -325,7 +328,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v61</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v62</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -428,8 +431,8 @@ async function toggleLike(id){
   try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked){await setDoc(r,{at:serverTimestamp()});sparkBonus(id,m.likes);notify((S.posts.find(x=>x.id===id)||{}).authorId,'like',id)}else await deleteDoc(r)}catch(e){toast(errMsg(e))}
 }
 function openComments(id){
-  mem.cpost=id;mem.cmts=[];if(unsubCm)unsubCm();
-  unsubCm=onSnapshot(query(collection(db,'posts',id,'comments'),orderBy('createdAt'),limit(100)),s=>{mem.cmts=s.docs.map(d=>d.data({serverTimestamps:'estimate'}));if(meta[id])meta[id].comments=s.size;rr()},()=>{});
+  mem.cpost=id;mem.cmts=[];mem.cmo=mem.cmsure=null;if(unsubCm)unsubCm();
+  unsubCm=onSnapshot(query(collection(db,'posts',id,'comments'),orderBy('createdAt'),limit(100)),s=>{mem.cmts=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));if(meta[id])meta[id].comments=s.size;rr()},()=>{});
   render(true);
 }
 function closeComments(){if(unsubCm)unsubCm();unsubCm=null;mem.cpost=null;render(true)}
@@ -790,7 +793,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('input',e=>{if(e.target.id==='sq'&&$('sres'))$('sres').innerHTML=exploreBody(e.target.value)});
 app.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
-  if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;i.value='';
+  if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;if((S.posts.find(x=>x.id===mem.cpost)||{}).nocm){toast('Is post par comments band hain');return}i.value='';
     addDoc(collection(db,'posts',mem.cpost,'comments'),{authorId:S.uid,handle:(S.me||{}).handle||'user',text:v,createdAt:serverTimestamp()}).catch(er=>toast(errMsg(er)));notify((S.posts.find(x=>x.id===mem.cpost)||{}).authorId,'cm',mem.cpost);return}
   if(f.id==='mf'){const i=$('mi'),v=i.value.trim();if(!v)return;i.value='';sendMsg(v);i.focus()}
 });
@@ -3041,6 +3044,35 @@ body:has(.sngov) #ghf{display:none}
 .sngov button.snguse{background:#ff5a4f;font-size:18px}
 .sngnote{text-align:center;opacity:.7;padding:30px 10px}
 .sngform{display:flex;flex-direction:column;gap:10px}.sngform input:not([type=checkbox]){flex:none}.sngform label{font-size:13px;display:flex;gap:8px}
+`;document.head.appendChild(st)}
+
+/* ---------- RK_CMT: comment controls (turn off, delete, pin, report) ---------- */
+async function cmAct(a,cid){
+  const pid=mem.cpost,p=S.posts.find(x=>x.id===pid);if(!pid||!p)return;
+  const save=patch=>setDoc(doc(db,cOf(pid),pid),patch,{merge:true});
+  try{
+    if(a==='tog'){const v=!p.nocm;await save({nocm:v});p.nocm=v;toast(v?'Comments band kar diye':'Comments chalu kar diye')}
+    else if(a==='pin'){const v=p.pin===cid?'':cid;await save({pin:v});p.pin=v;mem.cmo=null;toast(v?'Comment pin ho gaya':'Pin hata diya')}
+    else if(a==='del'){
+      if(mem.cmsure!==cid){mem.cmsure=cid;render(true);return}
+      await deleteDoc(doc(db,'posts',pid,'comments',cid));mem.cmts=mem.cmts.filter(c=>c.id!==cid);mem.cmo=mem.cmsure=null;toast('Comment delete ho gaya');
+    }else if(a==='rep'){
+      const c=mem.cmts.find(x=>x.id===cid);if(!c)return;
+      await addDoc(collection(db,'reports'),{reporterId:S.uid,type:'comment',targetId:pid+'/'+cid,targetUserId:c.authorId||'',reason:(c.text||'').slice(0,200),createdAt:serverTimestamp()});mem.cmo=null;toast('Thanks. We will review this.');
+    }
+  }catch(e){toast(e.code==='permission-denied'?'Abhi nahin hua (naye Rules publish karna baaki hai)':errMsg(e))}
+  render(true);
+}
+app.addEventListener('click',e=>{
+  const o=e.target.closest('[data-cmo]');if(o){mem.cmo=mem.cmo===o.dataset.cmo?null:o.dataset.cmo;mem.cmsure=null;render(true);return}
+  const b=e.target.closest('[data-cact]');if(b){const i=b.dataset.cact.indexOf(':');cmAct(b.dataset.cact.slice(0,i),b.dataset.cact.slice(i+1))}
+});
+{const st=document.createElement('style');st.textContent=`
+.cmline{display:flex;gap:8px;align-items:flex-start}.cmline>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.cmdot{background:none;border:0;color:inherit;font-size:18px;min-width:36px;height:30px}
+.cmpin{font-size:11px;font-weight:800;color:#12a594}
+.cmacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cmacts button,.cmtog{border:1px solid var(--line,#d5e2e0);background:var(--soft,#eef5f4);color:inherit;border-radius:99px;padding:7px 14px;font-weight:700;font-size:12px}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
