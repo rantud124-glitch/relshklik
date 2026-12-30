@@ -77,7 +77,12 @@ service cloud.firestore {
       }
       match /comments/{commentId} {
         allow read: if signedIn();
-        allow create: if signedIn() && request.resource.data.authorId == request.auth.uid && !commentsOff(postId);
+        allow create: if signedIn() && request.resource.data.authorId == request.auth.uid && !commentsOff(postId)
+          && !request.resource.data.keys().hasAny(['likes']);
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && request.resource.data.get('likes', []).toSet().difference(resource.data.get('likes', []).toSet()).hasOnly([request.auth.uid])
+          && resource.data.get('likes', []).toSet().difference(request.resource.data.get('likes', []).toSet()).hasOnly([request.auth.uid]);
         allow delete: if signedIn() && (resource.data.authorId == request.auth.uid || ownsPost(postId));
       }
     }

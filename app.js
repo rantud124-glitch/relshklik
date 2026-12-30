@@ -1,7 +1,7 @@
 // Relsh Klik: Firebase version (login, shared posts, chat, followers, report/block/delete)
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,collection,doc,getDoc,setDoc,deleteDoc,addDoc,query,where,orderBy,limit,onSnapshot,getDocs,getCountFromServer,serverTimestamp,writeBatch,increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,collection,doc,getDoc,setDoc,deleteDoc,addDoc,query,where,orderBy,limit,onSnapshot,getDocs,getCountFromServer,serverTimestamp,writeBatch,increment,updateDoc,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 
 try{const r0=new URLSearchParams(location.search).get('ref');if(r0)localStorage.setItem('rk.ref',r0)}catch(_){}
@@ -305,14 +305,27 @@ function createSheet(){
    (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
    ${(()=>{const k=upKind(),l=UP_LIM[k];return (typeof isAdmin==='function'&&isAdmin())?'':`<div class="small">Aaj ${upToday(k)}/${l} ho chuke${k==='clip'?' \u00b7 Clip 60 sec tak':''}</div>`})()}${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`+modes).replace('class="sheet"','class="sheet cfull"');
 }
+function cmRows(){
+  const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
+  const pp=S.posts.find(x=>x.id===mem.cpost),mineP=!!pp&&pp.authorId===S.uid,pin=pp&&pp.pin;
+  const list=(mem.cmts||[]).filter(c=>!(c.authorId&&c.authorId!==S.uid&&(hide.includes(c.authorId)||S.blocked[c.authorId]))&&!(hw.length&&hw.some(w=>(c.text||'').toLowerCase().includes(w))));
+  const ids=new Set(list.map(c=>c.id)),kids={};list.forEach(c=>{if(c.rt&&ids.has(c.rt))(kids[c.rt]=kids[c.rt]||[]).push(c)});
+  const act=(a,c,t)=>`<button type="button" data-cact="${a}:${esc(c.id)}">${t}</button>`;
+  const closed=!!(pp&&pp.nocm)||(pp&&!mineP&&uset(pp.authorId).cmw==='none');
+  const row=(c,child)=>{
+    const lk=Array.isArray(c.likes)?c.likes:[],on=lk.includes(S.uid);
+    return `<div class="cmrow ${child?'kid':''}">${c.id===pin&&!child?'<div class="cmpin">\ud83d\udccc Pinned</div>':''}<div class="cmline">${avatar(user(c.authorId),child?26:34)}<div><b>${esc(c.handle)}</b> <small>${ago(c.createdAt)}</small><p>${esc(c.text)}</p>${closed?'':`<button type="button" class="cmreply" data-creply="${esc(c.id)}">Reply</button>`}<button type="button" class="cmdot" data-cmo="${esc(c.id)}" aria-label="More">\u22ef</button></div><button type="button" class="cmlike ${on?'on':''}" data-clike="${esc(c.id)}" aria-label="Like"><i>${on?'\u2665':'\u2661'}</i><span>${lk.length||''}</span></button></div>${mem.cmo===c.id?`<div class="cmacts">${mineP&&!child?act('pin',c,c.id===pin?'Unpin':'Pin karo'):''}${mineP||c.authorId===S.uid?act('del',c,mem.cmsure===c.id?'Pakka delete?':'Delete'):''}${c.authorId!==S.uid?act('rep',c,'Report'):''}</div>`:''}</div>`};
+  return list.filter(c=>!(c.rt&&ids.has(c.rt))).sort((a,b)=>(b.id===pin)-(a.id===pin)).map(c=>{
+    const k=kids[c.id]||[],open=mem.copen&&mem.copen[c.id];
+    return row(c)+(k.length?`<button type="button" class="cmmore" data-cmore="${esc(c.id)}">\u2014 ${open?'Jawab chhupao':k.length+' jawab dekho'}</button>${open?k.map(x=>row(x,true)).join(''):''}`:'');
+  }).join('');
+}
 function cmSheet(){
   const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
   const pp=S.posts.find(x=>x.id===mem.cpost),mineP=!!pp&&pp.authorId===S.uid,pin=pp&&pp.pin;
-  const list=(mem.cmts||[]).filter(c=>!(c.authorId&&c.authorId!==S.uid&&(hide.includes(c.authorId)||S.blocked[c.authorId]))&&!(hw.length&&hw.some(w=>(c.text||'').toLowerCase().includes(w)))).sort((a,b)=>(b.id===pin)-(a.id===pin));
-  const act=(a,c,t)=>`<button type="button" data-cact="${a}:${esc(c.id)}">${t}</button>`;
-  const rows=list.map(c=>`<div class="cmrow">${c.id===pin?'<div class="cmpin">\ud83d\udccc Pinned</div>':''}<div class="cmline">${avatar(user(c.authorId),34)}<div><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div><button type="button" class="cmdot" data-cmo="${esc(c.id)}" aria-label="More">\u22ef</button></div>${mem.cmo===c.id?`<div class="cmacts">${mineP?act('pin',c,c.id===pin?'Unpin':'Pin karo'):''}${mineP||c.authorId===S.uid?act('del',c,mem.cmsure===c.id?'Pakka delete?':'Delete'):''}${c.authorId!==S.uid?act('rep',c,'Report'):''}</div>`:''}</div>`).join('');
+  const rows=cmRows();
   const closed=!!(pp&&pp.nocm),off=pp&&!mineP&&uset(pp.authorId).cmw==='none';
-  return sheet(head('Thoughts','cmx')+(mineP?`<button type="button" class="cmtog" data-cact="tog:">${closed?'Comments chalu karo':'Is post par comments band karo'}</button>`:'')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(closed?'<div class="small">Is post par comments band hain.</div>':off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<div class="cmemo">'+['\u2764\ufe0f','\ud83d\ude4c','\ud83d\udd25','\ud83d\udc4f','\ud83d\ude22','\ud83d\ude0d','\ud83d\ude2e','\ud83d\ude02'].map(x=>`<button type="button" data-emo="${x}">${x}</button>`).join('')+'</div><form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
+  return sheet(head('Comments','cmx')+(mineP?`<button type="button" class="cmtog" data-cact="tog:">${closed?'Comments chalu karo':'Is post par comments band karo'}</button>`:'')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(closed?'<div class="small">Is post par comments band hain.</div>':off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<div class="cmemo">'+['\u2764\ufe0f','\ud83d\ude4c','\ud83d\udd25','\ud83d\udc4f','\ud83d\ude22','\ud83d\ude0d','\ud83d\ude2e','\ud83d\ude02'].map(x=>`<button type="button" data-emo="${x}">${x}</button>`).join('')+'</div>'+(mem.creply?`<div class="cmto">@${esc(mem.creply.handle)} ko jawab<button type="button" data-crx="1" aria-label="Cancel">\u2715</button></div>`:'')+'<form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Comment likho" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
 }
 function pmSheet(){
   const t=mem.pm;if(!t)return '';
@@ -351,7 +364,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v64</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v65</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -454,8 +467,8 @@ async function toggleLike(id){
   try{const r=doc(db,'posts',id,'likes',S.uid);if(m.liked){await setDoc(r,{at:serverTimestamp()});sparkBonus(id,m.likes);notify((S.posts.find(x=>x.id===id)||{}).authorId,'like',id)}else await deleteDoc(r)}catch(e){toast(errMsg(e))}
 }
 function openComments(id){
-  mem.cpost=id;mem.cmts=[];mem.cmo=mem.cmsure=null;if(unsubCm)unsubCm();
-  unsubCm=onSnapshot(query(collection(db,'posts',id,'comments'),orderBy('createdAt'),limit(100)),s=>{mem.cmts=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));if(meta[id])meta[id].comments=s.size;rr()},()=>{});
+  mem.cpost=id;mem.cmts=[];mem.cmo=mem.cmsure=mem.creply=null;mem.copen={};if(unsubCm)unsubCm();
+  unsubCm=onSnapshot(query(collection(db,'posts',id,'comments'),orderBy('createdAt'),limit(100)),s=>{mem.cmts=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));if(meta[id])meta[id].comments=s.size;cmPaint()},()=>{});
   render(true);
 }
 function closeComments(){if(unsubCm)unsubCm();unsubCm=null;mem.cpost=null;render(true)}
@@ -820,8 +833,10 @@ app.addEventListener('click',e=>{
 app.addEventListener('input',e=>{if(e.target.id==='sq'&&$('sres'))$('sres').innerHTML=exploreBody(e.target.value)});
 app.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
-  if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;if((S.posts.find(x=>x.id===mem.cpost)||{}).nocm){toast('Is post par comments band hain');return}i.value='';
-    addDoc(collection(db,'posts',mem.cpost,'comments'),{authorId:S.uid,handle:(S.me||{}).handle||'user',text:v,createdAt:serverTimestamp()}).catch(er=>toast(errMsg(er)));notify((S.posts.find(x=>x.id===mem.cpost)||{}).authorId,'cm',mem.cpost);return}
+  if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;const p=S.posts.find(x=>x.id===mem.cpost)||{};if(p.nocm){toast('Is post par comments band hain');return}i.value='';
+    const to=mem.creply,d={authorId:S.uid,handle:(S.me||{}).handle||'user',text:v,createdAt:serverTimestamp()};
+    if(to){d.rt=to.root;(mem.copen=mem.copen||{})[to.root]=true;mem.creply=null}
+    addDoc(collection(db,'posts',mem.cpost,'comments'),d).catch(er=>toast(errMsg(er)));notify(p.authorId,'cm',mem.cpost);if(to&&to.uid!==S.uid&&to.uid!==p.authorId)notify(to.uid,'cm',mem.cpost);render(true);return}
   if(f.id==='mf'){const i=$('mi'),v=i.value.trim();if(!v)return;i.value='';sendMsg(v);i.focus()}
 });
 
@@ -3125,9 +3140,9 @@ const postOk=p=>p&&p.kind!=='story'&&!(S.blocked||{})[p.authorId];
 function pcard(x){
   const p=postFind(x.pid),mine=x.senderId===S.uid?'me':'them';
   if(p===undefined&&!pcBusy.has(x.pid)){pcBusy.add(x.pid);postGet(x.pid).then(()=>{pcBusy.delete(x.pid);thrPaint()})}
-  if(!postOk(p))return `<div class="pcard ${mine} gone">${p===undefined?'Post aa rahi hai...':'Ye post ab nahin dikh sakti'}</div>`;
+  if(!postOk(p))return `<div class="shcard ${mine} gone">${p===undefined?'Post aa rahi hai...':'Ye post ab nahin dikh sakti'}</div>`;
   const u=user(p.authorId),th=postThumb(p);
-  return `<button type="button" class="pcard ${mine}" data-popen="${esc(p.id)}"><span class="pchead">${avatar(u,24)}<b>${esc(u.handle)}</b></span><span class="pcimg">${th?`<img alt="" src="${th}">`:''}${p.vid?'<i>\u25b6</i>':''}</span>${p.cap?`<small>${esc(String(p.cap).slice(0,60))}</small>`:''}</button>`;
+  return `<button type="button" class="shcard ${mine}" data-popen="${esc(p.id)}"><span class="pchead">${avatar(u,24)}<b>${esc(u.handle)}</b></span><span class="pcimg">${th?`<img alt="" src="${th}">`:''}${p.vid?'<i>\u25b6</i>':''}</span>${p.cap?`<small>${esc(String(p.cap).slice(0,60))}</small>`:''}</button>`;
 }
 function thrHTML(u,msgs){
   const top=`<div class="thinfo">${avatar(u,76)}<b>${esc(u.name)}</b><small>@${esc(u.handle)}</small><div class="thacts"><button type="button" data-th-prof="${u.id}"><i>\ud83d\udc64</i>Profile</button><button type="button" data-th-safe="1"><i>\ud83d\udee1\ufe0f</i>Safety tips</button><button type="button" data-th-block="${u.id}"><i>\ud83d\udeab</i>Block</button></div></div>`;
@@ -3153,14 +3168,24 @@ function shareOpen(id){
   const people=otherUsers().filter(u=>!(S.blocked||{})[u.id]&&uset(u.id).msgw!=='none').sort((a,b)=>rank(b)-rank(a));
   const opt=(k,ico,name,col)=>`<button type="button" data-o="${k}"><i style="background:${col}">${ico}</i><span>${name}</span></button>`;
   const out=priv?'':(p.kind==='long'?'':opt('story','\u2795','Story','#14b8a6'))+opt('wa','\ud83d\udcac','WhatsApp','#1f9d55')+opt('sms','\u2709\ufe0f','SMS','#3461c9')+opt('fb','<b>f</b>','Facebook','#2a5db0')+opt('copy','\ud83d\udd17','Copy link','#6b7a86')+(navigator.share?opt('more','\u22ef','Aur','#10212b'):'');
-  const o=xov('shs',`<div class="shbox"><div class="shtop"><input type="search" id="shq" placeholder="Search" aria-label="Log dhundho"><button data-x aria-label="Close">\u2715</button></div><div class="shgrid">${people.length?people.map(u=>`<button type="button" class="shp" data-u="${u.id}" data-k="${esc((u.name+' '+u.handle).toLowerCase()).replace(/"/g,'&quot;')}">${avatar(u,66)}<span>${esc(u.name)}</span></button>`).join(''):'<p class="sngnote">Abhi koi aur nahin juda hai.</p>'}</div><div class="shrow">${out||'<span class="small">Private post sirf chat mein bhej sakte ho.</span>'}</div></div>`,async(e,o,close,shut)=>{
+  const o=xov('shs',`<div class="shbox"><div class="shtop"><input type="search" id="shq" placeholder="Search" aria-label="Log dhundho"><button data-x aria-label="Close">\u2715</button></div><div class="shgrid">${people.length?people.map(u=>`<button type="button" class="shp" data-u="${u.id}" data-k="${esc((u.name+' '+u.handle).toLowerCase()).replace(/"/g,'&quot;')}">${avatar(u,66)}<span>${esc(u.name)}</span></button>`).join(''):'<p class="sngnote">Abhi koi aur nahin juda hai.</p>'}</div><div class="shsend" hidden><input id="shmsg" maxlength="200" placeholder="Message likho (chaho to)"><button type="button" data-send="1">Bhejo</button></div><div class="shrow">${out||'<span class="small">Private post sirf chat mein bhej sakte ho.</span>'}</div></div>`,async(e,o,close,shut)=>{
     const who=e.target.closest('[data-u]');
     if(who){
-      if(who.classList.contains('sent'))return;who.classList.add('sent');
-      const uid=who.dataset.u,cid=chatId(S.uid,uid);
-      try{await setDoc(doc(db,'chats',cid),{members:[S.uid,uid],last:'\ud83d\udcce Post bheji',updatedAt:serverTimestamp()},{merge:true});
-        await addDoc(collection(db,'chats',cid,'messages'),{senderId:S.uid,pid:id,text:'\ud83d\udcce Post',createdAt:serverTimestamp()});toast('Bhej diya \u2714')}
-      catch(er){who.classList.remove('sent');toast(errMsg(er))}
+      who.classList.toggle('sent');const n=o.querySelectorAll('.shp.sent').length;
+      o.querySelector('.shsend').hidden=!n;o.querySelector('.shrow').hidden=!!n;o.querySelector('[data-send]').textContent=n>1?'Bhejo ('+n+')':'Bhejo';
+      return;
+    }
+    const sb=e.target.closest('[data-send]');
+    if(sb){
+      if(sb.disabled)return;sb.disabled=true;sb.textContent='Bhej rahe...';
+      const note=o.querySelector('#shmsg').value.trim();let ok=0,err=null;
+      for(const el of o.querySelectorAll('.shp.sent')){
+        const uid=el.dataset.u,cid=chatId(S.uid,uid),msgs=collection(db,'chats',cid,'messages');
+        try{await Promise.all([setDoc(doc(db,'chats',cid),{members:[S.uid,uid],last:(note||'\ud83d\udcce Post bheji').slice(0,60),updatedAt:serverTimestamp()},{merge:true}),
+          addDoc(msgs,{senderId:S.uid,pid:id,text:'\ud83d\udcce Post',createdAt:serverTimestamp()}),
+          note?addDoc(msgs,{senderId:S.uid,text:note,createdAt:serverTimestamp()}):null]);ok++;el.classList.remove('sent')}catch(er){err=er}
+      }
+      if(err){sb.disabled=false;sb.textContent='Dobara bhejo';toast(errMsg(err))}else{toast(ok>1?ok+' logon ko bhej diya \u2714':'Bhej diya \u2714');shut()}
       return;
     }
     const b=e.target.closest('[data-o]');if(!b)return;const k=b.dataset.o;
@@ -3204,14 +3229,14 @@ body:has(#mf) #ghf,body:has(#mf) #gvf,body:has(.xov) #ghf,body:has(.xov) #gvf{di
 .thacts{display:flex;gap:18px;margin-top:8px}
 .thacts button{background:none;border:0;color:inherit;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px}
 .thacts i{width:46px;height:46px;border-radius:50%;background:var(--soft,#eef5f4);display:grid;place-items:center;font-style:normal;font-size:20px}
-.pcard{display:flex;flex-direction:column;width:200px;max-width:70%;border:1px solid var(--line,#d5e2e0);background:var(--soft,#eef5f4);color:inherit;border-radius:18px;overflow:hidden;padding:0;text-align:left;flex:none;margin:3px 0}
-.pcard.me{align-self:flex-end;margin-left:auto}.pcard.them{align-self:flex-start;margin-right:auto}
-.pcard.gone{padding:14px;font-size:13px;opacity:.7}
+.shcard{display:flex;flex-direction:column;width:200px;max-width:70%;border:1px solid var(--line,#d5e2e0);background:var(--soft,#eef5f4);color:inherit;border-radius:18px;overflow:hidden;padding:0;text-align:left;flex:none;margin:3px 0}
+.shcard.me{align-self:flex-end;margin-left:auto}.shcard.them{align-self:flex-start;margin-right:auto}
+.shcard.gone{padding:14px;font-size:13px;opacity:.7}
 .pchead{display:flex;align-items:center;gap:6px;padding:8px;font-size:12px}
 .pcimg{display:block;position:relative;aspect-ratio:3/4;background:#10212b}
 .pcimg img{width:100%;height:100%;object-fit:cover;display:block}
 .pcimg i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;color:#fff;font-size:34px;text-shadow:0 2px 8px #000}
-.pcard small{padding:6px 10px;display:block}
+.shcard small{padding:6px 10px;display:block}
 .cmline .av{flex:none;border-radius:50%}
 .cmemo{display:flex;justify-content:space-between;padding:6px 0}
 .cmemo button{background:none;border:0;font-size:24px;padding:4px 2px}
@@ -3238,6 +3263,41 @@ body:has(#mf) #ghf,body:has(#mf) #gvf,body:has(.xov) #ghf,body:has(.xov) #gvf{di
 .shrow{display:flex;gap:14px;overflow-x:auto;padding:12px 12px max(14px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#d5e2e0)}
 .shrow button{flex:none;background:none;border:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;min-width:58px}
 .shrow i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;color:#fff}
+`;document.head.appendChild(st)}
+
+/* ---------- RK_RPL: comment like and reply ---------- */
+/* only the list is repainted, so the keyboard stays open while comments arrive */
+function cmPaint(){
+  const box=document.querySelector('.cmlist');if(!box||!mem.cpost){rr();return}
+  box.innerHTML=cmRows()||'<div class="empty">No thoughts yet.</div>';
+}
+async function cmLike(cid){
+  const c=(mem.cmts||[]).find(x=>x.id===cid);if(!c)return;
+  const before=Array.isArray(c.likes)?c.likes:[],on=before.includes(S.uid);
+  c.likes=on?before.filter(x=>x!==S.uid):before.concat(S.uid);cmPaint();
+  try{await updateDoc(doc(db,'posts',mem.cpost,'comments',cid),{likes:on?arrayRemove(S.uid):arrayUnion(S.uid)})}
+  catch(e){c.likes=before;cmPaint();toast(e.code==='permission-denied'?'Abhi nahin hua (naye Rules publish karna baaki hai)':errMsg(e))}
+}
+document.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if((b=t.closest('[data-clike]'))){cmLike(b.dataset.clike);return}
+  if((b=t.closest('[data-cmore]'))){const o=mem.copen=mem.copen||{};o[b.dataset.cmore]=!o[b.dataset.cmore];cmPaint();return}
+  if((b=t.closest('[data-creply]'))){const c=(mem.cmts||[]).find(x=>x.id===b.dataset.creply);if(!c)return;mem.creply={root:c.rt||c.id,uid:c.authorId,handle:c.handle};render(true);const i=document.getElementById('cmi');if(i)i.focus();return}
+  if(t.closest('[data-crx]')){mem.creply=null;render(true)}
+},true);
+{const st=document.createElement('style');st.textContent=`
+.cmline p{margin:2px 0 0;overflow-wrap:anywhere}
+.cmrow.kid{margin-left:44px}
+.cmreply{background:none;border:0;color:inherit;opacity:.65;font-weight:700;font-size:12px;padding:6px 10px 2px 0}
+.cmlike{flex:none;background:none;border:0;color:inherit;min-width:36px;display:flex;flex-direction:column;align-items:center;font-size:11px;padding:2px 0}
+.cmlike i{font-style:normal;font-size:22px;line-height:1.1}.cmlike.on i{color:#ff3b4e}
+.cmmore{display:block;background:none;border:0;color:inherit;opacity:.65;font-weight:700;font-size:12px;margin-left:44px;padding:6px 0}
+.cmto{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 12px;border-radius:10px;background:var(--soft,#eef5f4)}
+.cmto button{background:none;border:0;color:inherit;font-weight:700;min-width:32px}
+.shsend{display:flex;gap:8px;padding:12px 12px max(14px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#d5e2e0)}
+.shsend[hidden],.shrow[hidden]{display:none}
+.shsend input{flex:1;min-width:0;height:46px;border:0;border-radius:99px;padding:0 16px;background:var(--soft,#e6efee);color:inherit;font-size:15px}
+.shsend button{flex:none;height:46px;border:0;border-radius:99px;padding:0 24px;background:#ff5a4f;color:#fff;font-weight:800;font-size:15px}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
