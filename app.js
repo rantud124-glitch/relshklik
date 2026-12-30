@@ -3332,7 +3332,7 @@ body.hidebars .fchips{transform:translateY(-110%);opacity:0;pointer-events:none}
 .shstory{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 12px max(14px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#d5e2e0)}
 .shstory[hidden]{display:none}
 .shstory img{width:44px;height:58px;object-fit:cover;border-radius:8px}
-.shstory span{flex:1;min-width:140px;font-weight:700;font-size:13px}
+.shstory span{flex:1;min-width:calc(100% - 60px);font-weight:700;font-size:13px}
 .shstory button{flex:1;height:46px;border:0;border-radius:99px;background:#ff5a4f;color:#fff;font-weight:800;font-size:15px}
 .shstory button.no{background:var(--soft,#e6efee);color:inherit}
 `;document.head.appendChild(st)}
