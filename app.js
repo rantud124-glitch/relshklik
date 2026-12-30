@@ -189,7 +189,7 @@ function postHTML(p){
    <div class="pcap"><b>${esc(u.handle)}</b> <span class="ctext${(p.cap||'').length>110?' clamp':''}">${esc(p.cap)}</span>${(p.cap||'').length>110?' <button class="more" data-more="1" type="button">more</button>':''}${trLink(p.cap)}</div></article>`;
 }
 function homeView(){
-  const chips=`<div class="chips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
+  const chips=`<div class="chips fchips">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
   const list=S.posts.filter(p=>visible(p)&&p.kind!=='video'&&p.kind!=='long'&&(S.cat==='All'||p.cat===S.cat)).filter(feedFilt).sort(feedSort);
   return stStrip()+chips+(list.length?list.map(postHTML).join(''):`<div class="empty">${S.cat==='All'?'No posts yet. Be the first! Tap Create to share a photo.':'Nothing in '+esc(S.cat)+' yet. Be the first to post!'}</div>`);
 }
@@ -365,7 +365,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v67</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v68</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -3303,6 +3303,25 @@ document.addEventListener('click',e=>{
 
 /* panels use the whole screen width, with no gaps at the sides */
 {const st=document.createElement('style');st.textContent='.sheet{position:fixed;inset:0;max-width:600px;margin:0 auto;z-index:6000}';document.head.appendChild(st)}
+
+/* ---------- RK_HIDE: on the feed, the top bar and category line hide while scrolling down ---------- */
+{let last=0,lock=0,sum=0;
+document.addEventListener('scroll',e=>{
+  const v=e.target;if(!v||v.id!=='view'||!v.querySelector('.fchips'))return;
+  const y=Math.max(0,Math.min(v.scrollTop,v.scrollHeight-v.clientHeight)),d=y-last;last=y;
+  const off=on=>{if(document.body.classList.contains('hidebars')!==on){document.body.classList.toggle('hidebars',on);lock=Date.now()+350}sum=0};
+  if(y<20){off(false);return}
+  if(Date.now()<lock||!d)return;
+  sum=(d>0)===(sum>0)?sum+d:d;
+  if(sum>24&&y>90&&v.scrollHeight-v.clientHeight>240)off(true);else if(sum<-16)off(false);
+},true);
+const st=document.createElement('style');st.textContent=`
+.top{max-height:80px;transition:max-height .22s,opacity .18s,padding .22s,margin .22s}
+#view>.fchips{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}
+.fchips{position:sticky;top:0;z-index:15;background:var(--bg);transition:transform .22s,opacity .18s}
+body.hidebars:has(.fchips) .top{max-height:0;min-height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;border-width:0;overflow:hidden;pointer-events:none}
+body.hidebars .fchips{transform:translateY(-110%);opacity:0;pointer-events:none}
+`;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
