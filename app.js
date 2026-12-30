@@ -3317,7 +3317,7 @@ document.addEventListener('scroll',e=>{
 },true);
 const st=document.createElement('style');st.textContent=`
 .top{max-height:80px;transition:max-height .22s,opacity .18s,padding .22s,margin .22s}
-#view>.fchips{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}
+#view>.fchips{margin-left:-24px;margin-right:-24px;padding-left:24px!important;padding-right:24px!important}
 .fchips{position:sticky;top:0;z-index:15;background:var(--bg);transition:transform .22s,opacity .18s}
 body.hidebars:has(.fchips) .top{max-height:0;min-height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;border-width:0;overflow:hidden;pointer-events:none}
 body.hidebars .fchips{transform:translateY(-110%);opacity:0;pointer-events:none}
