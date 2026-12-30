@@ -85,7 +85,7 @@ function errMsg(e){const c=(e&&e.code)||'';
   if(c.includes('permission-denied'))return 'Not allowed. Please log in again';
   if(c.includes('network'))return 'No internet. Please check and retry';
   return 'Something went wrong. Please try again'}
-const shareURL=(cap,u)=>'https://wa.me/?text='+encodeURIComponent(`Look at this on Relsh Klik 🐥\n${u.name} (@${u.handle}): ${cap||''}\n${PLAY_LINK}`);
+const appURL=()=>location.origin+location.pathname;
 
 /* ---------- auth ---------- */
 const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
@@ -214,7 +214,7 @@ function chatView(){
   if(mem.thread){
     const u=user(mem.thread),msgs=mem.msgs||[];
     return `<div class="thread"><div class="thead"><button class="iconbtn" data-back="1" aria-label="Back">${ic('back')}</button>${avatar(u,40)}<div style="flex:1"><b>${esc(u.name)}</b><br><small>@${esc(u.handle)}</small></div><button class="dots" data-pu="${u.id}" aria-label="More">⋯</button></div>
-     <div class="msgs" id="msgs">${msgs.length?msgs.map(x=>`<div class="bub ${x.senderId===S.uid?'me':'them'}">${esc(x.text)}</div>`).join(''):`<div class="empty">Say hi to ${esc(u.name.split(' ')[0])} 👋</div>`}</div>
+     <div class="msgs" id="msgs">${thrHTML(u,msgs)}</div>
      <form class="mform" id="mf"><input id="mi" maxlength="300" placeholder="Message" autocomplete="off" aria-label="Message"><button class="btn" type="submit" aria-label="Send">${ic('send').replace('<svg','<svg style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2"')}</button></form></div>`;
   }
   const chats=S.chats.filter(c=>c.last).sort((a,b)=>ms(b.updatedAt)-ms(a.updatedAt)).map(c=>({c,u:user(c.members.find(x=>x!==S.uid))})).filter(x=>!S.blocked[x.u.id]);
@@ -278,7 +278,7 @@ function exploreView(){
 }
 function profileView(){
   const me=user(S.uid);Object.assign(me,S.me||{});const mine=S.posts.filter(p=>p.authorId===S.uid&&p.kind!=='video'&&p.kind!=='long'&&!p.archived);
-  const wa='https://wa.me/?text='+encodeURIComponent(`Connect with me on Relsh Klik: @${me.handle}\n${PLAY_LINK}`);
+  const wa='https://wa.me/?text='+encodeURIComponent(`Connect with me on Relsh Klik: @${me.handle}\n${appURL()}`);
   const myVids=S.posts.filter(p=>p.authorId===S.uid&&p.kind==='video'&&okVid(p.vid));
   const grid=mine.length?`<div class="pgrid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="ptile">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
    `<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Create your first post</h3><p>Share your first moment on Relsh Klik.</p><button class="btn" id="fp">Create</button></div>`;
@@ -310,9 +310,9 @@ function cmSheet(){
   const pp=S.posts.find(x=>x.id===mem.cpost),mineP=!!pp&&pp.authorId===S.uid,pin=pp&&pp.pin;
   const list=(mem.cmts||[]).filter(c=>!(c.authorId&&c.authorId!==S.uid&&(hide.includes(c.authorId)||S.blocked[c.authorId]))&&!(hw.length&&hw.some(w=>(c.text||'').toLowerCase().includes(w)))).sort((a,b)=>(b.id===pin)-(a.id===pin));
   const act=(a,c,t)=>`<button type="button" data-cact="${a}:${esc(c.id)}">${t}</button>`;
-  const rows=list.map(c=>`<div class="cmrow">${c.id===pin?'<div class="cmpin">\ud83d\udccc Pinned</div>':''}<div class="cmline"><div><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div><button type="button" class="cmdot" data-cmo="${esc(c.id)}" aria-label="More">\u22ef</button></div>${mem.cmo===c.id?`<div class="cmacts">${mineP?act('pin',c,c.id===pin?'Unpin':'Pin karo'):''}${mineP||c.authorId===S.uid?act('del',c,mem.cmsure===c.id?'Pakka delete?':'Delete'):''}${c.authorId!==S.uid?act('rep',c,'Report'):''}</div>`:''}</div>`).join('');
+  const rows=list.map(c=>`<div class="cmrow">${c.id===pin?'<div class="cmpin">\ud83d\udccc Pinned</div>':''}<div class="cmline">${avatar(user(c.authorId),34)}<div><b>${esc(c.handle)}</b> ${esc(c.text)}<small>${ago(c.createdAt)}</small></div><button type="button" class="cmdot" data-cmo="${esc(c.id)}" aria-label="More">\u22ef</button></div>${mem.cmo===c.id?`<div class="cmacts">${mineP?act('pin',c,c.id===pin?'Unpin':'Pin karo'):''}${mineP||c.authorId===S.uid?act('del',c,mem.cmsure===c.id?'Pakka delete?':'Delete'):''}${c.authorId!==S.uid?act('rep',c,'Report'):''}</div>`:''}</div>`).join('');
   const closed=!!(pp&&pp.nocm),off=pp&&!mineP&&uset(pp.authorId).cmw==='none';
-  return sheet(head('Thoughts','cmx')+(mineP?`<button type="button" class="cmtog" data-cact="tog:">${closed?'Comments chalu karo':'Is post par comments band karo'}</button>`:'')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(closed?'<div class="small">Is post par comments band hain.</div>':off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
+  return sheet(head('Thoughts','cmx')+(mineP?`<button type="button" class="cmtog" data-cact="tog:">${closed?'Comments chalu karo':'Is post par comments band karo'}</button>`:'')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(closed?'<div class="small">Is post par comments band hain.</div>':off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<div class="cmemo">'+['\u2764\ufe0f','\ud83d\ude4c','\ud83d\udd25','\ud83d\udc4f','\ud83d\ude22','\ud83d\ude0d','\ud83d\ude2e','\ud83d\ude02'].map(x=>`<button type="button" data-emo="${x}">${x}</button>`).join('')+'</div><form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Share a thought" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
 }
 function pmSheet(){
   const t=mem.pm;if(!t)return '';
@@ -351,7 +351,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v63</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v64</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -463,16 +463,20 @@ async function openThread(uid){
   if(uid!==S.uid&&uset(uid).msgw==='none'){toast('Is user ne messages band kiye hain');return}
   mem.thread=uid;mem.msgs=[];S.tab='chat';mem.search=false;render(true);
   const cid=chatId(S.uid,uid);
+  const listen=()=>{if(mem.thread!==uid)return;if(unsubThread)unsubThread();
+    unsubThread=onSnapshot(query(collection(db,'chats',cid,'messages'),orderBy('createdAt'),limit(200)),s=>{mem.msgs=s.docs.map(d=>d.data({serverTimestamps:'estimate'}));thrPaint()},e=>toast(errMsg(e)))};
+  const known=(S.chats||[]).some(c=>(c.members||[]).includes(uid));
+  if(known)listen();
   try{await setDoc(doc(db,'chats',cid),{members:[S.uid,uid]},{merge:true})}catch(e){toast(errMsg(e));return}
-  if(unsubThread)unsubThread();
-  unsubThread=onSnapshot(query(collection(db,'chats',cid,'messages'),orderBy('createdAt'),limit(200)),s=>{mem.msgs=s.docs.map(d=>d.data({serverTimestamps:'estimate'}));rr()},e=>toast(errMsg(e)));
+  if(known)return;
+  listen();
 }
 function closeThread(){if(unsubThread)unsubThread();unsubThread=null;mem.thread=null;mem.msgs=[];render(true)}
 async function sendMsg(text){
   if(uset(mem.thread).msgw==='none'){toast('Is user ne messages band kiye hain');return}
   const cid=chatId(S.uid,mem.thread);
-  try{await setDoc(doc(db,'chats',cid),{members:[S.uid,mem.thread],last:text.slice(0,60),updatedAt:serverTimestamp()},{merge:true});
-    await addDoc(collection(db,'chats',cid,'messages'),{senderId:S.uid,text,createdAt:serverTimestamp()})}catch(e){toast(errMsg(e))}
+  try{await Promise.all([setDoc(doc(db,'chats',cid),{members:[S.uid,mem.thread],last:text.slice(0,60),updatedAt:serverTimestamp()},{merge:true}),
+    addDoc(collection(db,'chats',cid,'messages'),{senderId:S.uid,text,createdAt:serverTimestamp()})])}catch(e){toast(errMsg(e))}
 }
 async function sendReport(reason){
   const t=mem.pm;
@@ -1424,7 +1428,7 @@ const zlink=(href,t)=>`<a class="mrow linkrow" target="_blank" rel="noopener" hr
 const myPosts=()=>S.posts.filter(p=>p.authorId===S.uid);
 const favIds=()=>SG().fav||[];
 /* ---- helpers used by the rest of the app ---- */
-const waA=(p,u)=>(p.authorId!==S.uid&&uset(p.authorId).noshare)?'':`<a class="wa" target="_blank" rel="noopener" href="${shareURL(p.cap,u)}" aria-label="Share on WhatsApp">${ic('share')}</a>`;
+const waA=(p,u)=>(p.authorId!==S.uid&&uset(p.authorId).noshare)?'':`<button type="button" class="wa" data-shr="${p.id}" aria-label="Share">${ic('share')}</button>`;
 const favBtn=p=>`<button data-fav="${p.id}" class="${favIds().includes(p.id)?'liked':''}" aria-label="Save">${ic('save')}</button>`;
 const trLink=t=>(uset(S.uid).trbtn&&t)?` <a class="trl" target="_blank" rel="noopener" href="https://translate.google.com/?sl=auto&tl=${uset(S.uid).trl||'hi'}&text=${encodeURIComponent(t)}&op=translate">Translate</a>`:'';
 function vsrc(u){const s=SG(),q=s.dsave?'low':(s.pq||'auto');if(!u||u.indexOf('/upload/')<0)return u;
@@ -1473,7 +1477,7 @@ function nfSheet(){
 const ZP={
  xpost:()=>zinfo('Post karne ke baad kya karein?')+ztog('xp','Post ke baad WhatsApp share dikhao','Har nayi photo, clip ya video ke baad share ka button aayega.'),
  live:()=>zinfo('Party Room ki settings.')+ztogd('rgift','Gift lena','Band karoge to koi aapko room mein gift nahin bhej payega.')+ztog('rmute','Room mein mic mute se shuru karo','Seat par jaate hi mic band rahega, aap khud khologe.'),
- share:()=>zinfo('Aapki posts ko doosre kaise use kar sakte hain.')+ztog('noshare','WhatsApp share band karo','Doosron ko aapki posts par share ka button nahin dikhega.'),
+ share:()=>zinfo('Aapki posts ko doosre kaise use kar sakte hain.')+ztog('noshare','Share band karo','Doosron ko aapki posts par share ka button nahin dikhega.'),
  fav:()=>{const ids=favIds(),ps=ids.map(id=>S.posts.find(p=>p.id===id)).filter(Boolean);
    return zinfo('Photo ke neeche \ud83d\udd16 dabao, wo yahan save ho jayegi.')+(ps.length?`<div class="pgrid">${ps.map(p=>`<div class="ptile">${okImg(p.img)?`<img alt="Saved photo" src="${p.img}">`:'<div class="pt0">\ud83d\udcf7</div>'}<button class="favx" data-fav="${p.id}" aria-label="Hatao">\u2715</button></div>`).join('')}</div>`:'<div class="empty">Abhi kuch save nahin kiya.</div>')},
  cprefs:()=>{const pc=SG().pc||[],hc=SG().hc||[];const cs=CATS.slice(1);
@@ -2294,7 +2298,7 @@ app.addEventListener('click',e=>{
 
 /* ---------- RK_BACK: phone Back button goes one step at a time ---------- */
 const BK={d:0,last:null,pop:false,skip:0},TH=[];
-const BK_OV=['stm','stv','stn','cam','ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
+const BK_OV=['xov','stm','stv','stn','cam','ped','cpost','pm','del','edit','xshare','nc','geo','earn','deal','kit','nf','play','inv','set','about','menu','sheet'];
 const bkOv=()=>BK_OV.filter(k=>mem[k]);
 function bkSync(){
   if(!S.uid||!S.me)return;
@@ -2315,7 +2319,7 @@ window.addEventListener('popstate',()=>{
   BK.d=Math.max(0,BK.d-1);BK.pop=true;
   try{
     const ov=bkOv();
-    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='cam'&&window.__camx)window.__camx();if(k==='stv'&&window.__stvx)window.__stvx();if(k==='stm'&&window.__stmx)window.__stmx();if(k==='stn'&&window.__stnx)window.__stnx();if(k==='sheet')mem.big=null}
+    if(ov.length){const k=ov[0];mem[k]=(k==='play')?null:false;if(k==='ped'&&window.__pedx)window.__pedx();if(k==='cam'&&window.__camx)window.__camx();if(k==='stv'&&window.__stvx)window.__stvx();if(k==='stm'&&window.__stmx)window.__stmx();if(k==='xov'&&window.__xovx)window.__xovx();if(k==='stn'&&window.__stnx)window.__stnx();if(k==='sheet')mem.big=null}
     else if(mem.thread){closeThread()}
     else if(TH.length){S.tab=TH.pop()}
     render(true);
@@ -3096,6 +3100,144 @@ app.addEventListener('click',e=>{
 .cmpin{font-size:11px;font-weight:800;color:#12a594}
 .cmacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .cmacts button,.cmtog{border:1px solid var(--line,#d5e2e0);background:var(--soft,#eef5f4);color:inherit;border-radius:99px;padding:7px 14px;font-weight:700;font-size:12px}
+`;document.head.appendChild(st)}
+
+/* ---------- RK_SHARE: share sheet, post card in chat, chat header actions ---------- */
+function xov(cls,html,onclick){
+  if(window.__xovx){window.__xovx()}
+  const o=document.createElement('div');o.id='xov';o.className='xov '+cls;o.innerHTML=html;document.body.appendChild(o);
+  const close=()=>{mem.xov=false;window.__xovx=null;o.querySelectorAll('video').forEach(v=>v.pause());o.remove()};
+  const shut=()=>{close();render(true)};
+  o.onclick=e=>{if(e.target===o||e.target.closest('[data-x]')){shut();return}onclick&&onclick(e,o,close,shut)};
+  window.__xovx=close;mem.xov=true;render(true);return o;
+}
+const PC={},pcBusy=new Set();
+const postFind=id=>(S.posts||[]).find(p=>p.id===id)||PC[id];
+async function postGet(id){
+  const f=postFind(id);if(f!==undefined)return f;
+  for(const c of ['posts','pposts']){
+    try{const d=await getDoc(doc(db,c,id));if(d.exists()){PC[id]={id,_c:c,...d.data()};return PC[id]}}catch(_){}
+  }
+  return PC[id]=null;
+}
+const postThumb=p=>okImg(p.img)?p.img:okVid(p.vid)?esc(thumbOf(p.vid)):'';
+const postOk=p=>p&&p.kind!=='story'&&!(S.blocked||{})[p.authorId];
+function pcard(x){
+  const p=postFind(x.pid),mine=x.senderId===S.uid?'me':'them';
+  if(p===undefined&&!pcBusy.has(x.pid)){pcBusy.add(x.pid);postGet(x.pid).then(()=>{pcBusy.delete(x.pid);thrPaint()})}
+  if(!postOk(p))return `<div class="pcard ${mine} gone">${p===undefined?'Post aa rahi hai...':'Ye post ab nahin dikh sakti'}</div>`;
+  const u=user(p.authorId),th=postThumb(p);
+  return `<button type="button" class="pcard ${mine}" data-popen="${esc(p.id)}"><span class="pchead">${avatar(u,24)}<b>${esc(u.handle)}</b></span><span class="pcimg">${th?`<img alt="" src="${th}">`:''}${p.vid?'<i>\u25b6</i>':''}</span>${p.cap?`<small>${esc(String(p.cap).slice(0,60))}</small>`:''}</button>`;
+}
+function thrHTML(u,msgs){
+  const top=`<div class="thinfo">${avatar(u,76)}<b>${esc(u.name)}</b><small>@${esc(u.handle)}</small><div class="thacts"><button type="button" data-th-prof="${u.id}"><i>\ud83d\udc64</i>Profile</button><button type="button" data-th-safe="1"><i>\ud83d\udee1\ufe0f</i>Safety tips</button><button type="button" data-th-block="${u.id}"><i>\ud83d\udeab</i>Block</button></div></div>`;
+  return top+(msgs.length?msgs.map(x=>x.pid?pcard(x):`<div class="bub ${x.senderId===S.uid?'me':'them'}">${esc(x.text)}</div>`).join(''):`<div class="empty">Say hi to ${esc(u.name.split(' ')[0])} \ud83d\udc4b</div>`);
+}
+/* only the message list is repainted, so the keyboard stays open and new messages still show */
+function thrPaint(){
+  if(!mem.thread)return;const box=document.getElementById('msgs');if(!box){rr();return}
+  box.innerHTML=thrHTML(user(mem.thread),mem.msgs||[]);
+  const down=()=>{box.scrollTop=box.scrollHeight;const l=box.lastElementChild;if(l&&(mem.msgs||[]).length&&box.scrollHeight<=box.clientHeight+2)l.scrollIntoView({block:'nearest'})};
+  down();box.querySelectorAll('img').forEach(i=>{if(!i.complete)i.onload=down});
+}
+async function postShow(id){
+  const p=await postGet(id);
+  if(!postOk(p)){toast('Ye post ab nahin dikh sakti');return}
+  const u=user(p.authorId);
+  xov('pview',`<div class="xtop"><button data-x aria-label="Close">\u2715</button>${avatar(u,34)}<b>${esc(u.handle)}</b></div><div class="xmid">${okImg(p.img)?`<img alt="Post" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" controls autoplay playsinline></video>`:''}</div>${p.cap?`<div class="xcap">${esc(p.cap)}</div>`:''}`);
+}
+function shareOpen(id){
+  const p=postFind(id);if(!p)return;
+  const priv=p._c==='pposts',link=appURL()+'?p='+encodeURIComponent(id),text='Relsh Klik par ye dekho: '+link;
+  const rank=u=>{const c=(S.chats||[]).find(c=>(c.members||[]).includes(u.id));return c?ms(c.updatedAt):0};
+  const people=otherUsers().filter(u=>!(S.blocked||{})[u.id]&&uset(u.id).msgw!=='none').sort((a,b)=>rank(b)-rank(a));
+  const opt=(k,ico,name,col)=>`<button type="button" data-o="${k}"><i style="background:${col}">${ico}</i><span>${name}</span></button>`;
+  const out=priv?'':(p.kind==='long'?'':opt('story','\u2795','Story','#14b8a6'))+opt('wa','\ud83d\udcac','WhatsApp','#1f9d55')+opt('sms','\u2709\ufe0f','SMS','#3461c9')+opt('fb','<b>f</b>','Facebook','#2a5db0')+opt('copy','\ud83d\udd17','Copy link','#6b7a86')+(navigator.share?opt('more','\u22ef','Aur','#10212b'):'');
+  const o=xov('shs',`<div class="shbox"><div class="shtop"><input type="search" id="shq" placeholder="Search" aria-label="Log dhundho"><button data-x aria-label="Close">\u2715</button></div><div class="shgrid">${people.length?people.map(u=>`<button type="button" class="shp" data-u="${u.id}" data-k="${esc((u.name+' '+u.handle).toLowerCase()).replace(/"/g,'&quot;')}">${avatar(u,66)}<span>${esc(u.name)}</span></button>`).join(''):'<p class="sngnote">Abhi koi aur nahin juda hai.</p>'}</div><div class="shrow">${out||'<span class="small">Private post sirf chat mein bhej sakte ho.</span>'}</div></div>`,async(e,o,close,shut)=>{
+    const who=e.target.closest('[data-u]');
+    if(who){
+      if(who.classList.contains('sent'))return;who.classList.add('sent');
+      const uid=who.dataset.u,cid=chatId(S.uid,uid);
+      try{await setDoc(doc(db,'chats',cid),{members:[S.uid,uid],last:'\ud83d\udcce Post bheji',updatedAt:serverTimestamp()},{merge:true});
+        await addDoc(collection(db,'chats',cid,'messages'),{senderId:S.uid,pid:id,text:'\ud83d\udcce Post',createdAt:serverTimestamp()});toast('Bhej diya \u2714')}
+      catch(er){who.classList.remove('sent');toast(errMsg(er))}
+      return;
+    }
+    const b=e.target.closest('[data-o]');if(!b)return;const k=b.dataset.o;
+    if(k==='wa')window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+    else if(k==='fb')window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link),'_blank','noopener');
+    else if(k==='sms')location.href='sms:?body='+encodeURIComponent(text);
+    else if(k==='more')navigator.share({text,url:link}).catch(()=>{});
+    else if(k==='copy')navigator.clipboard.writeText(link).then(()=>toast('Link copy ho gaya'),()=>toast('Link copy nahin hua'));
+    else if(k==='story'){
+      if(b.dataset.busy)return;b.dataset.busy='1';
+      const d=okImg(p.img)?{img:p.img}:{vid:p.vid};
+      try{await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:p.authorId===S.uid?String(p.cap||'').slice(0,100):'@'+user(p.authorId).handle+' ki post',kind:'story',createdAt:serverTimestamp()});toast('Story lag gayi \u2714');shut()}catch(er){delete b.dataset.busy;toast(errMsg(er))}
+    }
+  });
+  o.querySelector('#shq').oninput=e=>{const q=e.target.value.trim().toLowerCase();o.querySelectorAll('.shp').forEach(x=>{x.hidden=!!q&&!x.dataset.k.includes(q)})};
+}
+function profShow(uid){
+  const u=user(uid),list=(S.posts||[]).filter(p=>p.authorId===uid&&visible(p));
+  xov('prof',`<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>@${esc(u.handle)}</b></div><div class="thinfo">${avatar(u,96)}<b>${esc(u.name)}</b>${u.bio?`<small>${esc(u.bio)}</small>`:''}<button type="button" class="cbtn solid" data-f="1">${fbl(uid)}</button></div><div class="pgrid">${list.length?list.map(p=>`<button type="button" data-p="${esc(p.id)}">${postThumb(p)?`<img alt="" src="${postThumb(p)}">`:''}</button>`).join(''):'<p class="sngnote">Abhi koi post nahin.</p>'}</div>`,async(e,o)=>{
+    const g=e.target.closest('[data-p]');if(g){postShow(g.dataset.p);return}
+    const f=e.target.closest('[data-f]');if(f){await toggleFollow(uid);f.textContent=fbl(uid)}
+  });
+}
+const safeShow=()=>xov('safe',`<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Safety tips</b></div><ul><li>OTP, password ya bank ki jaankari kisi ko mat bhejo.</li><li>Paise, inaam ya naukri ke naam par paise mangne walon se bacho.</li><li>Anjaan link par click mat karo.</li><li>Koi pareshan kare to Block karo aur Report karo.</li></ul>`);
+document.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if((b=t.closest('[data-shr]'))){e.preventDefault();shareOpen(b.dataset.shr);return}
+  if((b=t.closest('[data-popen]'))){postShow(b.dataset.popen);return}
+  if((b=t.closest('[data-th-prof]'))){profShow(b.dataset.thProf);return}
+  if(t.closest('[data-th-safe]')){safeShow();return}
+  if((b=t.closest('[data-th-block]'))){if(!b.dataset.sure){b.dataset.sure='1';b.innerHTML='<i>\ud83d\udeab</i>Pakka block?';return}blockUser(b.dataset.thBlock);return}
+  if((b=t.closest('[data-emo]'))){const i=document.getElementById('cmi');if(i&&i.value.length<118)i.value+=b.dataset.emo}
+});
+/* a shared link (?p=id) opens that post after login */
+{const pid=new URLSearchParams(location.search).get('p');if(pid&&/^[\w-]{1,60}$/.test(pid)){let n=0;const t=setInterval(()=>{if(S.uid&&S.me){clearInterval(t);setTimeout(()=>postShow(pid),1200)}else if(++n>600)clearInterval(t)},500)}}
+{const st=document.createElement('style');st.textContent=`
+body:has(#mf) #ghf,body:has(#mf) #gvf,body:has(.xov) #ghf,body:has(.xov) #gvf{display:none!important}
+.wa{background:none;border:0;color:inherit;padding:0;cursor:pointer}
+.thinfo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;text-align:center;align-self:stretch;flex:none}
+.thinfo .av{border-radius:50%}.thinfo small{opacity:.65}
+.thacts{display:flex;gap:18px;margin-top:8px}
+.thacts button{background:none;border:0;color:inherit;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px}
+.thacts i{width:46px;height:46px;border-radius:50%;background:var(--soft,#eef5f4);display:grid;place-items:center;font-style:normal;font-size:20px}
+.pcard{display:flex;flex-direction:column;width:200px;max-width:70%;border:1px solid var(--line,#d5e2e0);background:var(--soft,#eef5f4);color:inherit;border-radius:18px;overflow:hidden;padding:0;text-align:left;flex:none;margin:3px 0}
+.pcard.me{align-self:flex-end;margin-left:auto}.pcard.them{align-self:flex-start;margin-right:auto}
+.pcard.gone{padding:14px;font-size:13px;opacity:.7}
+.pchead{display:flex;align-items:center;gap:6px;padding:8px;font-size:12px}
+.pcimg{display:block;position:relative;aspect-ratio:3/4;background:#10212b}
+.pcimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pcimg i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;color:#fff;font-size:34px;text-shadow:0 2px 8px #000}
+.pcard small{padding:6px 10px;display:block}
+.cmline .av{flex:none;border-radius:50%}
+.cmemo{display:flex;justify-content:space-between;padding:6px 0}
+.cmemo button{background:none;border:0;font-size:24px;padding:4px 2px}
+.xov{position:fixed;inset:0;max-width:600px;margin:0 auto;z-index:6800;display:flex;flex-direction:column;background:var(--bg,#f3f9f8);color:var(--fg,#10212b);overflow-y:auto}
+.xtop{display:flex;align-items:center;gap:10px;padding:10px 12px;flex:none}
+.xtop button,.shtop button{width:38px;height:38px;flex:none;border-radius:50%;border:0;background:rgba(127,127,127,.2);color:inherit;font-weight:700}
+.xov.pview{background:#000;color:#fff;overflow:hidden}
+.xmid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.xmid img,.xmid video{width:100%;height:100%;object-fit:contain}
+.xcap{padding:12px 16px max(16px,env(safe-area-inset-bottom,0px))}
+.xov.safe ul{padding:0 24px 0 36px;line-height:1.7}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.pgrid button{aspect-ratio:1;border:0;padding:0;background:#10212b}.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid p{grid-column:1/-1}
+.xov.shs{background:rgba(0,0,0,.5);justify-content:flex-end;overflow:hidden}
+.shbox{height:72%;display:flex;flex-direction:column;background:var(--bg,#f3f9f8);border-radius:22px 22px 0 0;padding-top:12px}
+.shtop{display:flex;gap:8px;padding:0 12px;align-items:center}
+.shtop input{flex:1;min-width:0;height:44px;border:0;border-radius:14px;padding:0 16px;background:var(--soft,#e6efee);color:inherit;font-size:15px}
+.shgrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px;align-content:start;padding:14px 8px}
+.shp{background:none;border:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;position:relative}
+.shp[hidden]{display:none}.shp .av{border-radius:50%}
+.shp span{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shp.sent::after{content:'\u2713';position:absolute;top:0;right:14px;width:24px;height:24px;border-radius:50%;background:#14b8a6;color:#fff;display:grid;place-items:center;font-weight:800}
+.shrow{display:flex;gap:14px;overflow-x:auto;padding:12px 12px max(14px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#d5e2e0)}
+.shrow button{flex:none;background:none;border:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;min-width:58px}
+.shrow i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;color:#fff}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
