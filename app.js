@@ -218,11 +218,34 @@ function chatView(){
      <form class="mform" id="mf"><input id="mi" maxlength="300" placeholder="Message" autocomplete="off" aria-label="Message"><button class="btn" type="submit" aria-label="Send">${ic('send').replace('<svg','<svg style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2"')}</button></form></div>`;
   }
   const chats=S.chats.filter(c=>c.last).sort((a,b)=>ms(b.updatedAt)-ms(a.updatedAt)).map(c=>({c,u:user(c.members.find(x=>x!==S.uid))})).filter(x=>!S.blocked[x.u.id]);
-  const others=otherUsers();
-  return `<div class="mhead"><h2>Messages</h2><button class="cbtn solid" id="newchat">+ New Chat</button></div>`+
-   (chats.length?chats.map(x=>`<button class="row" data-th="${x.u.id}">${avatar(x.u,48)}<div class="grow"><b>${esc(x.u.name)}</b><small>${esc(x.c.last)}</small></div></button>`).join(''):`<div class="empty">No chats yet. Tap New Chat to say hi.</div>`)+
-   `<div class="sec" id="startchat">Start a chat</div>`+(others.length?others.map(u=>`<button class="row" data-th="${u.id}">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div></button>`).join(''):'<div class="empty">Nobody else has joined yet. Invite friends with WhatsApp!</div>');
+  const inChat=new Set(chats.map(x=>x.u.id)),others=otherUsers().filter(u=>!inChat.has(u.id));
+  const q=(mem.mq||'').trim().toLowerCase();
+  const row=(u,sub,when)=>{const k=(u.name+' '+u.handle).toLowerCase();return `<button class="mrowc" data-th="${u.id}" data-k="${esc(k).replace(/"/g,'&quot;')}" ${q&&!k.includes(q)?'hidden':''}>${avatar(u,54)}<span class="grow"><b>${esc(u.name)}</b><small>${esc(sub)}</small></span>${when?`<em>${when}</em>`:''}</button>`};
+  return `<div class="mhead"><h2>Messages</h2><button class="cbtn solid" id="newchat">+ New Chat</button></div>
+   <input class="msearch" id="msq" type="search" placeholder="Search" aria-label="Chat dhundho" value="${esc(mem.mq||'').replace(/"/g,'&quot;')}">
+   <div class="stround">${stStrip()}</div>`+
+   (chats.length?chats.map(x=>row(x.u,x.c.last,x.c.updatedAt?ago(x.c.updatedAt):'')).join(''):`<div class="empty">No chats yet. Tap New Chat to say hi.</div>`)+
+   (others.length?`<div class="sec" id="startchat">Start a chat</div>`+others.map(u=>row(u,'@'+u.handle,'')).join(''):'');
 }
+document.addEventListener('input',e=>{
+  if(e.target.id!=='msq')return;mem.mq=e.target.value;const q=mem.mq.trim().toLowerCase();
+  document.querySelectorAll('.mrowc').forEach(r=>{r.hidden=!!q&&!r.dataset.k.includes(q)});
+});
+{const st=document.createElement('style');st.textContent=`
+.msearch{display:block;width:calc(100% - 24px);margin:4px 12px;box-sizing:border-box;height:44px;border-radius:14px;border:0;padding:0 16px;font-size:15px;background:var(--soft,#eef5f4);color:inherit}
+.stround .stbar{gap:12px;padding:10px 12px 6px}
+.stround button.stile{width:68px;height:88px;border:0;border-radius:0;background:none;overflow:visible;color:inherit}
+.stround button.stile img{width:68px;height:68px;border-radius:50%;box-sizing:border-box;border:3px solid var(--line,#d5e2e0);padding:2px}
+.stround button.stile.new img{border-color:#ff5a4f}
+.stround button.stile span{position:absolute;left:0;right:0;bottom:0;padding:0;background:none;text-align:center;font-size:11px}
+.stround button.stile:not(:has(img)):not(.add)::before{content:'';display:block;width:68px;height:68px;border-radius:50%;background:linear-gradient(160deg,#10212b,#14b8a6)}
+.stround button.stile.add i{width:68px;height:68px;box-sizing:border-box;border:2px dashed #14b8a6;border-radius:50%;display:grid;place-items:center;margin:0 0 20px}
+.mrowc{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:inherit;text-align:left;padding:9px 14px}
+.mrowc[hidden]{display:none}
+.mrowc .av{border-radius:50%}
+.mrowc .grow{flex:1;min-width:0}.mrowc b,.mrowc small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrowc small{opacity:.65;font-size:13px}.mrowc em{font-style:normal;font-size:12px;opacity:.55;flex:none}
+`;document.head.appendChild(st)}
 function personRow(u,extra=''){const f=S.following[u.id];
   return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)} · ${esc((u.cats||[]).slice(0,2).join(', '))}</small></div><button class="cbtn ${f?'on':''}" data-fol="${u.id}">${fbl(u.id)}</button>${extra}</div>`}
 function resultsHTML(q){
@@ -328,7 +351,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v62</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v63</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
