@@ -365,7 +365,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v68</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v69</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${LOGOIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -3169,7 +3169,7 @@ function shareOpen(id){
   const people=otherUsers().filter(u=>!(S.blocked||{})[u.id]&&uset(u.id).msgw!=='none').sort((a,b)=>rank(b)-rank(a));
   const opt=(k,ico,name,col)=>`<button type="button" data-o="${k}"><i style="background:${col}">${ico}</i><span>${name}</span></button>`;
   const out=priv?'':(p.kind==='long'?'':opt('story','\u2795','Story','#14b8a6'))+opt('wa','\ud83d\udcac','WhatsApp','#1f9d55')+opt('sms','\u2709\ufe0f','SMS','#3461c9')+opt('fb','<b>f</b>','Facebook','#2a5db0')+opt('copy','\ud83d\udd17','Copy link','#6b7a86')+(navigator.share?opt('more','\u22ef','Aur','#10212b'):'');
-  const o=xov('shs',`<div class="shbox"><div class="shtop"><input type="search" id="shq" placeholder="Search" aria-label="Log dhundho"><button data-x aria-label="Close">\u2715</button></div><div class="shgrid">${people.length?people.map(u=>`<button type="button" class="shp" data-u="${u.id}" data-k="${esc((u.name+' '+u.handle).toLowerCase()).replace(/"/g,'&quot;')}">${avatar(u,66)}<span>${esc(u.name)}</span></button>`).join(''):'<p class="sngnote">Abhi koi aur nahin juda hai.</p>'}</div><div class="shsend" hidden><input id="shmsg" maxlength="200" placeholder="Message likho (chaho to)"><button type="button" data-send="1">Bhejo</button></div><div class="shrow">${out||'<span class="small">Private post sirf chat mein bhej sakte ho.</span>'}</div></div>`,async(e,o,close,shut)=>{
+  const o=xov('shs',`<div class="shbox"><div class="shtop"><input type="search" id="shq" placeholder="Search" aria-label="Log dhundho"><button data-x aria-label="Close">\u2715</button></div><div class="shgrid">${people.length?people.map(u=>`<button type="button" class="shp" data-u="${u.id}" data-k="${esc((u.name+' '+u.handle).toLowerCase()).replace(/"/g,'&quot;')}">${avatar(u,66)}<span>${esc(u.name)}</span></button>`).join(''):'<p class="sngnote">Abhi koi aur nahin juda hai.</p>'}</div><div class="shsend" hidden><input id="shmsg" maxlength="200" placeholder="Message likho (chaho to)"><button type="button" data-send="1">Bhejo</button></div><div class="shstory" hidden>${postThumb(p)?`<img alt="" src="${postThumb(p)}">`:''}<span>Is post ko apni story par lagayein?</span><button type="button" class="no" data-sno="1">Rehne do</button><button type="button" data-syes="1">Story lagao</button></div><div class="shrow">${out||'<span class="small">Private post sirf chat mein bhej sakte ho.</span>'}</div></div>`,async(e,o,close,shut)=>{
     const who=e.target.closest('[data-u]');
     if(who){
       who.classList.toggle('sent');const n=o.querySelectorAll('.shp.sent').length;
@@ -3189,17 +3189,22 @@ function shareOpen(id){
       if(err){sb.disabled=false;sb.textContent='Dobara bhejo';toast(errMsg(err))}else{toast(ok>1?ok+' logon ko bhej diya \u2714':'Bhej diya \u2714');shut()}
       return;
     }
+    const st=o.querySelector('.shstory');
+    if(e.target.closest('[data-sno]')){st.hidden=true;o.querySelector('.shrow').hidden=false;return}
+    const yes=e.target.closest('[data-syes]');
+    if(yes){
+      if(yes.disabled)return;yes.disabled=true;yes.textContent='Lag rahi...';
+      const d=okImg(p.img)?{img:p.img}:{vid:p.vid};
+      try{await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:p.authorId===S.uid?String(p.cap||'').slice(0,100):'@'+user(p.authorId).handle+' ki post',kind:'story',createdAt:serverTimestamp()});toast('Story lag gayi \u2714');shut()}catch(er){yes.disabled=false;yes.textContent='Story lagao';toast(errMsg(er))}
+      return;
+    }
     const b=e.target.closest('[data-o]');if(!b)return;const k=b.dataset.o;
     if(k==='wa')window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
     else if(k==='fb')window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link),'_blank','noopener');
     else if(k==='sms')location.href='sms:?body='+encodeURIComponent(text);
     else if(k==='more')navigator.share({text,url:link}).catch(()=>{});
     else if(k==='copy')navigator.clipboard.writeText(link).then(()=>toast('Link copy ho gaya'),()=>toast('Link copy nahin hua'));
-    else if(k==='story'){
-      if(b.dataset.busy)return;b.dataset.busy='1';
-      const d=okImg(p.img)?{img:p.img}:{vid:p.vid};
-      try{await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:p.authorId===S.uid?String(p.cap||'').slice(0,100):'@'+user(p.authorId).handle+' ki post',kind:'story',createdAt:serverTimestamp()});toast('Story lag gayi \u2714');shut()}catch(er){delete b.dataset.busy;toast(errMsg(er))}
-    }
+    else if(k==='story'){st.hidden=false;o.querySelector('.shrow').hidden=true}
   });
   o.querySelector('#shq').oninput=e=>{const q=e.target.value.trim().toLowerCase();o.querySelectorAll('.shp').forEach(x=>{x.hidden=!!q&&!x.dataset.k.includes(q)})};
 }
@@ -3321,6 +3326,15 @@ const st=document.createElement('style');st.textContent=`
 .fchips{position:sticky;top:0;z-index:15;background:var(--bg);transition:transform .22s,opacity .18s}
 body.hidebars:has(.fchips) .top{max-height:0;min-height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;border-width:0;overflow:hidden;pointer-events:none}
 body.hidebars .fchips{transform:translateY(-110%);opacity:0;pointer-events:none}
+`;document.head.appendChild(st)}
+
+{const st=document.createElement('style');st.textContent=`
+.shstory{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 12px max(14px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#d5e2e0)}
+.shstory[hidden]{display:none}
+.shstory img{width:44px;height:58px;object-fit:cover;border-radius:8px}
+.shstory span{flex:1;min-width:140px;font-weight:700;font-size:13px}
+.shstory button{flex:1;height:46px;border:0;border-radius:99px;background:#ff5a4f;color:#fff;font-weight:800;font-size:15px}
+.shstory button.no{background:var(--soft,#e6efee);color:inherit}
 `;document.head.appendChild(st)}
 
 /* ---------- start ---------- */
