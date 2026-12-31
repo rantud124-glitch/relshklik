@@ -366,7 +366,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v74</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v75</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -882,7 +882,7 @@ function setSheet(){
   const k=mem.set;
   if(k==='root'){
     const live=i=>!!i[2];
-    return sheet(head('Settings','zclose')+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><b>${i[1]}</b></span>${zmark(i,live(i))}</button>`).join('')).join(''));
+    return sheet(head('Settings','zclose')+`<a class="zrow" id="zmail" href="mailto:rantu7948@gmail.com?subject=Relsh%20Klik%20-%20Contact" style="text-decoration:none;color:inherit"><span><b>\u2709\ufe0f Contact us</b><small style="display:block;user-select:all">rantu7948@gmail.com</small></span><span class="small" aria-hidden="true">\u203a</span></a>`+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><b>${i[1]}</b></span>${zmark(i,live(i))}</button>`).join('')).join(''));
   }
   const all=[];SET_GROUPS.forEach(g=>g[1].forEach(i=>all.push(i)));
   const it=all.find(i=>(i[2]||'s'+i[0])===k)||[0,'Settings'];
