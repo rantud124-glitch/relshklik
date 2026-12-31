@@ -118,11 +118,34 @@ service cloud.firestore {
     }
 
     match /rooms/{roomId} {
+      function isHost() { return signedIn() && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId == request.auth.uid; }
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.hostId == request.auth.uid;
-      allow update, delete: if signedIn();
-      match /{sub}/{docId} {
-        allow read, write: if signedIn();
+      allow create: if signedIn() && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'topic', 'lang', 'hostId', 'createdAt', 'lastActive'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100;
+      allow update: if signedIn() && request.resource.data.hostId == resource.data.hostId
+        && (resource.data.hostId == request.auth.uid
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActive'])
+            && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))));
+      allow delete: if signedIn() && (resource.data.hostId == request.auth.uid || isAdmin()
+        || resource.data.lastActive < request.time.toMillis() - 180000);
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow create: if isOwner(uid);
+        allow update: if (isOwner(uid) && (resource.data.get('kick', false) == false || request.resource.data.get('kick', false) == true))
+          || (isHost() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kick']));
+        allow delete: if isOwner(uid) || isHost();
+      }
+      match /messages/{messageId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.get('text', '').size() <= 200;
+        allow delete: if isHost() || isAdmin();
+      }
+      match /signals/{signalId} {
+        allow read, delete: if signedIn() && resource.data.to == request.auth.uid;
+        allow create: if signedIn() && request.resource.data.from == request.auth.uid;
       }
     }
 
