@@ -102,8 +102,8 @@ async function googleLogin(){
   }
 }
 function authView(){
-  if(mem.step==='boot'){return `<div class="welcome"><div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div><p>App khul raha hai...</p></div>`}
-  if(mem.step==='wait'){return `<div class="welcome"><div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div><h1>Connect ho raha hai...</h1><p>Internet dhima hai. Aap logged in ho, bas thoda ruko. Khud dobara koshish ho rahi hai.</p><div class="wcard"><button class="gbtn" id="retryload"><span>Abhi dobara koshish karo</span></button></div></div>`}
+  if(mem.step==='boot'){return `<div class="welcome"><div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div><p>Opening the app...</p></div>`}
+  if(mem.step==='wait'){return `<div class="welcome"><div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div><h1>Connecting...</h1><p>Your internet is slow. You are logged in, just wait a little. Retrying automatically.</p><div class="wcard"><button class="gbtn" id="retryload"><span>Try again now</span></button></div></div>`}
   if(mem.step==='login'){
     return `<div class="welcome"><div class="wave" aria-hidden="true"></div>
     <div class="wbrand">${LOGO(76)}<b>Relsh<br>Klik</b></div>
@@ -183,7 +183,7 @@ function postHTML(p){
   const f=S.following[p.authorId];
   return `<article class="post"><div class="phead">${avatar(u,40)}<div style="flex:1;min-width:0"><b>${esc(u.handle)}${bdg(p.authorId)}</b><small>${esc(p.cat)} · ${ago(p.createdAt)}${sponTag(p)}</small></div>
    ${mine?'':`<button class="cbtn ${f?'on':''}" data-fol="${p.authorId}">${fbl(p.authorId)}</button>`}<button class="dots" data-pm="${p.id}" aria-label="More">⋯</button></div>
-   <div class="art">${art}${p.aud&&okVid(p.aud)?`<button class="pmus" data-aud="${p.aud}" aria-label="Music chalao">\u266b</button>`:''}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
+   <div class="art">${art}${p.aud&&okVid(p.aud)?`<button class="pmus" data-aud="${p.aud}" aria-label="Play music">\u266b</button>`:''}<span class="tag">${ic('note')}${esc(p.cat)}</span></div>
    <div class="pact"><button data-like="${p.id}" class="${m.liked?'liked':''}" aria-label="Spark">${ic('spark')}<span>${fl(m.likes)}</span></button>
    <button data-cm="${p.id}" aria-label="Thoughts">${ic('cmt')}<span>${m.comments}</span></button>
    ${waA(p,u)}${favBtn(p)}</div>
@@ -224,7 +224,7 @@ function chatView(){
   const q=(mem.mq||'').trim().toLowerCase();
   const row=(u,sub,when)=>{const k=(u.name+' '+u.handle).toLowerCase();return `<button class="mrowc" data-th="${u.id}" data-k="${esc(k).replace(/"/g,'&quot;')}" ${q&&!k.includes(q)?'hidden':''}>${avatar(u,54)}<span class="grow"><b>${esc(u.name)}</b><small>${esc(sub)}</small></span>${when?`<em>${when}</em>`:''}</button>`};
   return `<div class="mhead"><h2>Messages</h2><button class="cbtn solid" id="newchat">+ New Chat</button></div>
-   <input class="msearch" id="msq" type="search" placeholder="Search" aria-label="Chat dhundho" value="${esc(mem.mq||'').replace(/"/g,'&quot;')}">
+   <input class="msearch" id="msq" type="search" placeholder="Search" aria-label="Search chats" value="${esc(mem.mq||'').replace(/"/g,'&quot;')}">
    <div class="stround">${stStrip()}</div>`+
    (chats.length?chats.map(x=>row(x.u,x.c.last,x.c.updatedAt?ago(x.c.updatedAt):'')).join(''):`<div class="empty">No chats yet. Tap New Chat to say hi.</div>`)+
    (others.length?`<div class="sec" id="startchat">Start a chat</div>`+others.map(u=>row(u,'@'+u.handle,'')).join(''):'');
@@ -275,7 +275,7 @@ function exploreBody(q){
 }
 function exploreView(){
   return `<div class="sfield" style="margin-top:4px">${ic('search')}<input id="sq" type="search" autocomplete="off" placeholder="Search Relsh Klik..." aria-label="Search"><button class="fic" id="sfbtn" type="button" aria-label="Filter">${ic('filter')}</button></div>
-   <div class="chips" id="sflt" style="margin-top:8px;display:${mem.sfo?'flex':'none'}">${[['all','Sab'],['ppl','Log'],['pst','Posts'],['vid','Videos'],['ch','Channels']].map(([k,l])=>`<button class="chip ${(mem.sflt||'all')===k?'on':''}" data-sf="${k}">${l}</button>`).join('')}</div>
+   <div class="chips" id="sflt" style="margin-top:8px;display:${mem.sfo?'flex':'none'}">${[['all','All'],['ppl','People'],['pst','Posts'],['vid','Videos'],['ch','Channels']].map(([k,l])=>`<button class="chip ${(mem.sflt||'all')===k?'on':''}" data-sf="${k}">${l}</button>`).join('')}</div>
    <div class="chips" style="margin-top:8px">${XCATS.map(c=>`<button class="chip ${(mem.xcat||'Trending')===c?'on':''}" data-xs="${c}">${c}</button>`).join('')}</div><div id="sres">${exploreBody('')}</div>`;
 }
 function profileView(){
@@ -284,7 +284,7 @@ function profileView(){
   const myVids=S.posts.filter(p=>p.authorId===S.uid&&p.kind==='video'&&okVid(p.vid));
   const grid=mine.length?`<div class="pgrid">${mine.map(p=>{const c=ART[p.cat]||ART.Music;return `<div class="ptile">${okImg(p.img)?`<img alt="" src="${p.img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${c[1]},${c[2]})">${c[0]}</div>`}</div>`}).join('')}</div>`:
    `<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Create your first post</h3><p>Share your first moment on Relsh Klik.</p><button class="btn" id="fp">Create</button></div>`;
-  const hubCards=`<div class="sec">Your tools</div><button class="invcard" id="ebtn" style="background:linear-gradient(135deg,#0f766e,#14b8a6)"><span>💰 My earnings<small>Ad earnings from Stage videos, video by video</small></span><i>›</i></button><button class="invcard" id="dlbtn" style="background:linear-gradient(135deg,#7c3aed,#db2777)"><span>🤝 Brand Deals<small>Do brand projects, earn 80%</small></span><i>›</i></button><button class="invcard" id="mkbtn" style="background:linear-gradient(135deg,#0f766e,#2563eb)"><span>📄 Media Kit<small>Your profile card to show brands</small></span><i>›</i></button><button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Talk to friends on live voice</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite aur Kamao<small>${(S.me&&S.me.coins)||0} Spark Coins · bring friends, get rewards</small></span><i>›</i></button>`;
+  const hubCards=`<div class="sec">Your tools</div><button class="invcard" id="ebtn" style="background:linear-gradient(135deg,#0f766e,#14b8a6)"><span>💰 My earnings<small>Ad earnings from Stage videos, video by video</small></span><i>›</i></button><button class="invcard" id="dlbtn" style="background:linear-gradient(135deg,#7c3aed,#db2777)"><span>🤝 Brand Deals<small>Do brand projects, earn 80%</small></span><i>›</i></button><button class="invcard" id="mkbtn" style="background:linear-gradient(135deg,#0f766e,#2563eb)"><span>📄 Media Kit<small>Your profile card to show brands</small></span><i>›</i></button><button class="rmbtn2" id="rmbtn"><span>🎙️ Party Room<small>Talk to friends on live voice</small></span><i>›</i></button><button class="invcard" id="invbtn"><span>🎁 Invite and Earn<small>${(S.me&&S.me.coins)||0} Spark Coins · bring friends, get rewards</small></span><i>›</i></button>`;
   return hubSeg('me')+`<div class="pcard"><div class="banner"><button class="iconbtn" id="menu" aria-label="Menu">${ic('menu')}</button></div>
    <div class="pbody"><div class="pav" id="pav">${avatar(me,76)}<span class="pedit">${ic('plus')}</span></div><div class="pinfo"><h2>${esc(me.name)}</h2><div class="phandle">@${esc(me.handle)}${bdg(S.uid)}${(me.cats||[]).length?`<span class="pill">${ic('note')}${esc(me.cats[0])}</span>`:''}</div></div>
    <div class="pstats"><div><b>${mine.length}</b><small>${mine.length===1?'Post':'Posts'}</small></div><div><b>${fmt(S.followersN)}</b><small>Connections</small></div><div><b>${Object.keys(S.following).length}</b><small>Circle</small></div></div>
@@ -299,13 +299,13 @@ function createSheet(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
   const modes=`<div class="modes"><button data-mode="photo" class="${clip?'':'on'}">${ic('grid')}Photo</button><button data-mode="clip" class="${mem.cm==='clip'?'on':''}"><img src="${LOGOIMG}" alt="">Clip</button><button data-mode="long" class="${lg?'on':''}">${ic('stage')}Lambi</button></div>`;
   const media=clip?
-   `${bigCard()}${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Gallery</label>${lg?'<div class="small">10 minute tak, 100 MB tak. Badi video ho to quality kam karke banao.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
+   `${bigCard()}${mem.vurl?`<div class="vprev"><video src="${mem.vurl}" controls playsinline muted></video></div>`:`<div class="vpick"><img class="eimg" src="${LOGOIMG}" alt="">${lg?'':'<button class="btn" id="recbtn" type="button">Camera</button>'}<label class="btn ${lg?'':'ghost'}" for="vfile">Gallery</label>${lg?'<div class="small">Up to 10 minutes and 100 MB. If the video is big, lower its quality.</div>':''}<input type="file" id="vfile" hidden accept="video/*"></div>`}
     ${mem.vurl?`<button class="small" id="vclear" type="button">Remove this video</button>`:''}${CLOUD?'':'<div class="small">Video setup is not finished yet.</div>'}`:
-   `${(mem.medias||[]).length?`<div class="cbw"><img class="cbig" alt="Preview" src="${mem.medias[0]}"><button class="cedit" data-pedit="0" type="button">\u270e Edit</button></div>`:`<div class="cpick"><img class="eimg" src="${LOGOIMG}" alt=""><b>Nayi photo</b><div class="crow"><label class="btn" for="file">Gallery</label><label class="btn ghost" for="pcam">Camera</label></div></div>`}<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img data-pedit="${i}" alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length&&(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Aur photo':'Photo chuno'}</small></label>`:''}</div><div class="small">Ek post me 6 tak photo. Swipe karke dekhi ja sakti hain.</div><input type="file" id="file" hidden accept="image/*" multiple><input type="file" id="pcam" hidden accept="image/*" capture="environment">`;
+   `${(mem.medias||[]).length?`<div class="cbw"><img class="cbig" alt="Preview" src="${mem.medias[0]}"><button class="cedit" data-pedit="0" type="button">\u270e Edit</button></div>`:`<div class="cpick"><img class="eimg" src="${LOGOIMG}" alt=""><b>New photo</b><div class="crow"><label class="btn" for="file">Gallery</label><label class="btn ghost" for="pcam">Camera</label></div></div>`}<div class="mstrip">${(mem.medias||[]).map((x,i)=>`<div class="mth"><img data-pedit="${i}" alt="Preview" src="${x}"><button data-mrm="${i}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}${(mem.medias||[]).length&&(mem.medias||[]).length<6?`<label class="mth madd" for="file">+<small>${(mem.medias||[]).length?'Add photos':'Choose photo'}</small></label>`:''}</div><div class="small">Up to 6 photos in one post. Swipe to see them.</div><input type="file" id="file" hidden accept="image/*" multiple><input type="file" id="pcam" hidden accept="image/*" capture="environment">`;
   if(!clip)return photoSheet(modes);
   return sheet(head('Create','sx')+media+
    (lg?longForm():`<textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea><div class="small">Category</div><div class="pick" id="pc">${CATS.slice(1).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`)+`
-   ${(()=>{const k=upKind(),l=UP_LIM[k];return (typeof isAdmin==='function'&&isAdmin())?'':`<div class="small">Aaj ${upToday(k)}/${l} ho chuke${k==='clip'?' \u00b7 Clip 60 sec tak':''}</div>`})()}${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`+modes).replace('class="sheet"','class="sheet cfull"');
+   ${(()=>{const k=upKind(),l=UP_LIM[k];return (typeof isAdmin==='function'&&isAdmin())?'':`<div class="small">Today: ${upToday(k)}/${l} used${k==='clip'?' \u00b7 Clips up to 60 sec':''}</div>`})()}${sponBlock()}<button class="btn" id="share">${mem.busy?(clip?'Uploading...':'Posting...'):'Share'}</button>`+modes).replace('class="sheet"','class="sheet cfull"');
 }
 function cmRows(){
   const my=uset(S.uid),hw=my.hw||[],hide=[].concat(my.restr||[],my.muted||[]);
@@ -316,10 +316,10 @@ function cmRows(){
   const closed=!!(pp&&pp.nocm)||(pp&&!mineP&&uset(pp.authorId).cmw==='none');
   const row=(c,child)=>{
     const lk=Array.isArray(c.likes)?c.likes:[],on=lk.includes(S.uid);
-    return `<div class="cmrow ${child?'kid':''}">${c.id===pin&&!child?'<div class="cmpin">\ud83d\udccc Pinned</div>':''}<div class="cmline">${avatar(user(c.authorId),child?26:34)}<div><b>${esc(c.handle)}</b> <small>${ago(c.createdAt)}</small><p>${esc(c.text)}</p>${closed?'':`<button type="button" class="cmreply" data-creply="${esc(c.id)}">Reply</button>`}<button type="button" class="cmdot" data-cmo="${esc(c.id)}" aria-label="More">\u22ef</button></div><button type="button" class="cmlike ${on?'on':''}" data-clike="${esc(c.id)}" aria-label="Like"><i>${on?'\u2665':'\u2661'}</i><span>${lk.length||''}</span></button></div>${mem.cmo===c.id?`<div class="cmacts">${mineP&&!child?act('pin',c,c.id===pin?'Unpin':'Pin karo'):''}${mineP||c.authorId===S.uid?act('del',c,mem.cmsure===c.id?'Pakka delete?':'Delete'):''}${c.authorId!==S.uid?act('rep',c,'Report'):''}</div>`:''}</div>`};
+    return `<div class="cmrow ${child?'kid':''}">${c.id===pin&&!child?'<div class="cmpin">\ud83d\udccc Pinned</div>':''}<div class="cmline">${avatar(user(c.authorId),child?26:34)}<div><b>${esc(c.handle)}</b> <small>${ago(c.createdAt)}</small><p>${esc(c.text)}</p>${closed?'':`<button type="button" class="cmreply" data-creply="${esc(c.id)}">Reply</button>`}<button type="button" class="cmdot" data-cmo="${esc(c.id)}" aria-label="More">\u22ef</button></div><button type="button" class="cmlike ${on?'on':''}" data-clike="${esc(c.id)}" aria-label="Like"><i>${on?'\u2665':'\u2661'}</i><span>${lk.length||''}</span></button></div>${mem.cmo===c.id?`<div class="cmacts">${mineP&&!child?act('pin',c,c.id===pin?'Unpin':'Pin'):''}${mineP||c.authorId===S.uid?act('del',c,mem.cmsure===c.id?'Really delete?':'Delete'):''}${c.authorId!==S.uid?act('rep',c,'Report'):''}</div>`:''}</div>`};
   return list.filter(c=>!(c.rt&&ids.has(c.rt))).sort((a,b)=>(b.id===pin)-(a.id===pin)).map(c=>{
     const k=kids[c.id]||[],open=mem.copen&&mem.copen[c.id];
-    return row(c)+(k.length?`<button type="button" class="cmmore" data-cmore="${esc(c.id)}">\u2014 ${open?'Jawab chhupao':k.length+' jawab dekho'}</button>${open?k.map(x=>row(x,true)).join(''):''}`:'');
+    return row(c)+(k.length?`<button type="button" class="cmmore" data-cmore="${esc(c.id)}">\u2014 ${open?'Hide replies':k.length+' view replies'}</button>${open?k.map(x=>row(x,true)).join(''):''}`:'');
   }).join('');
 }
 function cmSheet(){
@@ -327,7 +327,7 @@ function cmSheet(){
   const pp=S.posts.find(x=>x.id===mem.cpost),mineP=!!pp&&pp.authorId===S.uid,pin=pp&&pp.pin;
   const rows=cmRows();
   const closed=!!(pp&&pp.nocm),off=pp&&!mineP&&uset(pp.authorId).cmw==='none';
-  return sheet(head('Comments','cmx')+(mineP?`<button type="button" class="cmtog" data-cact="tog:">${closed?'Comments chalu karo':'Is post par comments band karo'}</button>`:'')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(closed?'<div class="small">Is post par comments band hain.</div>':off?'<div class="small">Is account ne thoughts band kiye hain.</div>':'<div class="cmemo">'+['\u2764\ufe0f','\ud83d\ude4c','\ud83d\udd25','\ud83d\udc4f','\ud83d\ude22','\ud83d\ude0d','\ud83d\ude2e','\ud83d\ude02'].map(x=>`<button type="button" data-emo="${x}">${x}</button>`).join('')+'</div>'+(mem.creply?`<div class="cmto">@${esc(mem.creply.handle)} ko jawab<button type="button" data-crx="1" aria-label="Cancel">\u2715</button></div>`:'')+'<form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Comment likho" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
+  return sheet(head('Comments','cmx')+(mineP?`<button type="button" class="cmtog" data-cact="tog:">${closed?'Turn comments on':'Turn off comments on this post'}</button>`:'')+`<div class="cmlist">${rows||'<div class="empty">No thoughts yet.</div>'}</div>`+(closed?'<div class="small">Comments are off for this post.</div>':off?'<div class="small">This account has turned off comments.</div>':'<div class="cmemo">'+['\u2764\ufe0f','\ud83d\ude4c','\ud83d\udd25','\ud83d\udc4f','\ud83d\ude22','\ud83d\ude0d','\ud83d\ude2e','\ud83d\ude02'].map(x=>`<button type="button" data-emo="${x}">${x}</button>`).join('')+'</div>'+(mem.creply?`<div class="cmto">@${esc(mem.creply.handle)} · replying to<button type="button" data-crx="1" aria-label="Cancel">\u2715</button></div>`:'')+'<form class="cform" id="cmf"><input id="cmi" maxlength="120" placeholder="Write a comment" aria-label="Comment"><button class="btn sm" type="submit">Post</button></form>'));
 }
 function pmSheet(){
   const t=mem.pm;if(!t)return '';
@@ -366,7 +366,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v71</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v72</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -393,20 +393,20 @@ function upKind(){return mem.cm==='long'?'long':mem.cm==='clip'?'clip':'photo'}
 function upToday(k){const t=Date.now()-864e5;return S.posts.filter(p=>p.authorId===S.uid&&ms(p.createdAt)>t&&((k==='photo'&&(p.kind==='photo'||!p.kind))||(k==='clip'&&p.kind==='video')||(k==='long'&&p.kind==='long'))).length}
 function upCheck(k){
   if(typeof isAdmin==='function'&&isAdmin())return '';
-  if(upToday(k)>=UP_LIM[k])return 'Aaj ki limit poori ('+UP_LIM[k]+'). Kal dobara daalo.';
+  if(upToday(k)>=UP_LIM[k])return 'You have reached today’s limit ('+UP_LIM[k]+'). Upload again tomorrow.';
   return '';
 }
 function setVid(f,cb){
   const LIM=mem.cm==='long'?600:60;
-  if(f.size<1000){toast('Ye video khali lag rahi hai. Dusri chuno');return}
+  if(f.size<1000){toast('This video looks empty. Choose another one');return}
   if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){}
-  toast('Video check ho rahi hai...');
+  toast('Checking video...');
   const u=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
   let done=false;
   const ok=d=>{if(done)return;done=true;clearTimeout(tm);mem.vfile=f;mem.vurl=u;mem.vdur=isFinite(d)?Math.round(d):0;cb()};
-  const tm=setTimeout(()=>{if(done)return;ok(0);toast('Preview nahi dikh rahi, par video upload ho jayegi')},5000);
-  v.onloadedmetadata=()=>{if(done)return;const d=v.duration;if(isFinite(d)&&d>LIM){done=true;clearTimeout(tm);URL.revokeObjectURL(u);toast(mem.cm==='long'?'Video 10 minute se lambi hai':'Clip 60 second se lambi nahi ho sakti');return}ok(d)};
-  v.onerror=()=>{if(done)return;ok(0);toast('Preview nahi dikh rahi, par video upload ho jayegi')};v.src=u;
+  const tm=setTimeout(()=>{if(done)return;ok(0);toast('No preview, but the video will still upload')},5000);
+  v.onloadedmetadata=()=>{if(done)return;const d=v.duration;if(isFinite(d)&&d>LIM){done=true;clearTimeout(tm);URL.revokeObjectURL(u);toast(mem.cm==='long'?'The video is longer than 10 minutes':'A clip cannot be longer than 60 seconds');return}ok(d)};
+  v.onerror=()=>{if(done)return;ok(0);toast('No preview, but the video will still upload')};v.src=u;
 }
 function uploadVideo(file,onp){return new Promise((res,rej)=>{
   const x=new XMLHttpRequest();x.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD+'/video/upload');
@@ -418,7 +418,7 @@ function bindCreate(){
   const lg=mem.cm==='long',clip=mem.cm==='clip'||lg;
   $('sx').onclick=()=>{if(mem.busy)return;mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.ld=null;mem.thumb=null;mem.spon=false;mem.sbrand='';if(mem.vurl)try{URL.revokeObjectURL(mem.vurl)}catch(_){};mem.vurl=mem.vfile=null;mem.big=null;CMP.stop=true;mem.pi=0;audDrop();render(true)};
   $('pc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;[...$('pc').children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};
-  if($('file'))$('file').onchange=async function(){const fs=[...this.files];this.value='';if(!fs.length)return;mem.capDraft=$('cap').value;saveLd();const cur=mem.medias||(mem.media?[mem.media]:[]);const room=6-cur.length;if(fs.length>room)toast('6 tak photo ho sakti hain');const take=fs.slice(0,Math.max(0,room));const multi=cur.length+take.length>1;const out=[];for(const f of take){out.push(await new Promise(r=>shrink(f,r,multi)))}mem.medias=cur.concat(out);mem.media=mem.medias[0]||null;render(true)};
+  if($('file'))$('file').onchange=async function(){const fs=[...this.files];this.value='';if(!fs.length)return;mem.capDraft=$('cap').value;saveLd();const cur=mem.medias||(mem.media?[mem.media]:[]);const room=6-cur.length;if(fs.length>room)toast('You can add up to 6 photos');const take=fs.slice(0,Math.max(0,room));const multi=cur.length+take.length>1;const out=[];for(const f of take){out.push(await new Promise(r=>shrink(f,r,multi)))}mem.medias=cur.concat(out);mem.media=mem.medias[0]||null;render(true)};
   if($('pcam')&&$('file'))$('pcam').onchange=$('file').onchange;
   document.querySelectorAll('[data-mrm]').forEach(b=>b.onclick=()=>{mem.capDraft=$('cap')?$('cap').value:'';mem.medias.splice(+b.dataset.mrm,1);mem.media=mem.medias[0]||null;render(true)});
   if($('vfile'))$('vfile').onchange=function(){const f=this.files[0];if(!f)return;
@@ -432,11 +432,11 @@ function bindCreate(){
   $('share').onclick=async()=>{
     if(mem.busy)return;
     {const m=upCheck(upKind());if(m){toast(m);return}}
-    if(mem.spon&&!(mem.sbrand||'').trim()){toast('Brand ka naam likho');return}
+    if(mem.spon&&!(mem.sbrand||'').trim()){toast('Write the brand name');return}
     const cap=$('cap').value.trim(),cat=($('pc').querySelector('.on')||{}).dataset.c||'Music';
     if(clip){
       if(!mem.vfile){toast('Record or choose a video first');return}
-      if(lg&&!cap){toast('Pehle video ka title likho');return}
+      if(lg&&!cap){toast('Write the video title first');return}
       if(!CLOUD){toast('Video setup is not finished yet');return}
       mem.busy=true;const sb=$('share');sb.textContent='Uploading 0%';sb.disabled=true;
       try{const r=await uploadVideo(mem.vfile,p=>{const b=$('share');if(b)b.textContent='Uploading '+p+'%'});
@@ -447,9 +447,9 @@ function bindCreate(){
       mem.busy=false;render(true);return}
     const ims=(mem.medias&&mem.medias.length)?mem.medias:(mem.media?[mem.media]:[]);
     if(!ims.length){toast('Choose a photo first');return}
-    if(ims.reduce((t,x)=>t+x.length,0)>930000){toast('Photo bahut bhaari hain. Kam photo chuno');return}
+    if(ims.reduce((t,x)=>t+x.length,0)>930000){toast('The photos are too heavy. Choose fewer photos');return}
     mem.capDraft=$('cap').value;mem.busy=true;render(true);
-    try{let snd={};if(mem.aud){if(!CLOUD)throw new Error('Music setup is not finished yet');toast('Music upload ho rahi hai...');const r=await uploadVideo(mem.aud.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');snd={aud:r.secure_url}}
+    try{let snd={};if(mem.aud){if(!CLOUD)throw new Error('Music setup is not finished yet');toast('Uploading music...');const r=await uploadVideo(mem.aud.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');snd={aud:r.secure_url}}
       await addDoc(collection(db,myCol()),{...snd,authorId:S.uid,cat,cap:cap||'My new post \u2728',img:ims[0],...(ims.length>1?{imgs:ims}:{}),kind:'photo',...spx(),createdAt:serverTimestamp()});
       mem.sheet=false;mem.media=mem.medias=null;mem.capDraft='';mem.pi=0;audDrop();S.tab='home';S.cat='All';toast('Posted! \ud83c\udf89');rewardFirstPost();afterPost()}catch(e){toast(errMsg(e))}
     mem.busy=false;render(true)};
@@ -475,7 +475,7 @@ function openComments(id){
 }
 function closeComments(){if(unsubCm)unsubCm();unsubCm=null;mem.cpost=null;render(true)}
 async function openThread(uid){
-  if(uid!==S.uid&&uset(uid).msgw==='none'){toast('Is user ne messages band kiye hain');return}
+  if(uid!==S.uid&&uset(uid).msgw==='none'){toast('This user has turned off messages');return}
   mem.thread=uid;mem.msgs=[];S.tab='chat';mem.search=false;render(true);
   const cid=chatId(S.uid,uid);
   const listen=()=>{if(mem.thread!==uid)return;if(unsubThread)unsubThread();
@@ -488,7 +488,7 @@ async function openThread(uid){
 }
 function closeThread(){if(unsubThread)unsubThread();unsubThread=null;mem.thread=null;mem.msgs=[];render(true)}
 async function sendMsg(text){
-  if(uset(mem.thread).msgw==='none'){toast('Is user ne messages band kiye hain');return}
+  if(uset(mem.thread).msgw==='none'){toast('This user has turned off messages');return}
   const cid=chatId(S.uid,mem.thread);
   try{await Promise.all([setDoc(doc(db,'chats',cid),{members:[S.uid,mem.thread],last:text.slice(0,60),updatedAt:serverTimestamp()},{merge:true}),
     addDoc(collection(db,'chats',cid,'messages'),{senderId:S.uid,text,createdAt:serverTimestamp()})])}catch(e){toast(errMsg(e))}
@@ -696,7 +696,7 @@ function gLoop(){
   if(!clips){gPointer(hi,now);gScroll(hi,now)}else{gDotHide();gDotReset();gs.ys=null;gs.drag=false}
   const a=gestStep(gs.g,hi,now,clips);if(a)gAct(a);
   const lb=gs.pip&&gs.pip.querySelector('.glab');
-  if(lb)lb.textContent=!hi?'Haath dikhao':hi.pinch?'\ud83d\udc4c Like':hi.two?'\u270c\ufe0f Clips':hi.three?'\ud83e\udd1f Search':hi.four?'\ud83d\udd96 Hub':hi.open?'\u270b Scroll':hi.pointer?'\u261d\ufe0f Dot':hi.fist?'\u270a Mutthi':'...';
+  if(lb)lb.textContent=!hi?'Show your hand':hi.pinch?'\ud83d\udc4c Like':hi.two?'\u270c\ufe0f Clips':hi.three?'\ud83e\udd1f Search':hi.four?'\ud83d\udd96 Hub':hi.open?'\u270b Scroll':hi.pointer?'\u261d\ufe0f Dot':hi.fist?'\u270a Mutthi':'...';
 }
 function ensureFab(){
   let b=document.getElementById('ghf');const show=!!(S.uid&&S.me);
@@ -722,13 +722,13 @@ async function startGesture(){
   try{
     gs.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:30}},audio:false});
     const pip=document.createElement('div');pip.id='gpip';
-    pip.innerHTML='<video playsinline muted autoplay></video><canvas width="96" height="128"></canvas><div class="glab">Haath dikhao</div>';document.body.appendChild(pip);
+    pip.innerHTML='<video playsinline muted autoplay></video><canvas width="96" height="128"></canvas><div class="glab">Show your hand</div>';document.body.appendChild(pip);
     gs.pip=pip;gs.vid=pip.querySelector('video');gs.cv=pip.querySelector('canvas');gs.vid.srcObject=gs.stream;
     const dot=document.createElement('div');dot.id='gdot';document.body.appendChild(dot);gs.dot=dot;
     toast('Loading hand tracking... (first time takes a few seconds)');
     await loadHands();
     if(!gs.on)return;
-    gs.g=newG();gDotReset();toast('Hands-free ON: \u261d\ufe0f ungli = dot (1 sec rok = click), \u270b haath upar/neeche = scroll');
+    gs.g=newG();gDotReset();toast('Hands-free ON: \u261d\ufe0f finger = dot (hold 1 sec = click), \u270b hand up/down = scroll');
     gs.raf=requestAnimationFrame(gLoop);
   }catch(e){stopGesture();toast((e&&e.name==='NotAllowedError')?'Please allow camera to use hands-free':'Hands-free could not start. Check internet and try again')}
 }
@@ -769,7 +769,7 @@ function voiceOn(){
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOff();toast('Please allow the microphone to use voice')}else if(e.error==='network')toast('Voice needs internet')};
   r.onend=()=>{if(mem.voice&&gs.vr===r)setTimeout(()=>{try{if(mem.voice&&gs.vr===r)r.start()}catch(_){}},300)};
   gs.vr=r;mem.voice=true;try{r.start()}catch(_){}
-  ensureFab();toast('Voice ON: bolo next, like, search, hub, clips, feed, pause');
+  ensureFab();toast('Voice ON: say next, like, search, hub, clips, feed, pause');
 }
 function voiceOff(){mem.voice=false;const r=gs.vr;gs.vr=null;try{r&&r.stop()}catch(_){}ensureFab()}
 
@@ -821,7 +821,7 @@ app.addEventListener('click',e=>{
   if(t.closest('#logout')){mem.menu=false;if(mem.thread)closeThread();signOut(auth);return}
 });
 app.addEventListener('change',e=>{
-  if(e.target.id==='kitmkc'){zsave({mkc:e.target.value.trim().slice(0,80)});toast('Save ho gaya \u2705');setTimeout(()=>render(true),300);return}
+  if(e.target.id==='kitmkc'){zsave({mkc:e.target.value.trim().slice(0,80)});toast('Saved \u2705');setTimeout(()=>render(true),300);return}
   const i=e.target;if(i.id!=='pfile'&&i.id!=='pcam')return;const f=i.files&&i.files[0];if(!f)return;
   const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
     const m=192,s=Math.max(m/im.width,m/im.height),w=im.width*s,h=im.height*s,c=document.createElement('canvas');c.width=c.height=m;
@@ -835,7 +835,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('input',e=>{if(e.target.id==='sq'&&$('sres'))$('sres').innerHTML=exploreBody(e.target.value)});
 app.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
-  if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;const p=S.posts.find(x=>x.id===mem.cpost)||{};if(p.nocm){toast('Is post par comments band hain');return}i.value='';
+  if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;const p=S.posts.find(x=>x.id===mem.cpost)||{};if(p.nocm){toast('Comments are off for this post');return}i.value='';
     const to=mem.creply,d={authorId:S.uid,handle:(S.me||{}).handle||'user',text:v,createdAt:serverTimestamp()};
     if(to){d.rt=to.root;(mem.copen=mem.copen||{})[to.root]=true;mem.creply=null}
     addDoc(collection(db,'posts',mem.cpost,'comments'),d).catch(er=>toast(errMsg(er)));notify(p.authorId,'cm',mem.cpost);if(to&&to.uid!==S.uid&&to.uid!==p.authorId)notify(to.uid,'cm',mem.cpost);render(true);return}
@@ -850,31 +850,31 @@ const zch=(key,opts,def)=>opts.map(o=>`<button class="zrow" data-zc="${key}:${o[
 const zinfo=t=>`<p class="small" style="text-align:left;margin:4px 0">${t}</p>`;
 function zusers(key,intro){
   const cur=SG()[key]||[],us=Object.keys(S.users).filter(id=>id!==S.uid).map(user);
-  return zinfo(intro)+(us.length?us.map(u=>`<button class="zrow" data-zu="${key}:${u.id}"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span>${zsw(cur.includes(u.id))}</button>`).join(''):'<div class="empty">Abhi koi aur user nahin hai.</div>');
+  return zinfo(intro)+(us.length?us.map(u=>`<button class="zrow" data-zu="${key}:${u.id}"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span>${zsw(cur.includes(u.id))}</button>`).join(''):'<div class="empty">No other users yet.</div>');
 }
 function zpage(k,it){
   switch(k){
-    case 'priv':return ztog('priv','Private account','Naye logon ko pehle aapse manzoori leni padegi. Aapki posts sirf aapke Connections dekh sakte hain.')+reqRows();
-    case 'cf':return zusers('cf','Apne close friends chuno. Jab Stories aayengi, tab ye list kaam aayegi.');
-    case 'blocked':{const ids=Object.keys(S.blocked);return zinfo('Block kiye hue log aapki posts aur chat nahin dekhte.')+(ids.length?ids.map(id=>{const u=user(id);return `<div class="zrow"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span><button class="btn sm ghost" data-zb="${id}">Unblock</button></div>`}).join(''):'<div class="empty">Kisi ko block nahin kiya.</div>')}
-    case 'loc':return ztog('noloc','Meri city/state save mat karo','Band nahin karoge to app internet connection se andaazan city aur state save karti hai, sirf app owner dekh sakta hai. Ye chalu karne par save ki hui jagah mita di jaati hai.');
-    case 'msg':return zinfo('Aapko kaun message bhej sakta hai?')+zch('msgw',[['all','Sab log'],['none','Koi nahin']],'all')+ztog('hideon','Online status chhupao','Doosron ko aapke naam par hara nishan nahin dikhega.');
-    case 'srep':return zinfo('Stories par kaun reply kar sakta hai? (Stories aane par kaam karegi)')+zch('srepw',[['all','Sab log'],['none','Koi nahin']],'all');
-    case 'tag':return zinfo('Aapko photo mein kaun tag ya mention kar sakta hai? (Save ho jati hai)')+zch('tagw',[['all','Sab log'],['none','Koi nahin']],'all');
-    case 'cmw':return zinfo('Aapki posts par kaun thoughts (comments) likh sakta hai?')+zch('cmw',[['all','Sab log'],['none','Koi nahin']],'all');
-    case 'restr':return zusers('restr','Restricted logon ke thoughts aapko nahin dikhenge.');
-    case 'limit':return ztog('limit','Interactions limit karo','Chalu hone par naye aur anjaan log aapki posts par kam interact kar paenge. (Save ho jati hai)');
-    case 'words':{const w=SG().hw||[];return zinfo('Jo shabd yahan likhoge, un shabdon wali posts aur thoughts aapko nahin dikhenge.')+`<div style="display:flex;gap:8px"><input class="plain" id="zwi" maxlength="24" placeholder="Shabd likho" style="flex:1;margin:0"><button class="btn sm" id="zwa">Add</button></div><div class="reasons">${w.map(x=>`<button class="chip" data-zx="${esc(x)}">${esc(x)} ✕</button>`).join('')||'<div class="empty">Koi shabd nahin.</div>'}</div>`}
-    case 'muted':return zusers('muted','Mute kiye hue logon ki posts aapki feed mein nahin aayengi. Unko pata nahin chalega.');
-    case 'cnt':return ztog('hidecnt','Spark ginti chhupao','Aapki screen par posts ke Spark ki ginti nahin dikhegi.');
-    case 'perm':return zinfo('Camera, mic aur location ki permission Chrome se badalti hai: Chrome menu (⋮) → Settings → Site settings → Camera ya Microphone → Relsh Klik.')+zinfo('Hands-free ke liye camera, Voice ke liye mic chahiye. Location app nahin leta.');
-    case 'status':{const me=S.me||{},n=S.posts.filter(p=>p.authorId===S.uid).length;return zinfo('Account: Active ✅')+zinfo('Naam: '+esc(me.name||'')+' · @'+esc(me.handle||''))+zinfo('Aapki posts: '+n+' · Connections: '+S.followersN)+zinfo('Koi rule ka ulanghan nahin mila.')}
-    case 'pc':return zinfo('Aapka data kaise use hota hai, ye Privacy Policy mein likha hai.')+`<a class="mrow linkrow" href="privacy.html">${ic('menu')}Privacy Policy kholo</a>`;
-    case 'help':return zinfo('<b>Post kaise karein?</b> Upar Create dabao, photo ya clip chuno.')+zinfo('<b>Hands-free?</b> Niche ✋ button dabao. 1 ungli = dot, haath upar/neeche = scroll.')+zinfo('<b>Kuch kharab hai?</b> Settings mein "Report a Problem" se bhejo.');
-    case 'prob':return zinfo('Kya problem hai? Chhota sa likh do.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Problem yahan likho"></textarea><button class="btn" id="zps">Bhejo</button>`;
+    case 'priv':return ztog('priv','Private account','New people will need your approval first. Only your Connections can see your posts.')+reqRows();
+    case 'cf':return zusers('cf','Choose your close friends. This list will be used for Stories.');
+    case 'blocked':{const ids=Object.keys(S.blocked);return zinfo('Blocked people cannot see your posts or chat with you.')+(ids.length?ids.map(id=>{const u=user(id);return `<div class="zrow"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span><button class="btn sm ghost" data-zb="${id}">Unblock</button></div>`}).join(''):'<div class="empty">You have not blocked anyone.</div>')}
+    case 'loc':return ztog('noloc','Do not save my city/state','Unless you turn this on, the app saves an approximate city and state from your internet connection, visible only to the app owner. Turning this on deletes the saved location.');
+    case 'msg':return zinfo('Who can message you?')+zch('msgw',[['all','Everyone'],['none','No one']],'all')+ztog('hideon','Hide online status','Others will not see the green dot on your name.');
+    case 'srep':return zinfo('Who can reply to your stories?')+zch('srepw',[['all','Everyone'],['none','No one']],'all');
+    case 'tag':return zinfo('Who can tag or mention you in a photo? (Saved)')+zch('tagw',[['all','Everyone'],['none','No one']],'all');
+    case 'cmw':return zinfo('Who can comment on your posts?')+zch('cmw',[['all','Everyone'],['none','No one']],'all');
+    case 'restr':return zusers('restr','You will not see comments from restricted people.');
+    case 'limit':return ztog('limit','Limit interactions','When on, new and unknown people can interact less with your posts. (Saved)');
+    case 'words':{const w=SG().hw||[];return zinfo('Posts and comments with the words you add here will be hidden from you.')+`<div style="display:flex;gap:8px"><input class="plain" id="zwi" maxlength="24" placeholder="Type a word" style="flex:1;margin:0"><button class="btn sm" id="zwa">Add</button></div><div class="reasons">${w.map(x=>`<button class="chip" data-zx="${esc(x)}">${esc(x)} ✕</button>`).join('')||'<div class="empty">No words yet.</div>'}</div>`}
+    case 'muted':return zusers('muted','Posts from muted people will not appear in your feed. They will not know.');
+    case 'cnt':return ztog('hidecnt','Hide Spark counts','You will not see Spark counts on posts on your screen.');
+    case 'perm':return zinfo('Camera, mic and location permissions are changed in Chrome: Chrome menu (⋮) → Settings → Site settings → Camera or Microphone → Relsh Klik.')+zinfo('Hands-free needs the camera and Voice needs the mic. The app does not take your location.');
+    case 'status':{const me=S.me||{},n=S.posts.filter(p=>p.authorId===S.uid).length;return zinfo('Account: Active ✅')+zinfo('Name: '+esc(me.name||'')+' · @'+esc(me.handle||''))+zinfo('Your posts: '+n+' · Connections: '+S.followersN)+zinfo('No rule violations found.')}
+    case 'pc':return zinfo('The Privacy Policy explains how your data is used.')+`<a class="mrow linkrow" href="privacy.html">${ic('menu')}Open Privacy Policy</a>`;
+    case 'help':return zinfo('<b>How do I post?</b> Tap Create at the top and choose a photo or clip.')+zinfo('<b>Hands-free?</b> Tap the ✋ button at the bottom. 1 finger = dot, hand up/down = scroll.')+zinfo('<b>Something not working?</b> Send it from “Report a Problem” in Settings.');
+    case 'prob':return zinfo('What is the problem? Describe it briefly.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Write the problem here"></textarea><button class="btn" id="zps">Send</button>`;
   }
   const paid=SET_PAID.includes(it[0]);
-  return `<div class="empty" style="padding:26px 8px"><div style="font-size:34px">${paid?'🔒':'🚧'}</div><b>${paid?'Baad mein aayega':'Jaldi aa raha hai'}</b><div class="small" style="margin-top:6px">${paid?'Is system mein paisa ya paid service lagti hai, isliye ye baad mein chalu hoga.':'Ye system agle update mein chalu hoga.'}</div></div>`;
+  return `<div class="empty" style="padding:26px 8px"><div style="font-size:34px">${paid?'🔒':'🚧'}</div><b>${paid?'Coming later':'Coming soon'}</b><div class="small" style="margin-top:6px">${paid?'This feature needs money or a paid service, so it will start later.':'This feature will start in the next update.'}</div></div>`;
 }
 const ZON={priv:'priv',cnt:'hidecnt',dsave:'dsave'};
 const zmark=(i,live)=>!live?`<span class="zbadge">${SET_PAID.includes(i[0])?'Paid':'Soon'}</span>`:SG()[ZON[i[2]]]?'<span class="zbadge live">ON</span>':'<span class="small" aria-hidden="true">›</span>';
@@ -890,7 +890,7 @@ function setSheet(){
 }
 function zsave(patch){
   const sc=document.querySelector('.sheet>div'),y=sc?sc.scrollTop:0;
-  S.me=Object.assign({},S.me||{});S.me.set=Object.assign({},S.me.set||{},patch);applyAccess();toast('Save ho gaya \u2713');
+  S.me=Object.assign({},S.me||{});S.me.set=Object.assign({},S.me.set||{},patch);applyAccess();toast('Saved \u2713');
   setDoc(doc(db,'users',S.uid),{set:S.me.set},{merge:true}).catch(e=>toast(errMsg(e)));
   render(true);const s2=document.querySelector('.sheet>div');if(s2)s2.scrollTop=y;
 }
@@ -908,7 +908,7 @@ app.addEventListener('click',e=>{
   if(t.closest('#zwa')){const w=($('zwi').value||'').trim().toLowerCase();if(!w)return;const a=(SG().hw||[]).slice();if(!a.includes(w))a.push(w);zsave({hw:a});return}
   if((b=t.closest('[data-zx]'))){zsave({hw:(SG().hw||[]).filter(x=>x!==b.dataset.zx)});return}
   if(t.closest('#zps')){const v=($('zpt').value||'').trim();if(!v)return;
-    addDoc(collection(db,'reports'),{reporterId:S.uid,type:'problem',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Shukriya! Bhej diya');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
+    addDoc(collection(db,'reports'),{reporterId:S.uid,type:'problem',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Thank you! Sent');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
 });
 {const st=document.createElement('style');st.textContent=`
 .zrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 4px;text-align:left;background:none;border:0;color:inherit;font:inherit}
@@ -939,10 +939,10 @@ body.inclips .ctap{position:fixed;left:0;right:0;top:0;height:70px;z-index:7}
 
 /* ---------- RK_COINS: Spark Coins, invite link, rewards, leaderboard ---------- */
 const COIN_RW=[
- {k:'early',c:100,t:'\u2b50 Early Member badge',d:'Profile par \u2b50 badge'},
- {k:'boost',c:300,t:'\ud83d\ude80 Boost 24 ghante',d:'Aapki posts 24 ghante Feed mein sabse upar'},
- {k:'theme',c:500,t:'\ud83c\udfa8 Khaas rang',d:'App ka rang badlo'},
- {k:'gold',c:1000,t:'\ud83c\udfc6 Top Inviter gold badge',d:'Gold badge, aur Search mein naam upar'}];
+ {k:'early',c:100,t:'\u2b50 Early Member badge',d:'\u2b50 badge on your profile'},
+ {k:'boost',c:300,t:'\ud83d\ude80 24-hour Boost',d:'Your posts stay at the top of the Feed for 24 hours'},
+ {k:'theme',c:500,t:'\ud83c\udfa8 Special colour',d:'Change the app colour'},
+ {k:'gold',c:1000,t:'\ud83c\udfc6 Top Inviter gold badge',d:'Gold badge, and your name on top in Search'}];
 const THEMES=['#7c3aed','#e11d6a','#d97706'];
 const invLink=()=>location.origin+location.pathname.replace(/index\.html$/,'')+'?ref='+S.uid;
 function bdg(id){const r=(id===S.uid?S.me:S.users[id])||{},w=r.rw||{};return (w.gold?' \ud83c\udfc6':'')+(w.early?' \u2b50':'')}
@@ -953,12 +953,12 @@ async function rewardFirstPost(){
   try{const b=writeBatch(db);
     b.set(doc(db,'users',S.uid),{refPaid:true,coins:increment(20)},{merge:true});
     b.set(doc(db,'users',me.refBy),{coins:increment(50),refN:increment(1)},{merge:true});
-    await b.commit();toast('\ud83c\udf89 Dost ki wajah se +20 coins!')}catch(e){me.refPaid=false}
+    await b.commit();toast('\ud83c\udf89 +20 coins thanks to your friend!')}catch(e){me.refPaid=false}
 }
 function dailyBonus(){
   const d=new Date().toLocaleDateString('en-CA');
   if(mem.dayDone||!S.me||S.me.lastDaily===d)return;mem.dayDone=true;
-  setDoc(doc(db,'users',S.uid),{lastDaily:d,coins:increment(2)},{merge:true}).then(()=>toast('+2 coins (roz ka bonus)')).catch(()=>{});
+  setDoc(doc(db,'users',S.uid),{lastDaily:d,coins:increment(2)},{merge:true}).then(()=>toast('+2 coins (daily bonus)')).catch(()=>{});
 }
 function sparkBonus(postId,count){
   const p=S.posts.find(x=>x.id===postId);if(!p||p.authorId===S.uid||count<=0||count%10)return;
@@ -966,28 +966,28 @@ function sparkBonus(postId,count){
 }
 async function redeem(k){
   const r=COIN_RW.find(x=>x.k===k),me=S.me||{},coins=me.coins||0,w=me.rw||{};
-  if(!r)return;if(coins<r.c){toast('Abhi '+(r.c-coins)+' coins aur chahiye');return}
+  if(!r)return;if(coins<r.c){toast('You need '+(r.c-coins)+' more coins');return}
   if(k!=='boost'&&w[k]){return}
   const patch={coins:increment(-r.c)};
   if(k==='boost'){patch.boostUntil=Date.now()+864e5;me.boostUntil=patch.boostUntil}
   else{patch.rw={[k]:true};me.rw=Object.assign({},w,{[k]:true})}
   me.coins=coins-r.c;S.me=me;
-  try{await setDoc(doc(db,'users',S.uid),patch,{merge:true});toast('Mil gaya! '+r.t)}catch(e){toast(errMsg(e))}
+  try{await setDoc(doc(db,'users',S.uid),patch,{merge:true});toast('Got it! '+r.t)}catch(e){toast(errMsg(e))}
   applyTheme();render(true);
 }
 function invSheet(){
   const me=S.me||{},coins=me.coins||0,w=me.rw||{},link=invLink();
-  const wa='https://wa.me/?text='+encodeURIComponent('Mere saath Relsh Klik par aao! Is link se judoge to hum dono ko coins milenge \ud83c\udf81\n'+link);
+  const wa='https://wa.me/?text='+encodeURIComponent('Join me on Relsh Klik! If you join with this link, we both get coins \ud83c\udf81\n'+link);
   const rw=COIN_RW.map(r=>{const own=r.k!=='boost'&&w[r.k];
-    const act=own?'<span class="zbadge live">Mil gaya \u2705</span>':`<button class="btn sm ${coins>=r.c?'':'ghost'}" data-rw="${r.k}">${r.c} coins</button>`;
+    const act=own?'<span class="zbadge live">Received \u2705</span>':`<button class="btn sm ${coins>=r.c?'':'ghost'}" data-rw="${r.k}">${r.c} coins</button>`;
     const th=r.k==='theme'&&w.theme?`<div class="throw">${THEMES.map((c,i)=>`<button class="thdot ${(w.tc||0)===i?'on':''}" data-tc="${i}" style="background:${c}" aria-label="Rang ${i+1}"></button>`).join('')}</div>`:'';
     return `<div class="zrow"><span><b>${r.t}</b><small>${r.d}</small>${th}</span>${act}</div>`}).join('');
   const top=Object.keys(S.users).map(id=>({id,n:S.users[id].refN||0})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
-  const lb=top.length?top.map((x,i)=>{const u=user(x.id);return `<div class="zrow"><span class="zu"><i class="zn">${i+1}</i>${avatar(u,30)}<b>${esc(u.name)}${bdg(x.id)}</b></span><span class="zbadge live">${x.n} dost</span></div>`}).join(''):'<div class="empty">Abhi kisi ne invite nahin kiya. Pehle aap bano!</div>';
-  return sheet(head('Invite aur Kamao','invx')+`<div class="coinbox"><b>${coins}</b><small>Spark Coins</small><span>${me.refN||0} dost aapke link se aaye</span></div>
-   <input class="plain" readonly id="invlink" value="${esc(link)}"><div style="display:flex;gap:8px"><a class="btn sm" style="flex:1;text-align:center" target="_blank" rel="noopener" href="${wa}">WhatsApp par bhejo</a><button class="btn sm ghost" style="flex:1" id="invcopy">Link copy</button></div>
-   <div class="zsec">Coins kaise milte hain</div><div class="small" style="text-align:left">\ud83d\udc65 Dost aapke link se aaye aur apni pehli post daale: aapko +50, dost ko +20<br>\ud83d\udcc5 Roz app kholo: +2<br>\u2728 Aapki post par 10 Spark: +5</div>
-   <div class="zsec">Inaam</div>${rw}<div class="zsec">Top Inviters</div>${lb}<div class="small" style="text-align:left">Coins abhi sirf app ke andar ke inaam ke liye hain, asli paise ke liye nahin.</div>`);
+  const lb=top.length?top.map((x,i)=>{const u=user(x.id);return `<div class="zrow"><span class="zu"><i class="zn">${i+1}</i>${avatar(u,30)}<b>${esc(u.name)}${bdg(x.id)}</b></span><span class="zbadge live">${x.n} friends</span></div>`}).join(''):'<div class="empty">No one has invited anyone yet. Be the first!</div>';
+  return sheet(head('Invite and Earn','invx')+`<div class="coinbox"><b>${coins}</b><small>Spark Coins</small><span>${me.refN||0} friends joined from your link</span></div>
+   <input class="plain" readonly id="invlink" value="${esc(link)}"><div style="display:flex;gap:8px"><a class="btn sm" style="flex:1;text-align:center" target="_blank" rel="noopener" href="${wa}">Send on WhatsApp</a><button class="btn sm ghost" style="flex:1" id="invcopy">Link copy</button></div>
+   <div class="zsec">How to get coins</div><div class="small" style="text-align:left">\ud83d\udc65 A friend joins from your link and makes a first post: you get +50, your friend +20<br>\ud83d\udcc5 Open the app daily: +2<br>\u2728 10 Sparks on your post: +5</div>
+   <div class="zsec">Rewards</div>${rw}<div class="zsec">Top Inviters</div>${lb}<div class="small" style="text-align:left">Coins are only for rewards inside the app for now, not real money.</div>`);
 }
 app.addEventListener('click',e=>{
   const t=e.target;let b;
@@ -996,8 +996,8 @@ app.addEventListener('click',e=>{
   if(t.closest('#invx')){mem.inv=false;render(true);return}
   if((b=t.closest('[data-rw]'))){redeem(b.dataset.rw);return}
   if((b=t.closest('[data-tc]'))){const i=+b.dataset.tc,w=Object.assign({},(S.me||{}).rw,{tc:i});S.me.rw=w;setDoc(doc(db,'users',S.uid),{rw:{tc:i}},{merge:true}).catch(()=>{});applyTheme();render(true);return}
-  if(t.closest('#invcopy')){const l=invLink(),ok=()=>toast('Link copy ho gaya');
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(ok,()=>{const i=$('invlink');i.select();toast('Link chuna gaya. Copy dabao')});
+  if(t.closest('#invcopy')){const l=invLink(),ok=()=>toast('Link copied');
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(ok,()=>{const i=$('invlink');i.select();toast('Link selected. Tap Copy')});
     else{const i=$('invlink');i.select();try{document.execCommand('copy');ok()}catch(_){}}return}
 });
 {const st=document.createElement('style');st.textContent=`
@@ -1014,13 +1014,13 @@ const durTxt=d=>{d=Math.round(d||0);return Math.floor(d/60)+':'+String(d%60).pad
 function stageView(){
   const list=stageList(),sc=mem.sc||'All';
   const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
-  const cards=list.map(p=>{const u=user(p.authorId),q=((p.cap||'')+' '+(p.desc||'')+' '+(p.tags||[]).join(' ')+' '+u.handle).toLowerCase();return `<article class="scard" data-q="${esc(q)}"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumb(p))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Dekho</span></button>
+  const cards=list.map(p=>{const u=user(p.authorId),q=((p.cap||'')+' '+(p.desc||'')+' '+(p.tags||[]).join(' ')+' '+u.handle).toLowerCase();return `<article class="scard" data-q="${esc(q)}"><button class="sthumb" data-play="${p.id}" aria-label="Watch"><img alt="" src="${esc(thumb(p))}"><span class="sdur">${durTxt(p.dur)}</span><span class="spill"><img src="${LOGOIMG}" alt="">Watch</span></button>
    <div class="smeta">${avatar(u,34)}<div style="flex:1;min-width:0"><b class="stt">${esc(p.cap)}</b><small>${esc(u.handle)}${bdg(p.authorId)} · ${esc(p.cat)}${p.lang?' · '+esc(p.lang):''}<span class="svw" data-pid="${p.id}"></span> · ${ago(p.createdAt)}${sponTag(p)}</small></div><button class="dots" data-pm="${p.id}" aria-label="More">\u22ef</button></div>${stageAct(p,u)}</article>`}).join('');
   return `<div class="stbar">${LOGO(34)}<div class="hubseg mini"><button data-nav="me">Profile</button><button data-nav="stage" class="on">Stage</button></div><button class="iconbtn" id="stsrch" aria-label="Search videos">${ic('search')}</button><button class="iconbtn stup" data-newlong aria-label="Upload video">${ic('plus')}</button></div>
-   <input class="sq" id="sq" type="search" placeholder="Videos mein khojo" aria-label="Search videos" style="display:none">
-   <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">Sab</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
+   <input class="sq" id="sq" type="search" placeholder="Search videos" aria-label="Search videos" style="display:none">
+   <div class="cathscroll"><button class="chip ${sc==='All'?'on':''}" data-stc="All">All</button>${LONGCATS.map(c=>`<button class="chip ${sc===c?'on':''}" data-stc="${c}">${c}</button>`).join('')}</div>
    `+
-   (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>${sc==='All'?'Stage abhi khali hai':'Is category mein abhi koi video nahin'}</h3><p>Apni lambi video daalo. Kahani, tutorial, vlog, kuch bhi.</p><button class="btn" data-newlong>Video daalo</button></div>`);
+   (cards||`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>${sc==='All'?'Stage is empty right now':'No videos in this category yet'}</h3><p>Upload your long video. A story, tutorial, vlog, anything.</p><button class="btn" data-newlong>Upload video</button></div>`);
 }
 function stageAct(p,u){
   const m=meta[p.id]||{likes:0,liked:false,comments:0};
@@ -1037,7 +1037,7 @@ function playSheet(){
    <div class="sprow">${avatar(u,38)}<div style="flex:1;min-width:0"><b>${esc(u.name)}${bdg(p.authorId)}</b><small>@${esc(u.handle)}</small></div>${u.id!==S.uid?`<button class="cbtn ${f?'on':''}" data-fol="${u.id}">${fbl(u.id)}</button>`:''}</div>
    ${stageAct(p,u)}
    ${(p.tags||[]).length?`<div class="sptags">${p.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}${p.desc?`<details><summary>Description</summary><div class="spdesc">${esc(p.desc)}</div></details>`:''}
-   ${more.length?`<div class="spnext"><b>Aage dekho</b>${more.map(x=>{const xu=user(x.authorId);return `<button class="spn" data-play="${x.id}"><span class="spnt"><img alt="" src="${esc(th(x))}"><i>${durTxt(x.dur)}</i></span><span class="spnm"><b>${esc(x.cap)}</b><small>@${esc(xu.handle)}<span class="svw" data-pid="${x.id}"></span> \u00b7 ${ago(x.createdAt)}</small></span></button>`}).join('')}</div>`:''}</div></div>`;
+   ${more.length?`<div class="spnext"><b>Up next</b>${more.map(x=>{const xu=user(x.authorId);return `<button class="spn" data-play="${x.id}"><span class="spnt"><img alt="" src="${esc(th(x))}"><i>${durTxt(x.dur)}</i></span><span class="spnm"><b>${esc(x.cap)}</b><small>@${esc(xu.handle)}<span class="svw" data-pid="${x.id}"></span> \u00b7 ${ago(x.createdAt)}</small></span></button>`}).join('')}</div>`:''}</div></div>`;
 }
 /* --- Stage views (counted per person per day in rooms/pv_<id>/v, no rules change) --- */
 const VW={n:{},at:{},rec:''};
@@ -1096,7 +1096,7 @@ body.sheetopen #ghf,body.sheetopen #gvf{display:none!important}
 /* ---------- RK_STAGE2: full upload form, categories, search for long videos ---------- */
 const LONGCATS=['Cars and vehicles','Comedy','Education','Entertainment','Film and animation','Gaming','How-to and style','Music','News and politics','Non-profits and activism','People and blogs','Pets and animals','Science and technology','Sport','Travel and events'];
 const LANGS=['Hindi','English','Bhojpuri','Bengali','Marathi','Tamil','Telugu','Gujarati','Punjabi','Urdu','Other'];
-const VISL=[['public','Public: sab dekh sakte hain'],['conn','Sirf mere Connections'],['priv','Private: sirf main']];
+const VISL=[['public','Public: everyone can see'],['conn','Only my Connections'],['priv','Private: only me']];
 function canSee(p){return p.vis==='priv'?p.authorId===S.uid:p.vis==='conn'?(p.authorId===S.uid||!!S.following[p.authorId]):true}
 function saveLd(){
   if(!$('ldesc'))return;const on=document.querySelector('#pc .chip.on');
@@ -1104,15 +1104,15 @@ function saveLd(){
 }
 function longForm(){
   const d=mem.ld||{};
-  return `<div class="small">Title (zaroori)</div><input class="plain" id="cap" maxlength="100" placeholder="Video ka title">
-   <div class="tip">Achha title: 5 se 10 shabd. Video ka asli topic pehle likho. Jhoota ya bhramak title mat likho.</div>
-   <div class="small">Description</div><textarea class="plain" id="ldesc" maxlength="1000" placeholder="Video kis bare mein hai?">${esc(d.desc||'')}</textarea>
-   <div class="tip">Pehli 2 line mein batao video mein kya hai. Phir chahe to samay (0:00 shuruaat, 2:30 ...) aur links likho.</div>
+  return `<div class="small">Title (required)</div><input class="plain" id="cap" maxlength="100" placeholder="Video title">
+   <div class="tip">Good title: 5 to 10 words. Put the real topic first. Do not write a false or misleading title.</div>
+   <div class="small">Description</div><textarea class="plain" id="ldesc" maxlength="1000" placeholder="What is the video about?">${esc(d.desc||'')}</textarea>
+   <div class="tip">Use the first 2 lines to say what is in the video. You can then add timestamps (0:00 start, 2:30 ...) and links.</div>
    <div class="small">Category</div><div class="pick" id="pc">${LONGCATS.map(c=>`<button class="chip ${(d.cat||SG().dcat||'Entertainment')===c?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
-   <div class="small">Video ki bhasha (awaaz)</div><select class="plain" id="llang">${LANGS.map(l=>`<option ${(d.lang||SG().dlang||'Hindi')===l?'selected':''}>${l}</option>`).join('')}</select>
-   <div class="small">Tags (comma se alag, 5 tak)</div><input class="plain" id="ltags" maxlength="80" placeholder="jaise: recipe, ghar, aasan" value="${esc(d.tags||'')}">
-   <div class="small">Kaun dekh sakta hai</div><select class="plain" id="lvis">${VISL.map(v=>`<option value="${v[0]}" ${(d.vis||SG().dvis||'public')===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select>
-   <div class="small">Thumbnail (video ka cover)</div>${mem.thumb?`<div class="thumbrow"><img src="${mem.thumb}" alt="Thumbnail"><button class="small" id="tclear" type="button">Hata do</button></div>`:`<label class="btn ghost sm" for="tfile" style="text-align:center;display:block">Apni thumbnail chuno</label><div class="tip">Na chuno to video ka ek pal khud cover ban jayega.</div>`}<input type="file" id="tfile" hidden accept="image/*">`;
+   <div class="small">Video language (audio)</div><select class="plain" id="llang">${LANGS.map(l=>`<option ${(d.lang||SG().dlang||'Hindi')===l?'selected':''}>${l}</option>`).join('')}</select>
+   <div class="small">Tags (separated by commas, up to 5)</div><input class="plain" id="ltags" maxlength="80" placeholder="example: recipe, home, easy" value="${esc(d.tags||'')}">
+   <div class="small">Who can see it</div><select class="plain" id="lvis">${VISL.map(v=>`<option value="${v[0]}" ${(d.vis||SG().dvis||'public')===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select>
+   <div class="small">Thumbnail (video cover)</div>${mem.thumb?`<div class="thumbrow"><img src="${mem.thumb}" alt="Thumbnail"><button class="small" id="tclear" type="button">Remove</button></div>`:`<label class="btn ghost sm" for="tfile" style="text-align:center;display:block">Choose your own thumbnail</label><div class="tip">If you do not choose one, a frame from the video becomes the cover.</div>`}<input type="file" id="tfile" hidden accept="image/*">`;
 }
 function stageList(){
   const c=mem.sc||'All';
@@ -1141,7 +1141,7 @@ select.plain{width:100%;border:1.5px solid var(--line);border-radius:14px;paddin
 
 /* ---------- RK_ROOM: Live Party Voice Chat (rooms, group voice, text chat, gifts) ---------- */
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
-const GIFTS=[['\ud83c\udf39','Gulab',5],['\ud83c\udf89','Party',20],['\ud83d\udc51','Crown',50],['\ud83d\ude80','Rocket',100]];
+const GIFTS=[['\ud83c\udf39','Rose',5],['\ud83c\udf89','Party',20],['\ud83d\udc51','Crown',50],['\ud83d\ude80','Rocket',100]];
 const SEATS=6;
 const rm={list:[],lang:'All',cur:null,room:null,members:{},msgs:[],peers:{},pre:{},local:null,role:'listener',mic:false,subs:[],timers:[],auds:{},talk:{},ana:{},sid:'',joinT:0,handled:{}};
 const rmq=id=>document.getElementById(id);window.__rkRoom=rm;
@@ -1165,36 +1165,36 @@ function rmCloseList(){
 function rmListDraw(){
   const o=rmq('rlist');if(!o)return;
   const list=rm.list.filter(r=>rm.lang==='All'||r.lang===rm.lang).sort((a,b)=>(b.lastActive||0)-(a.lastActive||0));
-  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rlx" aria-label="Back">\u2039</button><div><b>Party Rooms</b><small>Live awaaz mein baat karo</small></div><button class="btn sm" id="rlnew">+ Room banao</button></div>
-   <div class="cathscroll" style="padding:0 14px"><button class="chip ${rm.lang==='All'?'on':''}" data-rl="All">Sab bhasha</button>${LANGS.map(l=>`<button class="chip ${rm.lang===l?'on':''}" data-rl="${l}">${l}</button>`).join('')}</div>
-   <div class="rmlist">${list.length?list.map(r=>{const h=user(r.hostId);return `<button class="rmcard" data-rj="${r.id}">${avatar(h,44)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.topic||'Gappe')} \u00b7 ${esc(r.lang||'Hindi')} \u00b7 @${esc(h.handle)}</small></div><span class="rmlive">\u25cf Live</span></button>`}).join(''):`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>Abhi koi room live nahin</h3><p>Pehla room aap banao. Dost bulao aur baat karo.</p></div>`}</div>`;
+  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rlx" aria-label="Back">\u2039</button><div><b>Party Rooms</b><small>Talk on live voice</small></div><button class="btn sm" id="rlnew">+ Create room</button></div>
+   <div class="cathscroll" style="padding:0 14px"><button class="chip ${rm.lang==='All'?'on':''}" data-rl="All">All languages</button>${LANGS.map(l=>`<button class="chip ${rm.lang===l?'on':''}" data-rl="${l}">${l}</button>`).join('')}</div>
+   <div class="rmlist">${list.length?list.map(r=>{const h=user(r.hostId);return `<button class="rmcard" data-rj="${r.id}">${avatar(h,44)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.topic||'Gappe')} \u00b7 ${esc(r.lang||'Hindi')} \u00b7 @${esc(h.handle)}</small></div><span class="rmlive">\u25cf Live</span></button>`}).join(''):`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>No room is live right now</h3><p>Create the first room. Invite friends and talk.</p></div>`}</div>`;
 }
 function rmCreateForm(){
   if(rmq('rcreate'))return;
   const o=document.createElement('div');o.id='rcreate';o.className='rmov';
-  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rcx" aria-label="Back">\u2039</button><div><b>Naya Party Room</b></div></div><div class="rmform">
-   <div class="small">Room ka naam</div><input class="plain" id="rcn" maxlength="40" placeholder="jaise: Raat ki gappe">
+  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rcx" aria-label="Back">\u2039</button><div><b>New Party Room</b></div></div><div class="rmform">
+   <div class="small">Room name</div><input class="plain" id="rcn" maxlength="40" placeholder="example: Late night chat">
    <div class="small">Topic</div><select class="plain" id="rct2">${['Gappe'].concat(CATS.slice(1)).map(c=>`<option>${c}</option>`).join('')}</select>
    <div class="small">Bhasha</div><select class="plain" id="rcl">${LANGS.map(l=>`<option>${l}</option>`).join('')}</select>
-   <div class="tip">Room mein ${SEATS} log bol sakte hain, baaki sun sakte hain aur likh sakte hain. Mic ki permission aapko deni hogi.</div>
-   <button class="btn" id="rcgo">Room shuru karo</button></div>`;
+   <div class="tip">Up to ${SEATS} people can speak in the room, others can listen and type. You will need to allow the mic.</div>
+   <button class="btn" id="rcgo">Start room</button></div>`;
   document.body.appendChild(o);
 }
 async function rmCreate(){
-  const name=(rmq('rcn').value||'').trim();if(!name){toast('Room ka naam likho');return}
-  const btn=rmq('rcgo');btn.disabled=true;btn.textContent='Ban raha hai...';
+  const name=(rmq('rcn').value||'').trim();if(!name){toast('Write the room name');return}
+  const btn=rmq('rcgo');btn.disabled=true;btn.textContent='Creating...';
   try{
     const room={name,topic:rmq('rct2').value,lang:rmq('rcl').value,hostId:S.uid,createdAt:Date.now(),lastActive:Date.now()};
     const r=await addDoc(collection(db,'rooms'),room);
     const c=rmq('rcreate');if(c)c.remove();rmCloseList();rmJoin(r.id,room,true);
-  }catch(e){toast(errMsg(e));btn.disabled=false;btn.textContent='Room shuru karo'}
+  }catch(e){toast(errMsg(e));btn.disabled=false;btn.textContent='Start room'}
 }
 /* ----- join / leave ----- */
 function rmShell(room){
   const o=document.createElement('div');o.id='room';o.className='rmov dark';
   o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rmleave" aria-label="Leave">\u2039</button><div style="flex:1;min-width:0"><b>${esc(room.name)}</b><small>${esc(room.topic||'Gappe')} \u00b7 \ud83c\udf99\ufe0f ${esc(room.lang||'Hindi')}</small></div><span class="rmlive">\u25cf Live</span></div>
    <div class="rmseats" id="rmseats"></div><div class="rmlis" id="rmlis"></div><div class="rmchat" id="rmchat"></div>
-   <div class="rmbar"><button id="rmmic" class="rmmic" aria-label="Mic"></button><input id="rmi" maxlength="120" placeholder="Kuch likho..." autocomplete="off"><button id="rmsend" class="rmsend" aria-label="Send">\u27a4</button><button id="rmgift" class="rmsend" aria-label="Gift">\ud83c\udf81</button></div><div id="rmpop"></div>`;
+   <div class="rmbar"><button id="rmmic" class="rmmic" aria-label="Mic"></button><input id="rmi" maxlength="120" placeholder="Type something..." autocomplete="off"><button id="rmsend" class="rmsend" aria-label="Send">\u27a4</button><button id="rmgift" class="rmsend" aria-label="Gift">\ud83c\udf81</button></div><div id="rmpop"></div>`;
   document.body.appendChild(o);
 }
 async function rmJoin(id,room,host){
@@ -1206,7 +1206,7 @@ async function rmJoin(id,room,host){
   const rid=id;
   rm.subs.push(onSnapshot(collection(db,'rooms',rid,'members'),s=>{
     const m={};s.docs.forEach(d=>m[d.id]=d.data());rm.members=m;
-    if(m[S.uid]&&m[S.uid].kick){toast('Host ne aapko room se hataya');rmLeave();return}
+    if(m[S.uid]&&m[S.uid].kick){toast('The host removed you from the room');rmLeave();return}
     rmSync();rmDrawMembers()},e=>toast(errMsg(e))));
   rm.subs.push(onSnapshot(query(collection(db,'rooms',rid,'messages'),orderBy('ts','desc'),limit(50)),s=>{
     const arr=s.docs.map(d=>({id:d.id,...d.data()})).reverse();
@@ -1217,7 +1217,7 @@ async function rmJoin(id,room,host){
   rm.timers.push(setInterval(()=>{if(!rm.cur)return;setDoc(doc(db,'rooms',rid,'members',S.uid),{ts:Date.now()},{merge:true}).catch(()=>{});rm.hb=(rm.hb||0)+1;if(rm.hb%2===0)setDoc(doc(db,'rooms',rid),{lastActive:Date.now()},{merge:true}).catch(()=>{});rmSync()},30000));
   rm.timers.push(setInterval(rmTalkTick,200));
   rmDrawMembers();rmDrawChat();
-  toast(host?'Room live ho gaya \ud83c\udf99\ufe0f':'Room mein aa gaye');
+  toast(host?'Your room is live \ud83c\udf99\ufe0f':'You joined the room');
 }
 function rmPutMe(){
   return setDoc(doc(db,'rooms',rm.cur,'members',S.uid),{role:rm.role,mic:rm.mic,ts:Date.now(),sid:rm.sid,kick:false},{merge:true}).catch(e=>toast(errMsg(e)));
@@ -1237,9 +1237,9 @@ window.addEventListener('pagehide',()=>{if(rm.cur){try{deleteDoc(doc(db,'rooms',
 async function rmGoSpeaker(silent){
   if(rm.role==='speaker')return true;
   const sp=Object.values(rm.members).filter(m=>m.role==='speaker'&&Date.now()-m.ts<75000).length;
-  if(sp>=SEATS&&!silent){toast('Saari seat bhar gayi');return false}
+  if(sp>=SEATS&&!silent){toast('All seats are full');return false}
   try{rm.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
-  catch(e){toast('Bolne ke liye mic ki permission do');return false}
+  catch(e){toast('Allow the mic to speak');return false}
   rm.role='speaker';rm.mic=!SG().rmute;rm.local.getAudioTracks().forEach(t=>t.enabled=rm.mic);rmWatch('me',rm.local);
   if(rm.cur){Object.keys(rm.peers).forEach(rmClosePeer);await rmPutMe();rmSync();rmDrawMembers()}
   return true;
@@ -1325,16 +1325,16 @@ function rmDrawMembers(){
   const sp=fresh.filter(m=>m.role==='speaker').sort((a,b)=>(a.sid||'').localeCompare(b.sid||'')),ls=fresh.filter(m=>m.role!=='speaker');
   let h='';
   for(let i=0;i<SEATS;i++){const m=sp[i];
-    h+=m?`<button class="seat ${rm.talk[m.id===S.uid?'me':m.id]?'talk':''}" data-ru="${m.id}" data-rmem="${m.id}">${avatar(m.u,56)}<span class="smic ${m.mic?'':'off'}">${m.mic?'\ud83c\udfa4':'\ud83d\udd07'}</span><b>${esc(m.u.name)}${m.id===(rm.room||{}).hostId?' \ud83d\udc51':''}</b></button>`:`<button class="seat empty" data-rseat="1"><span class="plus">+</span><b>Khali</b></button>`}
+    h+=m?`<button class="seat ${rm.talk[m.id===S.uid?'me':m.id]?'talk':''}" data-ru="${m.id}" data-rmem="${m.id}">${avatar(m.u,56)}<span class="smic ${m.mic?'':'off'}">${m.mic?'\ud83c\udfa4':'\ud83d\udd07'}</span><b>${esc(m.u.name)}${m.id===(rm.room||{}).hostId?' \ud83d\udc51':''}</b></button>`:`<button class="seat empty" data-rseat="1"><span class="plus">+</span><b>Empty</b></button>`}
   so.innerHTML=h;
-  const lo=rmq('rmlis');if(lo)lo.innerHTML=ls.length?`<small>Sun rahe hain (${ls.length})</small><div class="lrow">${ls.map(m=>`<button class="lav" data-rmem="${m.id}" title="${esc(m.u.name)}">${avatar(m.u,34)}</button>`).join('')}</div>`:'<small>Abhi koi sunne wala nahin</small>';
-  const mb=rmq('rmmic');if(mb){mb.className='rmmic '+(rm.role==='speaker'?(rm.mic?'on':'off'):'');mb.textContent=rm.role==='speaker'?(rm.mic?'\ud83c\udfa4':'\ud83d\udd07'):'\u270b Bolo'}
+  const lo=rmq('rmlis');if(lo)lo.innerHTML=ls.length?`<small>Listening (${ls.length})</small><div class="lrow">${ls.map(m=>`<button class="lav" data-rmem="${m.id}" title="${esc(m.u.name)}">${avatar(m.u,34)}</button>`).join('')}</div>`:'<small>No listeners yet</small>';
+  const mb=rmq('rmmic');if(mb){mb.className='rmmic '+(rm.role==='speaker'?(rm.mic?'on':'off'):'');mb.textContent=rm.role==='speaker'?(rm.mic?'\ud83c\udfa4':'\ud83d\udd07'):'\u270b Speak'}
 }
 function rmDrawChat(){
   const c=rmq('rmchat');if(!c)return;const my=uset(S.uid),hw=my.hw||[];
   const rows=rm.msgs.filter(m=>!S.blocked[m.uid]&&!(m.kind!=='gift'&&hw.length&&hw.some(w=>(m.text||'').toLowerCase().includes(w))));
   const near=c.scrollHeight-c.scrollTop-c.clientHeight<80;
-  c.innerHTML=rows.map(m=>m.kind==='gift'?`<div class="cm gift">${m.gift} <b>@${esc(m.handle)}</b> ne <b>@${esc(m.toHandle)}</b> ko ${esc(m.gname)} bheja</div>`:`<div class="cm"><b>${esc(m.handle)}</b> ${esc(m.text)}</div>`).join('')||'<div class="cm sys">Chat shuru karo. Pyaar se baat karo \ud83d\ude42</div>';
+  c.innerHTML=rows.map(m=>m.kind==='gift'?`<div class="cm gift">${m.gift} <b>@${esc(m.handle)}</b> sent ${esc(m.gname)} to <b>@${esc(m.toHandle)}</b></div>`:`<div class="cm"><b>${esc(m.handle)}</b> ${esc(m.text)}</div>`).join('')||'<div class="cm sys">Start the chat. Talk kindly \ud83d\ude42</div>';
   if(near)c.scrollTop=c.scrollHeight;
 }
 function rmPop(m){
@@ -1348,27 +1348,27 @@ function rmMemberSheet(uid){
   const old=rmq('rmact');if(old)old.remove();const u=user(uid),host=(rm.room||{}).hostId===S.uid;
   const o=document.createElement('div');o.id='rmact';o.className='rmmodal';
   o.innerHTML=`<div class="rmbox"><div style="display:flex;align-items:center;gap:10px">${avatar(u,44)}<div><b>${esc(u.name)}</b><small style="display:block;opacity:.7">@${esc(u.handle)}</small></div></div>
-   ${uid!==S.uid?`<button class="btn" data-gto="${uid}">\ud83c\udf81 Gift bhejo</button>`:(rm.role==='speaker'?'<button class="btn ghost" id="rmdown">Seat chhodo (sirf suno)</button>':'')}
-   ${host&&uid!==S.uid?`<button class="btn ghost" data-kick="${uid}">Room se hatao</button>`:''}<button class="small" id="rmclose">Band karo</button></div>`;
+   ${uid!==S.uid?`<button class="btn" data-gto="${uid}">\ud83c\udf81 Send gift</button>`:(rm.role==='speaker'?'<button class="btn ghost" id="rmdown">Leave seat (listen only)</button>':'')}
+   ${host&&uid!==S.uid?`<button class="btn ghost" data-kick="${uid}">Remove from room</button>`:''}<button class="small" id="rmclose">Close</button></div>`;
   rmq('room').appendChild(o);
 }
 function rmGiftSheet(to){
   const old=rmq('rmact');if(old)old.remove();const u=user(to),coins=(S.me||{}).coins||0;
   const o=document.createElement('div');o.id='rmact';o.className='rmmodal';
-  o.innerHTML=`<div class="rmbox"><b>@${esc(u.handle)} ko gift bhejo</b><small style="opacity:.75">Aapke ${coins} Spark Coins. Receiver ko 80% milte hain.</small>
-   <div class="gfts">${GIFTS.map((g,i)=>`<button class="gft" data-gi="${i}" data-gto="${to}" ${coins<g[2]?'disabled':''}><span>${g[0]}</span><b>${g[1]}</b><small>${g[2]} coins</small></button>`).join('')}</div><button class="small" id="rmclose">Band karo</button></div>`;
+  o.innerHTML=`<div class="rmbox"><b>Send a gift to @${esc(u.handle)}</b><small style="opacity:.75">You have ${coins} Spark Coins. The receiver gets 80%.</small>
+   <div class="gfts">${GIFTS.map((g,i)=>`<button class="gft" data-gi="${i}" data-gto="${to}" ${coins<g[2]?'disabled':''}><span>${g[0]}</span><b>${g[1]}</b><small>${g[2]} coins</small></button>`).join('')}</div><button class="small" id="rmclose">Close</button></div>`;
   rmq('room').appendChild(o);
 }
 async function rmGift(i,to){
   const g=GIFTS[i],me=S.me||{};if(!g||to===S.uid)return;
-  if(uset(to).rgift===false){toast('Ye user gift nahin le raha');return}
-  if((me.coins||0)<g[2]){toast('Coins kam hain');return}
+  if(uset(to).rgift===false){toast('This user is not accepting gifts');return}
+  if((me.coins||0)<g[2]){toast('Not enough coins');return}
   try{const b=writeBatch(db);
     b.set(doc(db,'users',S.uid),{coins:increment(-g[2])},{merge:true});
     b.set(doc(db,'users',to),{coins:increment(Math.floor(g[2]*0.8))},{merge:true});await b.commit();
     me.coins=(me.coins||0)-g[2];S.me=me;
     addDoc(collection(db,'rooms',rm.cur,'messages'),{uid:S.uid,handle:me.handle||'user',kind:'gift',gift:g[0],gname:g[1],to,toHandle:user(to).handle,c:g[2],ts:Date.now()}).catch(()=>{});
-    toast(g[0]+' bhej diya!');notify(to,'gift');
+    toast(g[0]+' sent!');notify(to,'gift');
   }catch(e){toast(errMsg(e))}
   const a=rmq('rmact');if(a)a.remove();
 }
@@ -1387,14 +1387,14 @@ document.addEventListener('click',e=>{
   if(t.closest('#rmleave')){rmLeave();return}
   if(t.closest('#rmmic')){rmToggleMic();return}
   if(t.closest('#rmsend')){rmSendText();return}
-  if(t.closest('#rmgift')){const h=(rm.room||{}).hostId;const first=h&&h!==S.uid?h:Object.keys(rm.members).find(u=>u!==S.uid);if(first)rmGiftSheet(first);else toast('Abhi koi aur room mein nahin');return}
+  if(t.closest('#rmgift')){const h=(rm.room||{}).hostId;const first=h&&h!==S.uid?h:Object.keys(rm.members).find(u=>u!==S.uid);if(first)rmGiftSheet(first);else toast('No one else is in the room yet');return}
   if(t.closest('#rmclose')){const a=rmq('rmact');if(a)a.remove();return}
   if(t.closest('#rmdown')){const a=rmq('rmact');if(a)a.remove();rmGoListener();return}
   if((b=t.closest('[data-rseat]'))){if(rm.role!=='speaker')rmGoSpeaker();return}
   if((b=t.closest('[data-rmem]'))){rmMemberSheet(b.dataset.rmem);return}
   if((b=t.closest('[data-gi]'))){rmGift(+b.dataset.gi,b.dataset.gto);return}
   if((b=t.closest('[data-gto]'))){rmGiftSheet(b.dataset.gto);return}
-  if((b=t.closest('[data-kick]'))){setDoc(doc(db,'rooms',rm.cur,'members',b.dataset.kick),{kick:true},{merge:true}).catch(()=>{});const a=rmq('rmact');if(a)a.remove();toast('Hata diya');return}
+  if((b=t.closest('[data-kick]'))){setDoc(doc(db,'rooms',rm.cur,'members',b.dataset.kick),{kick:true},{merge:true}).catch(()=>{});const a=rmq('rmact');if(a)a.remove();toast('Removed');return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='rmi'){e.preventDefault();rmSendText()}});
 {const st=document.createElement('style');st.textContent=`
@@ -1460,8 +1460,8 @@ function applyAccess(){
 }
 function afterPost(){if(SG().xp){mem.xshare=true;render(true)}}
 function xshareSheet(){
-  const wa='https://wa.me/?text='+encodeURIComponent('Maine Relsh Klik par nayi post daali hai! Dekho: '+location.origin+location.pathname);
-  return sheet(head('Post ho gayi! \ud83c\udf89','xsx')+`<p class="small" style="text-align:left">WhatsApp par bhi bhejo, dost dekhenge.</p><a class="btn" target="_blank" rel="noopener" href="${wa}" style="text-align:center;display:block">WhatsApp par bhejo</a><button class="small" id="xsx2">Ab nahin</button>`);
+  const wa='https://wa.me/?text='+encodeURIComponent('I posted something new on Relsh Klik! See it: '+location.origin+location.pathname);
+  return sheet(head('Posted! \ud83c\udf89','xsx')+`<p class="small" style="text-align:left">Share it on WhatsApp too so your friends see it.</p><a class="btn" target="_blank" rel="noopener" href="${wa}" style="text-align:center;display:block">Send on WhatsApp</a><button class="small" id="xsx2">Not now</button>`);
 }
 /* ---- notifications (in-app) ---- */
 function notify(to,type,postId){
@@ -1483,57 +1483,57 @@ function sessInit(){
 }
 function sessCheck(){
   const s=S.me&&S.me.sess&&S.me.sess[SDEV];
-  if(s&&s.kill&&!mem.killing){mem.killing=true;setDoc(doc(db,'users',S.uid),{sess:{[SDEV]:{kill:false}}},{merge:true}).finally(()=>{mem.killing=false;mem.sessDone=false;toast('Is device se logout kar diya gaya');signOut(auth)})}
+  if(s&&s.kill&&!mem.killing){mem.killing=true;setDoc(doc(db,'users',S.uid),{sess:{[SDEV]:{kill:false}}},{merge:true}).finally(()=>{mem.killing=false;mem.sessDone=false;toast('You were logged out from this device');signOut(auth)})}
 }
 function nfSheet(){
-  const T={like:'ne aapki post ko Spark kiya \u2728',cm:'ne thought likha \ud83d\udcac',fol:'ne aapko Connect kiya \ud83e\udd1d',freq:'ne Connect request bheji \ud83d\udd12',gift:'ne gift bheja \ud83c\udf81'};
+  const T={like:'sparked your post \u2728',cm:'commented \ud83d\udcac',fol:'connected with you \ud83e\udd1d',freq:'sent you a Connect request \ud83d\udd12',gift:'sent you a gift \ud83c\udf81'};
   const rows=(S.notifs||[]).filter(n=>uset(S.uid)['nt_'+n.type]!==false).map(n=>`<div class="cmrow"><b>@${esc(n.handle)}</b> ${T[n.type]||''}<small>${ago(n.ts)}</small></div>`).join('');
-  return sheet(head('Notifications','nfx')+`<div class="cmlist">${reqRows()}${rows||'<div class="empty">Abhi koi notification nahin.</div>'}</div>`);
+  return sheet(head('Notifications','nfx')+`<div class="cmlist">${reqRows()}${rows||'<div class="empty">No notifications yet.</div>'}</div>`);
 }
 /* ---- settings pages ---- */
 const ZP={
- xpost:()=>zinfo('Post karne ke baad kya karein?')+ztog('xp','Post ke baad WhatsApp share dikhao','Har nayi photo, clip ya video ke baad share ka button aayega.'),
- live:()=>zinfo('Party Room ki settings.')+ztogd('rgift','Gift lena','Band karoge to koi aapko room mein gift nahin bhej payega.')+ztog('rmute','Room mein mic mute se shuru karo','Seat par jaate hi mic band rahega, aap khud khologe.'),
- share:()=>zinfo('Aapki posts ko doosre kaise use kar sakte hain.')+ztog('noshare','Share band karo','Doosron ko aapki posts par share ka button nahin dikhega.'),
+ xpost:()=>zinfo('What to do after posting?')+ztog('xp','Show WhatsApp share after posting','A share button appears after every new photo, clip or video.'),
+ live:()=>zinfo('Party Room settings.')+ztogd('rgift','Receive gifts','If you turn this off, no one can send you gifts in a room.')+ztog('rmute','Join rooms with mic muted','Your mic stays off when you take a seat until you turn it on.'),
+ share:()=>zinfo('How others can use your posts.')+ztog('noshare','Turn off sharing','Others will not see a share button on your posts.'),
  fav:()=>{const ids=favIds(),ps=ids.map(id=>S.posts.find(p=>p.id===id)).filter(Boolean);
-   return zinfo('Photo ke neeche \ud83d\udd16 dabao, wo yahan save ho jayegi.')+(ps.length?`<div class="pgrid">${ps.map(p=>`<div class="ptile">${okImg(p.img)?`<img alt="Saved photo" src="${p.img}">`:'<div class="pt0">\ud83d\udcf7</div>'}<button class="favx" data-fav="${p.id}" aria-label="Hatao">\u2715</button></div>`).join('')}</div>`:'<div class="empty">Abhi kuch save nahin kiya.</div>')},
+   return zinfo('Tap \ud83d\udd16 below a photo and it will be saved here.')+(ps.length?`<div class="pgrid">${ps.map(p=>`<div class="ptile">${okImg(p.img)?`<img alt="Saved photo" src="${p.img}">`:'<div class="pt0">\ud83d\udcf7</div>'}<button class="favx" data-fav="${p.id}" aria-label="Remove">\u2715</button></div>`).join('')}</div>`:'<div class="empty">Nothing saved yet.</div>')},
  cprefs:()=>{const pc=SG().pc||[],hc=SG().hc||[];const cs=CATS.slice(1);
-   return zinfo('<b>Pasand ki categories</b> Feed mein pehle dikhengi.')+`<div class="reasons">${cs.map(c=>`<button class="chip ${pc.includes(c)?'on':''}" data-zl="pc:${c}">${c}</button>`).join('')}</div>`+zinfo('<b>Chhupao</b> Ye categories aapki Feed mein nahin aayengi.')+`<div class="reasons">${cs.map(c=>`<button class="chip ${hc.includes(c)?'on':''}" data-zl="hc:${c}">${c}</button>`).join('')}</div>`},
- feedp:()=>zinfo('Feed kaisi dikhe?')+zch('fo',[['new','Sabse nayi pehle'],['fol','Connections ki posts pehle']],'new')+ztog('fonly','Sirf Connections ki posts','Feed mein sirf wahi log dikhenge jinse aap Connected ho.'),
- archive:()=>{const ps=myPosts();return zinfo('Archive karne se post sab se chhup jaati hai, delete nahin hoti. Download se aap apni file rakh sakte ho.')+(ps.length?ps.map(p=>`<div class="zrow"><span class="zu">${p.kind==='long'||p.kind==='video'?'<i class="zn">\ud83c\udfac</i>':(okImg(p.img)?`<img src="${p.img}" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">`:'<i class="zn">\ud83d\udcf7</i>')}<b style="font-size:12.5px">${esc((p.cap||'').slice(0,28))}<small>${p.archived?'Archive mein':'Dikh rahi hai'} \u00b7 ${esc(p.cat)}</small></b></span><span style="display:flex;gap:6px"><button class="btn sm ghost" data-arc="${p.id}">${p.archived?'Wapas lao':'Archive'}</button>${p.kind==='long'||p.kind==='video'?`<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(p.vid)}">Video</a>`:(okImg(p.img)?`<a class="btn sm ghost" download="relsh-klik-${p.id}.jpg" href="${p.img}">Photo</a>`:'')}</span></div>`).join(''):'<div class="empty">Abhi koi post nahin.</div>')},
- access:()=>zinfo('Text ka size')+zch('tsz',[['normal','Normal'],['big','Bada'],['xl','Sabse bada']],'normal')+ztog('nomo','Kam animation','Chalti-phirti animation band ho jati hai.')+ztog('hcon','Zyada saaf (high contrast)','Chhota text gehra aur saaf dikhta hai.'),
- lang:()=>uiPicker()+zinfo('Post ke neeche Translate ka button dikhao. Wo Google Translate mein khulega.')+ztog('trbtn','Translate button dikhao','')+zinfo('Kis bhasha mein translate karein?')+zch('trl',[['hi','Hindi'],['en','English'],['bn','Bengali'],['mr','Marathi'],['ta','Tamil'],['te','Telugu'],['gu','Gujarati'],['pa','Punjabi'],['ur','Urdu']],'hi'),
- dsave:()=>zinfo('Kam internet kharch karne ke liye.')+ztog('dsave','Data saver','Videos kam quality mein chalengi aur kam data lengi.'),
- mq:()=>zinfo('Video dekhne ki quality')+zch('pq',[['auto','Auto'],['low','Kam (data bachao)'],['high','Sabse achhi']],'auto')+zinfo('Photo upload ki quality')+zch('uq',[['normal','Normal (jaldi upload)'],['high','Achhi (zyada size)']],'normal'),
- webperm:()=>zinfo('Is app ko kaun si permission mili hai:')+['camera:Camera','microphone:Mic','geolocation:Location','notifications:Notification'].map(x=>{const p=x.split(':');return `<div class="zrow"><b>${p[1]}</b><span class="zbadge" id="wp-${p[0]}">...</span></div>`}).join('')+zinfo('Badalne ke liye: Chrome menu (\u22ee) \u2192 Settings \u2192 Site settings.'),
- notif:()=>zinfo('Kin cheezon ki notification chahiye? (Bell \ud83d\udd14 mein dikhengi)')+ztogd('nt_like','Spark (like)','')+ztogd('nt_cm','Thoughts (comments)','')+ztogd('nt_fol','Naye Connections','')+ztogd('nt_gift','Gifts','')+zinfo('Ye notifications app ke andar bell mein aati hain. Phone ki notification abhi nahin hai.'),
+   return zinfo('<b>Favourite categories</b> Shown first in your Feed.')+`<div class="reasons">${cs.map(c=>`<button class="chip ${pc.includes(c)?'on':''}" data-zl="pc:${c}">${c}</button>`).join('')}</div>`+zinfo('<b>Hide</b> These categories will not appear in your Feed.')+`<div class="reasons">${cs.map(c=>`<button class="chip ${hc.includes(c)?'on':''}" data-zl="hc:${c}">${c}</button>`).join('')}</div>`},
+ feedp:()=>zinfo('How should the Feed look?')+zch('fo',[['new','Newest first'],['fol','Connections’ posts first']],'new')+ztog('fonly','Only Connections’ posts','The Feed will show only people you are connected with.'),
+ archive:()=>{const ps=myPosts();return zinfo('Archiving hides a post from everyone without deleting it. With Download you can keep your own file.')+(ps.length?ps.map(p=>`<div class="zrow"><span class="zu">${p.kind==='long'||p.kind==='video'?'<i class="zn">\ud83c\udfac</i>':(okImg(p.img)?`<img src="${p.img}" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">`:'<i class="zn">\ud83d\udcf7</i>')}<b style="font-size:12.5px">${esc((p.cap||'').slice(0,28))}<small>${p.archived?'Archived':'Visible'} \u00b7 ${esc(p.cat)}</small></b></span><span style="display:flex;gap:6px"><button class="btn sm ghost" data-arc="${p.id}">${p.archived?'Restore':'Archive'}</button>${p.kind==='long'||p.kind==='video'?`<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(p.vid)}">Video</a>`:(okImg(p.img)?`<a class="btn sm ghost" download="relsh-klik-${p.id}.jpg" href="${p.img}">Photo</a>`:'')}</span></div>`).join(''):'<div class="empty">No posts yet.</div>')},
+ access:()=>zinfo('Text size')+zch('tsz',[['normal','Normal'],['big','Large'],['xl','Largest']],'normal')+ztog('nomo','Reduce animation','Turns off moving animations.')+ztog('hcon','High contrast','Makes small text darker and clearer.'),
+ lang:()=>uiPicker()+zinfo('Show a Translate button below posts. It opens in Google Translate.')+ztog('trbtn','Show Translate button','')+zinfo('Translate into which language?')+zch('trl',[['hi','Hindi'],['en','English'],['bn','Bengali'],['mr','Marathi'],['ta','Tamil'],['te','Telugu'],['gu','Gujarati'],['pa','Punjabi'],['ur','Urdu']],'hi'),
+ dsave:()=>zinfo('To use less internet data.')+ztog('dsave','Data saver','Videos play in lower quality and use less data.'),
+ mq:()=>zinfo('Video playback quality')+zch('pq',[['auto','Auto'],['low','Low (save data)'],['high','Best']],'auto')+zinfo('Photo upload quality')+zch('uq',[['normal','Normal (jaldi upload)'],['high','High (bigger size)']],'normal'),
+ webperm:()=>zinfo('Permissions this app has:')+['camera:Camera','microphone:Mic','geolocation:Location','notifications:Notification'].map(x=>{const p=x.split(':');return `<div class="zrow"><b>${p[1]}</b><span class="zbadge" id="wp-${p[0]}">...</span></div>`}).join('')+zinfo('To change: Chrome menu (\u22ee) \u2192 Settings \u2192 Site settings.'),
+ notif:()=>zinfo('Which notifications do you want? (Shown in the bell \ud83d\udd14)')+ztogd('nt_like','Spark (like)','')+ztogd('nt_cm','Thoughts (comments)','')+ztogd('nt_fol','New Connections','')+ztogd('nt_gift','Gifts','')+zinfo('These notifications appear in the bell inside the app. Phone notifications are not available yet.'),
  dash:()=>{const ps=myPosts().filter(p=>!p.archived),L=ps.reduce((a,p)=>a+((meta[p.id]||{}).likes||0),0),C=ps.reduce((a,p)=>a+((meta[p.id]||{}).comments||0),0),me=S.me||{};
    const row=(a,b)=>`<div class="zrow"><b>${a}</b><span class="zbadge live">${b}</span></div>`;
-   return row('Posts (photo)',ps.filter(p=>p.kind!=='video'&&p.kind!=='long').length)+row('Clips',ps.filter(p=>p.kind==='video').length)+row('Stage videos',ps.filter(p=>p.kind==='long').length)+row('Kul Spark mile',L)+row('Kul Thoughts mile',C)+row('Aapke Connections (followers)',S.followersN)+row('Aap Connected ho',Object.keys(S.following).length)+row('Spark Coins',me.coins||0)+row('Dost jo invite se aaye',me.refN||0)+row('Block kiye',Object.keys(S.blocked).length)},
- recov:()=>zinfo('Aapka account Google se bana hai. Isliye password aur recovery Google sambhalta hai.')+zinfo('Login email: '+esc(maskEm((auth.currentUser||{}).email)))+zinfo('<b>Account kho jaye to:</b> Google ke "Account recovery" se wapas lo, phir isi email se login karo. Aapki posts aur coins wahi milenge.')+zlink('https://accounts.google.com/signin/recovery','Google Account Recovery kholo')+zlink('https://myaccount.google.com/security','Google Security checkup'),
- secu:()=>{const u=auth.currentUser||{};return zinfo('Login ka tareeka: Google')+zinfo('Email: '+esc(maskEm(u.email)))+zinfo('Pichhla login: '+esc(u.metadata&&u.metadata.lastSignInTime?new Date(u.metadata.lastSignInTime).toLocaleString('en-IN'):'-'))+zinfo('Ye device: '+esc(devName()))+zinfo('Login yaad rakhne ki suraksha: '+((()=>{try{return localStorage.getItem('rk.persist')==='1'?'Pakki ✅':'Normal'}catch(_){return '-'}})()))+((()=>{try{const l=+localStorage.getItem('rk.lost');return l?zinfo('Pichhli baar login yaad nahin raha: '+dtxt(l)+'. Aisa tab hota hai jab phone ya browser ka data saaf hota hai.'):''}catch(_){return ''}})())+`<button class="btn ghost" id="zlogout">Is device se logout</button>`+zinfo('Sab devices se logout karne ke liye "Active Sessions" kholo.')},
- tfa:()=>zinfo('Aapka login Google karta hai, isliye 2-step verification Google account mein lagta hai. Isse aapka Relsh Klik account bhi surakshit rahega.')+zlink('https://myaccount.google.com/signinoptions/twosv','Google 2-Step chalu karo'),
- logins:()=>{const l=(S.me&&S.me.logins||[]).slice().reverse();return zinfo('Aakhri logins:')+(l.length?l.map(x=>`<div class="zrow"><b>${esc(x.n||'Device')}<small>${dtxt(x.t)}</small></b></div>`).join(''):'<div class="empty">Abhi koi record nahin.</div>')+zinfo('Koi login aapka nahin hai? Google password badlo aur Active Sessions se logout karo.')},
- sess:()=>{const s=Object.entries((S.me&&S.me.sess)||{}).sort((a,b)=>(b[1].t||0)-(a[1].t||0));return zinfo('Jahan jahan aap login ho.')+s.map(([id,x])=>`<div class="zrow"><b>${esc(x.n||'Device')}${id===SDEV?' (ye device)':''}<small>Pichhli baar: ${dtxt(x.t)}${x.kill?' \u00b7 logout ho raha hai':''}</small></b>${id===SDEV?'':`<button class="btn sm ghost" data-sk="${id}">Logout karo</button>`}</div>`).join('')+(s.length>1?'<button class="btn ghost" id="sk-all">Baaki sab devices se logout</button>':'')},
- copy:()=>zinfo('Agar kisi ne aapki photo ya video bina ijazat daali hai, yahan bataiye. Hamari team dekhegi.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Kis ki post hai (@handle) aur kya problem hai?"></textarea><button class="btn" id="zps2">Copyright report bhejo</button>`+zinfo('Aap sirf wahi daalo jo aapka apna ho.'),
- mod:()=>zinfo('Hum in cheezon ko hatate hain: nafrat, dhamki, gandi tasveerein, dhokha, nakli account, kisi ka copyright.')+zinfo('Kisi post ke \u22ef se "Report" karo. Team review karke hatati hai. Kisi ko block ya mute bhi kar sakte ho.')+zinfo('<b>Aapki reports:</b>')+'<div id="myrep" class="small">Dekh rahe hain...</div>',
- export:()=>zinfo('Apna saara data ek file mein download karo (profile, posts ki list, settings, coins).')+'<button class="btn" id="zexp">Data download karo</button>',
- acct:()=>zinfo('Aapka account kis tarah ka hai?')+zch('acty',[['personal','Personal'],['creator','\ud83c\udfac Creator'],['business','\ud83c\udfe2 Business']],'personal')+zinfo('Creator ya Business chunne par aapke naam ke saath chhota nishan dikhta hai.')+zinfo('Brand ke liye sampark (Media Kit mein dikhega):')+`<input class="plain" id="zmkc" maxlength="60" placeholder="WhatsApp number ya email" value="${esc(SG().mkc||'')}"><button class="btn ghost" id="mkbtn">Media Kit dekho</button>`,
+   return row('Posts (photo)',ps.filter(p=>p.kind!=='video'&&p.kind!=='long').length)+row('Clips',ps.filter(p=>p.kind==='video').length)+row('Stage videos',ps.filter(p=>p.kind==='long').length)+row('Total Sparks received',L)+row('Total comments received',C)+row('Your Connections (followers)',S.followersN)+row('You are connected to',Object.keys(S.following).length)+row('Spark Coins',me.coins||0)+row('Friends who joined by invite',me.refN||0)+row('Blocked',Object.keys(S.blocked).length)},
+ recov:()=>zinfo('Your account was created with Google. So Google manages the password and recovery.')+zinfo('Login email: '+esc(maskEm((auth.currentUser||{}).email)))+zinfo('<b>If you lose your account:</b> Get it back with Google Account Recovery, then log in with the same email. Your posts and coins will be there.')+zlink('https://accounts.google.com/signin/recovery','Open Google Account Recovery')+zlink('https://myaccount.google.com/security','Google Security checkup'),
+ secu:()=>{const u=auth.currentUser||{};return zinfo('Login method: Google')+zinfo('Email: '+esc(maskEm(u.email)))+zinfo('Last login: '+esc(u.metadata&&u.metadata.lastSignInTime?new Date(u.metadata.lastSignInTime).toLocaleString('en-IN'):'-'))+zinfo('This device: '+esc(devName()))+zinfo('Protection for keeping you logged in: '+((()=>{try{return localStorage.getItem('rk.persist')==='1'?'Pakki ✅':'Normal'}catch(_){return '-'}})()))+((()=>{try{const l=+localStorage.getItem('rk.lost');return l?zinfo('Last time login was not remembered: '+dtxt(l)+'. This happens when the phone or browser data is cleared.'):''}catch(_){return ''}})())+`<button class="btn ghost" id="zlogout">Log out from this device</button>`+zinfo('To log out from all devices, open “Active Sessions”.')},
+ tfa:()=>zinfo('Google handles your login, so turn on 2-step verification in your Google account. It also protects your Relsh Klik account.')+zlink('https://myaccount.google.com/signinoptions/twosv','Turn on Google 2-Step'),
+ logins:()=>{const l=(S.me&&S.me.logins||[]).slice().reverse();return zinfo('Recent logins:')+(l.length?l.map(x=>`<div class="zrow"><b>${esc(x.n||'Device')}<small>${dtxt(x.t)}</small></b></div>`).join(''):'<div class="empty">No records yet.</div>')+zinfo('Do not recognise a login? Change your Google password and log out from Active Sessions.')},
+ sess:()=>{const s=Object.entries((S.me&&S.me.sess)||{}).sort((a,b)=>(b[1].t||0)-(a[1].t||0));return zinfo('Places where you are logged in.')+s.map(([id,x])=>`<div class="zrow"><b>${esc(x.n||'Device')}${id===SDEV?' (this device)':''}<small>Last used: ${dtxt(x.t)}${x.kill?' \u00b7 logging out':''}</small></b>${id===SDEV?'':`<button class="btn sm ghost" data-sk="${id}">Log out</button>`}</div>`).join('')+(s.length>1?'<button class="btn ghost" id="sk-all">Log out from all other devices</button>':'')},
+ copy:()=>zinfo('If someone posted your photo or video without permission, tell us here. Our team will check.')+`<textarea class="plain" id="zpt" maxlength="400" placeholder="Whose post is it (@handle) and what is the problem?"></textarea><button class="btn" id="zps2">Send copyright report</button>`+zinfo('Upload only what belongs to you.'),
+ mod:()=>zinfo('We remove these: hate, threats, obscene pictures, fraud, fake accounts, copyright violations.')+zinfo('Use \u22ef on any post and choose “Report”. The team reviews and removes it. You can also block or mute someone.')+zinfo('<b>Your reports:</b>')+'<div id="myrep" class="small">Checking...</div>',
+ export:()=>zinfo('Download all your data in one file (profile, post list, settings, coins).')+'<button class="btn" id="zexp">Download data</button>',
+ acct:()=>zinfo('What type is your account?')+zch('acty',[['personal','Personal'],['creator','\ud83c\udfac Creator'],['business','\ud83c\udfe2 Business']],'personal')+zinfo('Choosing Creator or Business shows a small badge next to your name.')+zinfo('Contact for brands (shown in your Media Kit):')+`<input class="plain" id="zmkc" maxlength="60" placeholder="WhatsApp number or email" value="${esc(SG().mkc||'')}"><button class="btn ghost" id="mkbtn">View Media Kit</button>`,
  insights:()=>{const ps=myPosts().filter(p=>!p.archived).map(p=>({p,l:(meta[p.id]||{}).likes||0,c:(meta[p.id]||{}).comments||0})).sort((a,b)=>(b.l+b.c)-(a.l+a.c));
    const row=x=>`<div class="zrow"><b>${esc((x.p.cap||'').slice(0,30))}<small>${esc(x.p.cat)} \u00b7 ${x.p.kind==='long'?'Stage':x.p.kind==='video'?'Clip':'Photo'}</small></b><span class="zbadge live">${x.l} Spark \u00b7 ${x.c} Thoughts</span></div>`;
-   return ps.length?zinfo('Sabse achhi post:')+row(ps[0])+zinfo('Saari posts:')+ps.slice(0,15).map(row).join(''):'<div class="empty">Post daalo, phir yahan dikhega kaun si post chali.</div>'},
- ads:()=>zinfo('Lambi Stage videos ke beech mein brand ka chhota ad aa sakta hai. Ads chunne ka option abhi nahin hai. Hum aapka data advertisers ko nahin bechte.'),
+   return ps.length?zinfo('Best post:')+row(ps[0])+zinfo('All posts:')+ps.slice(0,15).map(row).join(''):'<div class="empty">Upload a post, then you will see here which one did well.</div>'},
+ ads:()=>zinfo('A short brand ad can appear in the middle of long Stage videos. There is no option to choose ads yet. We do not sell your data to advertisers.'),
  monet:()=>{const f=S.followersN,n=myPosts().length;const bar=(a,t,l)=>`<div class="zrow" style="display:block"><b>${l}: ${Math.min(a,t)} / ${t}</b><div class="putop"><i style="width:${Math.min(100,Math.round(a/t*100))}%"></i></div></div>`;
-   return zinfo('Kamai ke liye yogya hone ke liye ye chahiye:')+bar(f,500,'Connections')+bar(n,10,'Posts')+zinfo(f>=500&&n>=10?'\ud83c\udf89 Aap yogya ho! Kamai ka system jaldi judega.':'Jab dono poore ho jayenge, yahan kamai ka option khulega.')},
- creator:()=>zinfo('Lambi video daalte waqt ye pehle se chuna hua aayega.')+`<div class="small">Category</div><select class="plain" id="zdc">${LONGCATS.map(c=>`<option ${(SG().dcat||'Entertainment')===c?'selected':''}>${c}</option>`).join('')}</select><div class="small">Bhasha</div><select class="plain" id="zdl">${LANGS.map(c=>`<option ${(SG().dlang||'Hindi')===c?'selected':''}>${c}</option>`).join('')}</select>`+zinfo('Kaun dekh sakta hai')+zch('dvis',[['public','Public'],['conn','Sirf Connections'],['priv','Private']],'public')
+   return zinfo('To be eligible for earnings you need:')+bar(f,500,'Connections')+bar(n,10,'Posts')+zinfo(f>=500&&n>=10?'\ud83c\udf89 You are eligible! The earning system will be added soon.':'Once both are complete, the earning option will open here.')},
+ creator:()=>zinfo('This will be preselected when you upload a long video.')+`<div class="small">Category</div><select class="plain" id="zdc">${LONGCATS.map(c=>`<option ${(SG().dcat||'Entertainment')===c?'selected':''}>${c}</option>`).join('')}</select><div class="small">Bhasha</div><select class="plain" id="zdl">${LANGS.map(c=>`<option ${(SG().dlang||'Hindi')===c?'selected':''}>${c}</option>`).join('')}</select>`+zinfo('Who can see it')+zch('dvis',[['public','Public'],['conn','Only Connections'],['priv','Private']],'public')
 };
 /* old zpage keeps the first pages; new pages come from ZP */
 const zpage0=zpage;
 zpage=function(k,it){return ZP[k]?ZP[k](it):zpage0(k,it)};
 function zafter(k){
   if(k==='webperm'&&navigator.permissions){['camera','microphone','geolocation','notifications'].forEach(n=>{
-    navigator.permissions.query({name:n}).then(r=>{const e=document.getElementById('wp-'+n);if(e){e.textContent=r.state==='granted'?'Allowed':r.state==='denied'?'Blocked':'Puchhega';e.className='zbadge '+(r.state==='granted'?'live':'')}}).catch(()=>{const e=document.getElementById('wp-'+n);if(e)e.textContent='Pata nahin'})})}
-  if(k==='mod'){getDocs(query(collection(db,'reports'),where('reporterId','==',S.uid),limit(20))).then(s=>{const e=document.getElementById('myrep');if(!e)return;const a=s.docs.map(d=>d.data());e.innerHTML=a.length?a.map(x=>`<div class="zrow"><b>${esc(x.type||'report')}<small>${esc((x.reason||'').slice(0,60))}</small></b><span class="zbadge">Review mein</span></div>`).join(''):'Aapne abhi koi report nahin ki.'}).catch(()=>{const e=document.getElementById('myrep');if(e)e.textContent='Abhi dikha nahin sakte.'})}
+    navigator.permissions.query({name:n}).then(r=>{const e=document.getElementById('wp-'+n);if(e){e.textContent=r.state==='granted'?'Allowed':r.state==='denied'?'Blocked':'Puchhega';e.className='zbadge '+(r.state==='granted'?'live':'')}}).catch(()=>{const e=document.getElementById('wp-'+n);if(e)e.textContent='Not known'})})}
+  if(k==='mod'){getDocs(query(collection(db,'reports'),where('reporterId','==',S.uid),limit(20))).then(s=>{const e=document.getElementById('myrep');if(!e)return;const a=s.docs.map(d=>d.data());e.innerHTML=a.length?a.map(x=>`<div class="zrow"><b>${esc(x.type||'report')}<small>${esc((x.reason||'').slice(0,60))}</small></b><span class="zbadge">In review</span></div>`).join(''):'You have not reported anything yet.'}).catch(()=>{const e=document.getElementById('myrep');if(e)e.textContent='Cannot show right now.'})}
 }
 const setSheet0=setSheet;
 setSheet=function(){const h=setSheet0();if(mem.set==='webperm'||mem.set==='mod')setTimeout(()=>zafter(mem.set),0);return h};
@@ -1541,7 +1541,7 @@ function exportData(){
   const me=Object.assign({},S.me||{});delete me.pic;
   const data={app:'Relsh Klik',exportedAt:new Date().toISOString(),profile:me,posts:myPosts().map(p=>({id:p.id,kind:p.kind||'photo',cat:p.cat,caption:p.cap,video:p.vid||null,seconds:p.dur||null,description:p.desc||null,archived:!!p.archived})),settings:SG(),coins:(S.me||{}).coins||0,blocked:Object.keys(S.blocked)};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download='relsh-klik-data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Download shuru');
+  const a=document.createElement('a');a.href=url;a.download='relsh-klik-data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Download started');
 }
 app.addEventListener('click',e=>{
   const t=e.target;let b;
@@ -1550,16 +1550,16 @@ app.addEventListener('click',e=>{
   if(t.closest('#notif')){mem.nf=true;try{localStorage.setItem('rk.nseen',String(Date.now()))}catch(_){}render(true);return}
   if((b=t.closest('[data-fav]'))){e.stopPropagation();const id=b.dataset.fav,a=favIds().slice(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);
     S.me=Object.assign({},S.me||{});S.me.set=Object.assign({},S.me.set||{},{fav:a});setDoc(doc(db,'users',S.uid),{set:{fav:a}},{merge:true}).catch(er=>toast(errMsg(er)));
-    if(mem.set==='fav')zsave({});else{b.classList.toggle('liked',i<0);toast(i<0?'Save ho gaya \ud83d\udd16':'Hata diya')}return}
+    if(mem.set==='fav')zsave({});else{b.classList.toggle('liked',i<0);toast(i<0?'Saved \ud83d\udd16':'Removed')}return}
   if(!mem.set)return;
   if((b=t.closest('[data-ztd]'))){const k=b.dataset.ztd;zsave({[k]:SG()[k]===false});return}
   if((b=t.closest('[data-zl]'))){const p=b.dataset.zl.split(':'),a=(SG()[p[0]]||[]).slice(),i=a.indexOf(p[1]);if(i>=0)a.splice(i,1);else a.push(p[1]);zsave({[p[0]]:a});return}
-  if((b=t.closest('[data-arc]'))){const p=S.posts.find(x=>x.id===b.dataset.arc);if(p){setDoc(doc(db,cOf(p.id),p.id),{archived:!p.archived},{merge:true}).then(()=>toast(p.archived?'Wapas aa gayi':'Archive ho gayi')).catch(er=>toast(errMsg(er)))}return}
+  if((b=t.closest('[data-arc]'))){const p=S.posts.find(x=>x.id===b.dataset.arc);if(p){setDoc(doc(db,cOf(p.id),p.id),{archived:!p.archived},{merge:true}).then(()=>toast(p.archived?'Restored':'Archived')).catch(er=>toast(errMsg(er)))}return}
   if(t.closest('#zlogout')){mem.set=false;signOut(auth);return}
-  if((b=t.closest('[data-sk]'))){setDoc(doc(db,'users',S.uid),{sess:{[b.dataset.sk]:{kill:true}}},{merge:true}).then(()=>toast('Logout bhej diya')).catch(er=>toast(errMsg(er)));return}
-  if(t.closest('#sk-all')){const o={};Object.keys((S.me&&S.me.sess)||{}).forEach(k=>{if(k!==SDEV)o[k]={kill:true}});setDoc(doc(db,'users',S.uid),{sess:o},{merge:true}).then(()=>toast('Baaki devices logout')).catch(er=>toast(errMsg(er)));return}
+  if((b=t.closest('[data-sk]'))){setDoc(doc(db,'users',S.uid),{sess:{[b.dataset.sk]:{kill:true}}},{merge:true}).then(()=>toast('Logout sent')).catch(er=>toast(errMsg(er)));return}
+  if(t.closest('#sk-all')){const o={};Object.keys((S.me&&S.me.sess)||{}).forEach(k=>{if(k!==SDEV)o[k]={kill:true}});setDoc(doc(db,'users',S.uid),{sess:o},{merge:true}).then(()=>toast('Other devices logged out')).catch(er=>toast(errMsg(er)));return}
   if(t.closest('#zexp')){exportData();return}
-  if(t.closest('#zps2')){const v=($('zpt').value||'').trim();if(!v)return;addDoc(collection(db,'reports'),{reporterId:S.uid,type:'copyright',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Report bhej di');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
+  if(t.closest('#zps2')){const v=($('zpt').value||'').trim();if(!v)return;addDoc(collection(db,'reports'),{reporterId:S.uid,type:'copyright',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Report sent');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
 });
 app.addEventListener('change',e=>{
   if(!mem.set)return;const id=e.target.id;
@@ -1579,7 +1579,7 @@ body.hcon{--muted:var(--fg);--line:#6b7480}body.hcon .small,body.hcon small{opac
 /* ---------- RK_KIT: Sponsored label + Media Kit ---------- */
 const sponTag=p=>p.spons?`<span class="spon">Sponsored${p.brand?' \u00b7 '+esc(p.brand):''}</span>`:'';
 const spx=()=>(mem.spon&&(mem.sbrand||'').trim())?{spons:true,brand:mem.sbrand.trim().slice(0,30)}:{};
-const sponBlock=()=>`<label class="zrow sponrow"><span><b>Sponsored post hai?</b><small>Brand ne paisa ya samaan diya ho to chuno. Label lagana zaroori hai.</small></span><input type="checkbox" id="spon" ${mem.spon?'checked':''}></label>${mem.spon?`<input class="plain" id="sbrand" maxlength="30" placeholder="Brand ka naam (zaroori)" value="${esc(mem.sbrand||'')}">`:''}`;
+const sponBlock=()=>`<label class="zrow sponrow"><span><b>Is this a sponsored post?</b><small>Choose this if a brand gave you money or products. The label is required.</small></span><input type="checkbox" id="spon" ${mem.spon?'checked':''}></label>${mem.spon?`<input class="plain" id="sbrand" maxlength="30" placeholder="Brand name (required)" value="${esc(mem.sbrand||'')}">`:''}`;
 const kitURL=uid=>location.origin+location.pathname.replace(/index\.html$/,'')+'?kit='+uid;
 try{const k0=new URLSearchParams(location.search).get('kit');if(k0)localStorage.setItem('rk.kit',k0)}catch(_){}
 function kitCheck(){
@@ -1604,22 +1604,22 @@ function kitSheet(){
   const sp=ps.filter(p=>p.spons).length;
   const acty=({creator:'\ud83c\udfac Creator',business:'\ud83c\udfe2 Business'})[set.acty]||'Personal';
   const stat=(n,l)=>`<div class="kst"><b>${n}</b><small>${l}</small></div>`;
-  const link=kitURL(uid),wa='https://wa.me/?text='+encodeURIComponent('Mera Media Kit (Relsh Klik): '+link);
+  const link=kitURL(uid),wa='https://wa.me/?text='+encodeURIComponent('My Media Kit (Relsh Klik): '+link);
   return sheet(head('Media Kit','kitx')+`<div class="kitw"><div class="kithd">${avatar(u,60)}<div><b>${esc(u.name)}${bdg(uid)}</b><small>@${esc(u.handle)} \u00b7 ${acty}</small></div></div>
    ${u.bio?`<p class="small" style="text-align:left">${esc(u.bio)}</p>`:''}
    <div class="kgrid">${stat(fol,'Connections')}${stat(ps.length,'Posts')}${stat(likes,'Spark')}${stat(cms,'Thoughts')}</div>
    ${topc.length?`<div class="zsec">Topic</div><div class="reasons">${topc.map(c=>`<span class="chip on">${esc(c)}</span>`).join('')}</div>`:''}
-   ${langs.length?`<div class="zsec">Video ki bhasha</div><div class="reasons">${langs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}
-   ${best.length?`<div class="zsec">Sabse achhi posts</div>${best.map(p=>`<div class="zrow"><span class="zu">${p.kind==='photo'||!p.kind?(okImg(p.img)?`<img src="${p.img}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">`:'<i class="zn">\ud83d\udcf7</i>'):'<i class="zn">\ud83c\udfac</i>'}<b style="font-size:12.5px">${esc((p.cap||'').slice(0,34))}<small>${esc(p.cat)}</small></b></span><span class="zbadge live">${L(p)} Spark</span></div>`).join('')}`:''}
-   <div class="zsec">Brand ke liye sampark</div>${mine?`<input class="plain" id="kitmkc" placeholder="Yahan apna WhatsApp number ya email likho" value="${esc(set.mkc||'')}"><p class="small" style="text-align:left">${set.mkc?'\u2705 Media Kit taiyaar hai. Ab share karo.':'Pehle ye bharo, tab brand tumse baat kar paayega.'}</p>`:`<p class="small" style="text-align:left">${set.mkc?esc(set.mkc):'Yahin sandesh bhejo.'}</p>`}
-   ${mine?`<a class="btn" target="_blank" rel="noopener" style="text-align:center;display:block" href="${wa}">WhatsApp par share karo</a><button class="btn ghost" id="kitcopy">Link copy</button>`:`<button class="btn" id="kitmsg" data-kuid="${uid}">Brand deal ke liye sandesh bhejo</button>`}
-   <p class="small" style="text-align:left">Ye aankde Relsh Klik ke hain aur app khud ginta hai.</p></div>`);
+   ${langs.length?`<div class="zsec">Video language</div><div class="reasons">${langs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}
+   ${best.length?`<div class="zsec">Best posts</div>${best.map(p=>`<div class="zrow"><span class="zu">${p.kind==='photo'||!p.kind?(okImg(p.img)?`<img src="${p.img}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">`:'<i class="zn">\ud83d\udcf7</i>'):'<i class="zn">\ud83c\udfac</i>'}<b style="font-size:12.5px">${esc((p.cap||'').slice(0,34))}<small>${esc(p.cat)}</small></b></span><span class="zbadge live">${L(p)} Spark</span></div>`).join('')}`:''}
+   <div class="zsec">Contact for brands</div>${mine?`<input class="plain" id="kitmkc" placeholder="Write your WhatsApp number or email here" value="${esc(set.mkc||'')}"><p class="small" style="text-align:left">${set.mkc?'\u2705 Your Media Kit is ready. Share it now.':'Fill this first so a brand can contact you.'}</p>`:`<p class="small" style="text-align:left">${set.mkc?esc(set.mkc):'Send your message here.'}</p>`}
+   ${mine?`<a class="btn" target="_blank" rel="noopener" style="text-align:center;display:block" href="${wa}">Share on WhatsApp</a><button class="btn ghost" id="kitcopy">Link copy</button>`:`<button class="btn" id="kitmsg" data-kuid="${uid}">Send a message for a brand deal</button>`}
+   <p class="small" style="text-align:left">These numbers are from Relsh Klik and counted by the app.</p></div>`);
 }
 app.addEventListener('click',e=>{
   const t=e.target;let b;
   if(t.closest('#mkbtn')){openKit(S.uid);return}
   if(t.closest('#kitx')){mem.kit=null;render(true);return}
-  if(t.closest('#kitcopy')){const l=kitURL(S.uid);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(()=>toast('Link copy ho gaya'),()=>toast(l));else toast(l);return}
+  if(t.closest('#kitcopy')){const l=kitURL(S.uid);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(()=>toast('Link copied'),()=>toast(l));else toast(l);return}
   if((b=t.closest('#kitmsg'))){const id=b.dataset.kuid;mem.kit=null;render(true);openThread(id);return}
 });
 app.addEventListener('change',e=>{
@@ -1659,7 +1659,7 @@ People to Connect|People to Connect|जुड़ने लायक लोग|�
 Notifications|Notifications|सूचनाएँ|জাননী|বিজ্ঞপ্তি|அறிவிப்புகள்|सूचना|నోటిఫికేషన్లు|ಅಧಿಸೂಚನೆಗಳು|അറിയിപ്പുകൾ|સૂચનાઓ|ਸੂਚਨਾਵਾਂ|ବିଜ୍ଞପ୍ତି|اطلاعات
 Photo|Photo|फ़ोटो|ফটো|ছবি|புகைப்படம்|फोटो|ఫోటో|ಫೋಟೋ|ഫോട്ടോ|ફોટો|ਫੋਟੋ|ଫଟୋ|تصویر
 Clip|Clip|क्लिप|ক্লিপ|ক্লিপ|கிளிப்|क्लिप|క్లిప్|ಕ್ಲಿಪ್|ക്ലിപ്പ്|ક્લિપ|ਕਲਿੱਪ|କ୍ଲିପ୍|کلپ
-Lambi|Long|लंबी|দীঘল|লম্বা|நீண்ட|मोठी|పొడవైన|ಉದ್ದ|നീണ്ട|લાંબી|ਲੰਮੀ|ଲମ୍ବା|لمبی
+Long|Long|लंबी|দীঘল|লম্বা|நீண்ட|मोठी|పొడవైన|ಉದ್ದ|നീണ്ട|લાંબી|ਲੰਮੀ|ଲମ୍ବା|لمبی
 Category|Category|श्रेणी|শ্ৰেণী|বিভাগ|வகை|श्रेणी|వర్గం|ವರ್ಗ|വിഭാഗം|શ્રેણી|ਸ਼੍ਰੇਣੀ|ବିଭାଗ|زمرہ
 Share|Share|शेयर करें|শ্বেয়াৰ কৰক|শেয়ার করুন|பகிர்|शेअर करा|షేర్ చేయండి|ಹಂಚಿ|പങ്കിടുക|શેર કરો|ਸਾਂਝਾ ਕਰੋ|ସେୟାର୍ କରନ୍ତୁ|شیئر کریں
 Description|Description|विवरण|বিৱৰণ|বিবরণ|விளக்கம்|वर्णन|వివరణ|ವಿವರಣೆ|വിവരണം|વર્ણન|ਵੇਰਵਾ|ବିବରଣୀ|تفصیل
@@ -1669,15 +1669,15 @@ App language|App language|ऐप की भाषा|এপৰ ভাষা|অ�
 Continue with Google|Continue with Google|Google से जारी रखें|Google ৰে অব্যাহত ৰাখক|Google দিয়ে চালিয়ে যান|Google மூலம் தொடரவும்|Google ने सुरू ठेवा|Google తో కొనసాగించండి|Google ನೊಂದಿಗೆ ಮುಂದುವರಿಸಿ|Google ഉപയോഗിച്ച് തുടരുക|Google સાથે ચાલુ રાખો|Google ਨਾਲ ਜਾਰੀ ਰੱਖੋ|Google ସହିତ ଜାରି ରଖନ୍ତୁ|Google کے ساتھ جاری رکھیں
 Media Kit|Media Kit|मीडिया किट|মিডিয়া কিট|মিডিয়া কিট|மீடியா கிட்|मीडिया किट|మీడియా కిట్|ಮೀಡಿಯಾ ಕಿಟ್|മീഡിയ കിറ്റ്|મીડિયા કિટ|ਮੀਡੀਆ ਕਿੱਟ|ମିଡିଆ କିଟ୍|میڈیا کٹ
 Party Room|Party Room|पार्टी रूम|পাৰ্টী ৰুম|পার্টি রুম|பார்ட்டி அறை|पार्टी रूम|పార్టీ రూమ్|ಪಾರ್ಟಿ ರೂಮ್|പാർട്ടി റൂം|પાર્ટી રૂમ|ਪਾਰਟੀ ਰੂਮ|ପାର୍ଟି ରୁମ୍|پارٹی روم
-Invite aur Kamao|Invite and Earn|इनवाइट करो, कमाओ|নিমন্ত্ৰণ কৰক, উপাৰ্জন কৰক|আমন্ত্রণ করুন, উপার্জন করুন|அழை, சம்பாதி|आमंत्रित करा, कमवा|ఆహ్వానించి సంపాదించండి|ಆಹ್ವಾನಿಸಿ, ಗಳಿಸಿ|ക്ഷണിക്കൂ, നേടൂ|આમંત્રણ આપો, કમાઓ|ਸੱਦਾ ਦਿਓ, ਕਮਾਓ|ଆମନ୍ତ୍ରଣ କରନ୍ତୁ, ଉପାର୍ଜନ କରନ୍ତୁ|دعوت دیں، کمائیں
+Invite and Earn|Invite and Earn|इनवाइट करो, कमाओ|নিমন্ত্ৰণ কৰক, উপাৰ্জন কৰক|আমন্ত্রণ করুন, উপার্জন করুন|அழை, சம்பாதி|आमंत्रित करा, कमवा|ఆహ్వానించి సంపాదించండి|ಆಹ್ವಾನಿಸಿ, ಗಳಿಸಿ|ക്ഷണിക്കൂ, നേടൂ|આમંત્રણ આપો, કમાઓ|ਸੱਦਾ ਦਿਓ, ਕਮਾਓ|ଆମନ୍ତ୍ରଣ କରନ୍ତୁ, ଉପାର୍ଜନ କରନ୍ତୁ|دعوت دیں، کمائیں
 Create your first post|Create your first post|अपनी पहली पोस्ट बनाएँ|আপোনাৰ প্ৰথম পোষ্ট সৃষ্টি কৰক|আপনার প্রথম পোস্ট তৈরি করুন|உங்கள் முதல் பதிவை உருவாக்குங்கள்|तुमची पहिली पोस्ट तयार करा|మీ మొదటి పోస్ట్ సృష్టించండి|ನಿಮ್ಮ ಮೊದಲ ಪೋಸ್ಟ್ ರಚಿಸಿ|നിങ്ങളുടെ ആദ്യ പോസ്റ്റ് സൃഷ്ടിക്കുക|તમારી પહેલી પોસ્ટ બનાવો|ਆਪਣੀ ਪਹਿਲੀ ਪੋਸਟ ਬਣਾਓ|ଆପଣଙ୍କ ପ୍ରଥମ ପୋଷ୍ଟ ସୃଷ୍ଟି କରନ୍ତୁ|اپنی پہلی پوسٹ بنائیں
 Share your first moment on Relsh Klik.|Share your first moment on Relsh Klik.|Relsh Klik पर अपना पहला पल शेयर करें।|Relsh Klik ত আপোনাৰ প্ৰথম মুহূৰ্ত শ্বেয়াৰ কৰক।|Relsh Klik-এ আপনার প্রথম মুহূর্ত শেয়ার করুন।|Relsh Klik-இல் உங்கள் முதல் தருணத்தைப் பகிருங்கள்.|Relsh Klik वर तुमचा पहिला क्षण शेअर करा.|Relsh Klik లో మీ మొదటి క్షణాన్ని షేర్ చేయండి.|Relsh Klik ನಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ಕ್ಷಣ ಹಂಚಿಕೊಳ್ಳಿ.|Relsh Klik ൽ നിങ്ങളുടെ ആദ്യ നിമിഷം പങ്കിടുക.|Relsh Klik પર તમારી પહેલી પળ શેર કરો.|Relsh Klik ਤੇ ਆਪਣਾ ਪਹਿਲਾ ਪਲ ਸਾਂਝਾ ਕਰੋ।|Relsh Klik ରେ ଆପଣଙ୍କ ପ୍ରଥମ ମୁହୂର୍ତ୍ତ ସେୟାର୍ କରନ୍ତୁ।|Relsh Klik پر اپنا پہلا لمحہ شیئر کریں۔
-Stage abhi khali hai|Stage is empty for now|स्टेज अभी खाली है|ষ্টেজ এতিয়া খালী|স্টেজ এখন খালি|ஸ்டேஜ் இப்போது காலியாக உள்ளது|स्टेज सध्या रिकामा आहे|స్టేజ్ ప్రస్తుతం ఖాళీగా ఉంది|ಸ್ಟೇಜ್ ಈಗ ಖಾಲಿಯಾಗಿದೆ|സ്റ്റേജ് ഇപ്പോൾ ശൂന്യമാണ്|સ્ટેજ હમણાં ખાલી છે|ਸਟੇਜ ਹੁਣ ਖਾਲੀ ਹੈ|ଷ୍ଟେଜ୍ ଏବେ ଖାଲି ଅଛି|اسٹیج ابھی خالی ہے
-Video daalo|Upload video|वीडियो डालें|ভিডিঅ' আপলোড কৰক|ভিডিও আপলোড করুন|வீடியோவை பதிவேற்று|व्हिडिओ टाका|వీడియో అప్‌లోడ్ చేయండి|ವೀಡಿಯೊ ಹಾಕಿ|വീഡിയോ ചേർക്കുക|વિડિયો મૂકો|ਵੀਡੀਓ ਪਾਓ|ଭିଡିଓ ଅପଲୋଡ୍ କରନ୍ତୁ|ویڈیو ڈالیں
-Lambi videos, 10 minute tak|Long videos, up to 10 minutes|लंबे वीडियो, 10 मिनट तक|দীঘল ভিডিঅ', ১০ মিনিটলৈ|লম্বা ভিডিও, ১০ মিনিট পর্যন্ত|நீண்ட வீடியோக்கள், 10 நிமிடம் வரை|मोठे व्हिडिओ, १० मिनिटांपर्यंत|పొడవైన వీడియోలు, 10 నిమిషాల వరకు|ಉದ್ದದ ವೀಡಿಯೊಗಳು, 10 ನಿಮಿಷದವರೆಗೆ|നീണ്ട വീഡിയോകൾ, 10 മിനിറ്റ് വരെ|લાંબા વિડિયો, 10 મિનિટ સુધી|ਲੰਮੇ ਵੀਡੀਓ, 10 ਮਿੰਟ ਤੱਕ|ଲମ୍ବା ଭିଡିଓ, ୧୦ ମିନିଟ୍ ପର୍ଯ୍ୟନ୍ତ|لمبی ویڈیوز، 10 منٹ تک
-Videos mein khojo|Search videos|वीडियो खोजें|ভিডিঅ' বিচাৰক|ভিডিও খুঁজুন|வீடியோக்களைத் தேடுங்கள்|व्हिडिओ शोधा|వీడియోలు వెతకండి|ವೀಡಿಯೊಗಳನ್ನು ಹುಡುಕಿ|വീഡിയോകൾ തിരയുക|વિડિયો શોધો|ਵੀਡੀਓ ਖੋਜੋ|ଭିଡିଓ ଖୋଜନ୍ତୁ|ویڈیوز تلاش کریں
-Abhi koi notification nahin.|No notifications yet.|अभी कोई सूचना नहीं है।|এতিয়ালৈকে কোনো জাননী নাই।|এখনও কোনো বিজ্ঞপ্তি নেই।|இன்னும் அறிவிப்புகள் இல்லை.|अजून सूचना नाही.|ఇంకా నోటిఫికేషన్లు లేవు.|ಇನ್ನೂ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ.|ഇതുവരെ അറിയിപ്പുകളില്ല.|હજી કોઈ સૂચના નથી.|ਹਾਲੇ ਕੋਈ ਸੂਚਨਾ ਨਹੀਂ।|ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଜ୍ଞପ୍ତି ନାହିଁ।|ابھی کوئی اطلاع نہیں۔
-Sabse achhi posts|Best posts|सबसे अच्छी पोस्ट|আটাইতকৈ ভাল পোষ্ট|সেরা পোস্ট|சிறந்த பதிவுகள்|सर्वोत्तम पोस्ट|ఉత్తమ పోస్టులు|ಅತ್ಯುತ್ತಮ ಪೋಸ್ಟ್‌ಗಳು|മികച്ച പോസ്റ്റുകൾ|શ્રેષ્ઠ પોસ્ટ|ਵਧੀਆ ਪੋਸਟਾਂ|ସର୍ବୋତ୍ତମ ପୋଷ୍ଟ|بہترین پوسٹس
+Stage is empty for now|Stage is empty for now|स्टेज अभी खाली है|ষ্টেজ এতিয়া খালী|স্টেজ এখন খালি|ஸ்டேஜ் இப்போது காலியாக உள்ளது|स्टेज सध्या रिकामा आहे|స్టేజ్ ప్రస్తుతం ఖాళీగా ఉంది|ಸ್ಟೇಜ್ ಈಗ ಖಾಲಿಯಾಗಿದೆ|സ്റ്റേജ് ഇപ്പോൾ ശൂന്യമാണ്|સ્ટેજ હમણાં ખાલી છે|ਸਟੇਜ ਹੁਣ ਖਾਲੀ ਹੈ|ଷ୍ଟେଜ୍ ଏବେ ଖାଲି ଅଛି|اسٹیج ابھی خالی ہے
+Upload video|Upload video|वीडियो डालें|ভিডিঅ' আপলোড কৰক|ভিডিও আপলোড করুন|வீடியோவை பதிவேற்று|व्हिडिओ टाका|వీడియో అప్‌లోడ్ చేయండి|ವೀಡಿಯೊ ಹಾಕಿ|വീഡിയോ ചേർക്കുക|વિડિયો મૂકો|ਵੀਡੀਓ ਪਾਓ|ଭିଡିଓ ଅପଲୋଡ୍ କରନ୍ତୁ|ویڈیو ڈالیں
+Long videos, up to 10 minutes|Long videos, up to 10 minutes|लंबे वीडियो, 10 मिनट तक|দীঘল ভিডিঅ', ১০ মিনিটলৈ|লম্বা ভিডিও, ১০ মিনিট পর্যন্ত|நீண்ட வீடியோக்கள், 10 நிமிடம் வரை|मोठे व्हिडिओ, १० मिनिटांपर्यंत|పొడవైన వీడియోలు, 10 నిమిషాల వరకు|ಉದ್ದದ ವೀಡಿಯೊಗಳು, 10 ನಿಮಿಷದವರೆಗೆ|നീണ്ട വീഡിയോകൾ, 10 മിനിറ്റ് വരെ|લાંબા વિડિયો, 10 મિનિટ સુધી|ਲੰਮੇ ਵੀਡੀਓ, 10 ਮਿੰਟ ਤੱਕ|ଲମ୍ବା ଭିଡିଓ, ୧୦ ମିନିଟ୍ ପର୍ଯ୍ୟନ୍ତ|لمبی ویڈیوز، 10 منٹ تک
+Search videos|Search videos|वीडियो खोजें|ভিডিঅ' বিচাৰক|ভিডিও খুঁজুন|வீடியோக்களைத் தேடுங்கள்|व्हिडिओ शोधा|వీడియోలు వెతకండి|ವೀಡಿಯೊಗಳನ್ನು ಹುಡುಕಿ|വീഡിയോകൾ തിരയുക|વિડિયો શોધો|ਵੀਡੀਓ ਖੋਜੋ|ଭିଡିଓ ଖୋଜନ୍ତୁ|ویڈیوز تلاش کریں
+No notifications yet.|No notifications yet.|अभी कोई सूचना नहीं है।|এতিয়ালৈকে কোনো জাননী নাই।|এখনও কোনো বিজ্ঞপ্তি নেই।|இன்னும் அறிவிப்புகள் இல்லை.|अजून सूचना नाही.|ఇంకా నోటిఫికేషన్లు లేవు.|ಇನ್ನೂ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ.|ഇതുവരെ അറിയിപ്പുകളില്ല.|હજી કોઈ સૂચના નથી.|ਹਾਲੇ ਕੋਈ ਸੂਚਨਾ ਨਹੀਂ।|ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଜ୍ଞପ୍ତି ନାହିଁ।|ابھی کوئی اطلاع نہیں۔
+Best posts|Best posts|सबसे अच्छी पोस्ट|আটাইতকৈ ভাল পোষ্ট|সেরা পোস্ট|சிறந்த பதிவுகள்|सर्वोत्तम पोस्ट|ఉత్తమ పోస్టులు|ಅತ್ಯುತ್ತಮ ಪೋಸ್ಟ್‌ಗಳು|മികച്ച പോസ്റ്റുകൾ|શ્રેષ્ઠ પોસ્ટ|ਵਧੀਆ ਪੋਸਟਾਂ|ସର୍ବୋତ୍ତମ ପୋଷ୍ଟ|بہترین پوسٹس
 Topic|Topic|विषय|বিষয়|বিষয়|தலைப்பு|विषय|అంశం|ವಿಷಯ|വിഷയം|વિષય|ਵਿਸ਼ਾ|ବିଷୟ|موضوع
 Spark|Spark|स्पार्क|স্পাৰ্ক|স্পার্ক|ஸ்பார்க்|स्पार्क|స్పార్క్|ಸ್ಪಾರ್ಕ್|സ്പാർക്ക്|સ્પાર્ક|ਸਪਾਰਕ|ସ୍ପାର୍କ|اسپارک
 Thoughts|Thoughts|विचार|মন্তব্য|মতামত|கருத்துகள்|विचार|ఆలోచనలు|ಅಭಿಪ್ರಾಯಗಳು|അഭിപ്രായങ്ങൾ|વિચારો|ਵਿਚਾਰ|ମତାମତ|خیالات
@@ -1723,7 +1723,7 @@ const dsplit=p=>{const f=Math.round(p*DEL_F());return{fee:f,net:p-f}};
 function DEL_F(){return DEAL_FEE}
 const isAdmin=()=>{try{const e=((auth.currentUser||{}).email||'').toLowerCase();return ADMIN_MAILS.includes(e)||!!(S.me&&S.me.admin)}catch(_){return false}};
 const dday=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'-';
-const DSTAT={pay_wait:'Payment baaki',pay_sent:'Payment check ho rahi hai',live:'Live',closed:'Band',done:'Poora'};
+const DSTAT={pay_wait:'Payment pending',pay_sent:'Payment being checked',live:'Live',closed:'Closed',done:'Completed'};
 const DCATS=['Any','Music','Food','Travel','Comedy','Fashion','Gaming','Study','Pets','Fitness'];
 async function dealLoad(){
   DL.busy=true;if(mem.deal)render(true);
@@ -1731,7 +1731,7 @@ async function dealLoad(){
     const [a,b,c]=await Promise.all([getDocs(query(collection(db,'deals'),limit(200))),getDocs(query(collection(db,'dealapps'),limit(500))),getDoc(doc(db,'config','pay'))]);
     DL.deals=[];a.forEach(d=>DL.deals.push({...d.data(),id:d.id}));DL.apps=[];b.forEach(d=>DL.apps.push({...d.data(),id:d.id}));
     DL.cfg=c.exists()?c.data():{};DL.ads=DL.deals.filter(d=>d.kind==='ad');DL.deals=DL.deals.filter(d=>d.kind!=='ad');DL.ads.forEach(a=>{if(a.status==='live'&&AD&&AD.views[a.id]==null)adCount(a.id)});DL.deals.sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));DL.loaded=true;
-  }catch(e){DL.err=String((e&&e.code)||(e&&e.message)||e).slice(0,60);toast('Load nahi hua: '+DL.err)}
+  }catch(e){DL.err=String((e&&e.code)||(e&&e.message)||e).slice(0,60);toast('Could not load: '+DL.err)}
   DL.busy=false;if(mem.deal)render(true);
 }
 const dApps=id=>DL.apps.filter(a=>a.dealId===id);
@@ -1739,93 +1739,93 @@ const dTaken=d=>dApps(d.id).filter(a=>a.status==='approved'||a.status==='done').
 const dOpenNow=d=>d.status==='live'&&(!d.closes||d.closes>Date.now())&&dTaken(d)<(d.slots||1);
 function dealCard(d,tag){
   const s=dsplit(d.pay||0);
-  return `<button class="zrow dcard" data-da="open|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 ${esc(d.cat||'Any')} \u00b7 ${esc(dContent(d))}</small><small>Last date: ${dday(d.closes)} \u00b7 ${d.slots||1} creator</small></span><span class="dearn"><b>${inr(s.net)}</b><small>${tag||'aapko milega'}</small></span></button>`;
+  return `<button class="zrow dcard" data-da="open|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 ${esc(d.cat||'Any')} \u00b7 ${esc(dContent(d))}</small><small>Last date: ${dday(d.closes)} \u00b7 ${d.slots||1} creator</small></span><span class="dearn"><b>${inr(s.net)}</b><small>${tag||'you will get'}</small></span></button>`;
 }
 const dContent=d=>[d.reel?d.reel+' reel':'',d.post?d.post+' post':'',d.story?d.story+' story':''].filter(Boolean).join(' \u00b7 ')||'content';
 function dealForm(){
   const f=mem.dd||(mem.dd={slots:1,cat:'Any',minConn:0,reel:1,post:0,story:0});
   const inp=(k,l,t,ph)=>`<div class="small">${l}</div><input class="plain" data-df="${k}" type="${t||'text'}" placeholder="${ph||''}" value="${esc(f[k]==null?'':f[k])}">`;
   const num=(k,l)=>`<div style="flex:1"><div class="small">${l}</div><input class="plain" data-df="${k}" type="number" min="0" max="9" value="${esc(f[k]==null?0:f[k])}"></div>`;
-  return `<div class="zsec">Naya project</div>${inp('brand','Brand ka naam','text','jaise: Meera Sweets')}${inp('title','Project ka title','text','jaise: Festive gift set collab')}
-   <div class="small">Detail (kya karna hai)</div><textarea class="plain" data-df="desc" rows="3" placeholder="Creator ko kya dikhana hai, kya bolna hai...">${esc(f.desc||'')}</textarea>
-   <div class="small">Kitna content chahiye</div><div style="display:flex;gap:8px">${num('reel','Reel')}${num('post','Post')}${num('story','Story')}</div>
-   ${inp('postFrom','Post karne ki shuruaat','date')}${inp('postTo','Post karne ki aakhri tareekh','date')}
-   ${inp('pay','Ek creator ko kitna \u20b9 (kam se kam '+DEAL_MINPAY+')','number','jaise: 2500')}${inp('slots','Kitne creator chahiye (1 se 5)','number','1')}
+  return `<div class="zsec">New project</div>${inp('brand','Brand name','text','example: Meera Sweets')}${inp('title','Project title','text','example: Festive gift set collab')}
+   <div class="small">Details (what to do)</div><textarea class="plain" data-df="desc" rows="3" placeholder="What should the creator show and say...">${esc(f.desc||'')}</textarea>
+   <div class="small">How much content is needed</div><div style="display:flex;gap:8px">${num('reel','Reel')}${num('post','Post')}${num('story','Story')}</div>
+   ${inp('postFrom','Posting starts','date')}${inp('postTo','Last date to post','date')}
+   ${inp('pay','\u20b9 per creator (minimum '+DEAL_MINPAY+')','number','example: 2500')}${inp('slots','Number of creators needed (1 to 5)','number','1')}
    <div id="dprev" class="dprev">${dprev(f)}</div>
-   ${inp('free','Free product (agar do)','text','jaise: 1 gift set. Nahi to khali chhodo')}
-   <div class="small">Kis category ke creator</div><select class="plain" data-df="cat">${DCATS.map(c=>`<option ${f.cat===c?'selected':''}>${c}</option>`).join('')}</select>
-   ${inp('minConn','Kam se kam kitne Connections (0 = koi bhi)','number','0')}${inp('closes','Apply karne ki aakhri tareekh','date')}
-   <button class="btn" data-da="create" style="margin-top:12px">Project banao</button><button class="btn ghost" data-da="tab|p">Wapas</button>`;
+   ${inp('free','Free product (if giving one)','text','example: 1 gift set. Otherwise leave empty')}
+   <div class="small">Creator category</div><select class="plain" data-df="cat">${DCATS.map(c=>`<option ${f.cat===c?'selected':''}>${c}</option>`).join('')}</select>
+   ${inp('minConn','Minimum Connections (0 = anyone)','number','0')}${inp('closes','Last date to apply','date')}
+   <button class="btn" data-da="create" style="margin-top:12px">Create project</button><button class="btn ghost" data-da="tab|p">Back</button>`;
 }
-function dprev(f){const p=Number(f.pay)||0,n=Math.min(5,Math.max(1,Number(f.slots)||1)),s=dsplit(p);return p>=DEAL_MINPAY?`<b>Aapko pehle dena hoga: ${inr(p*n)}</b><small>Creator ko milega: ${inr(s.net*n)} (80%) \u00b7 Relsh Klik fees: ${inr(s.fee*n)} (20%)</small>`:`<small>Paise daalo to hisaab yahan dikhega.</small>`}
+function dprev(f){const p=Number(f.pay)||0,n=Math.min(5,Math.max(1,Number(f.slots)||1)),s=dsplit(p);return p>=DEAL_MINPAY?`<b>You pay first: ${inr(p*n)}</b><small>Creator gets: ${inr(s.net*n)} (80%) \u00b7 Relsh Klik fees: ${inr(s.fee*n)} (20%)</small>`:`<small>Enter the amount to see the breakdown.</small>`}
 function dealDetail(d){
   const mine=d.brandId===S.uid,s=dsplit(d.pay||0),ap=DL.apps.find(a=>a.dealId===d.id&&a.uid===S.uid);
   const conn=S.followersN||0,okc=conn>=(d.minConn||0),cm=d.cat==='Any'||((S.me&&S.me.cats)||[]).includes(d.cat);
   let act='';
-  if(ap)act=`<div class="dst">Aapka status: <b>${ap.status==='applied'?'Brand dekh raha hai':ap.status==='approved'?'Approve \u2705':ap.status==='done'?(ap.paid?'Paisa mil gaya \u2705':'Kaam poora, paisa aane wala hai'):'Is baar nahi'}</b></div>${ap.status==='approved'?`<button class="btn ghost" data-da="chat|${d.brandId}">Brand se chat karo</button>`:''}`;
-  else if(mine)act=`<button class="btn" data-da="pm|${d.id}">Mera project kholo</button>`;
-  else if(!dOpenNow(d))act=`<div class="dst">Ye project abhi apply ke liye khula nahi hai.</div>`;
-  else if(!okc)act=`<div class="dst">Is project ke liye ${d.minConn} Connections chahiye. Aapke ${conn} hain.</div>`;
-  else act=`<div class="small">Paisa kis UPI par chahiye?</div><input class="plain" data-df="myupi" placeholder="jaise: naam@oksbi" value="${esc((mem.dd&&mem.dd.myupi)||'')}"><button class="btn" data-da="apply|${d.id}">Mujhe interest hai</button><div class="small">Dabane par aapka Media Kit brand ko dikhega.</div>`;
-  return `<button class="btn ghost" data-da="tab|f" style="margin:0 0 8px">\u2039 Wapas</button><div class="dh"><b>${esc(d.title)}</b><small>${esc(d.brand)}</small></div>
-  <div class="dearnbox"><span>Aap kamaoge</span><b>${inr(s.net)}</b><small>${inr(d.pay)} mein se 20% Relsh Klik fees kat ke</small></div>
-  ${cm?'<span class="chip on">Aapki category se match</span>':''}
+  if(ap)act=`<div class="dst">Your status: <b>${ap.status==='applied'?'Brand is reviewing':ap.status==='approved'?'Approve \u2705':ap.status==='done'?(ap.paid?'Money received \u2705':'Work done, money coming'):'Not this time'}</b></div>${ap.status==='approved'?`<button class="btn ghost" data-da="chat|${d.brandId}">Chat with the brand</button>`:''}`;
+  else if(mine)act=`<button class="btn" data-da="pm|${d.id}">Open my project</button>`;
+  else if(!dOpenNow(d))act=`<div class="dst">This project is not open for applications yet.</div>`;
+  else if(!okc)act=`<div class="dst">This project needs ${d.minConn} Connections. You have ${conn} .</div>`;
+  else act=`<div class="small">Which UPI should get the money?</div><input class="plain" data-df="myupi" placeholder="example: name@oksbi" value="${esc((mem.dd&&mem.dd.myupi)||'')}"><button class="btn" data-da="apply|${d.id}">I am interested</button><div class="small">Tapping this shows your Media Kit to the brand.</div>`;
+  return `<button class="btn ghost" data-da="tab|f" style="margin:0 0 8px">\u2039 Back</button><div class="dh"><b>${esc(d.title)}</b><small>${esc(d.brand)}</small></div>
+  <div class="dearnbox"><span>You will earn</span><b>${inr(s.net)}</b><small>${inr(d.pay)} minus 20% Relsh Klik fee</small></div>
+  ${cm?'<span class="chip on">Matches your category</span>':''}
   <div class="zsec">Detail</div><p class="small" style="text-align:left;white-space:pre-wrap">${esc(d.desc||'')}</p>
-  <div class="zsec">Kya chahiye</div><p class="small" style="text-align:left">${esc(dContent(d))}</p>
-  <div class="zsec">Kab post karna hai</div><p class="small" style="text-align:left">${dday(d.postFrom)} se ${dday(d.postTo)}</p>
+  <div class="zsec">What is needed</div><p class="small" style="text-align:left">${esc(dContent(d))}</p>
+  <div class="zsec">When to post</div><p class="small" style="text-align:left">${dday(d.postFrom)} to ${dday(d.postTo)}</p>
   ${d.free?`<div class="zsec">Free product</div><p class="small" style="text-align:left">${esc(d.free)}</p>`:''}
-  <div class="zsec">Kaun apply kar sakta hai</div><p class="small" style="text-align:left">Category: ${esc(d.cat||'Any')} \u00b7 Connections: ${d.minConn||0}+ \u00b7 Last date: ${dday(d.closes)}</p>
-  ${act}${mine?'':`<button class="btn ghost" data-da="report|${d.id}" style="font-size:12px">Is project ki report karo</button>`}`;
+  <div class="zsec">Who can apply</div><p class="small" style="text-align:left">Category: ${esc(d.cat||'Any')} \u00b7 Connections: ${d.minConn||0}+ \u00b7 Last date: ${dday(d.closes)}</p>
+  ${act}${mine?'':`<button class="btn ghost" data-da="report|${d.id}" style="font-size:12px">Report this project</button>`}`;
 }
 function dealMine(){
   const my=DL.deals.filter(d=>d.brandId===S.uid);
-  return `<button class="btn" data-da="new">+ Naya project banao</button>`+(my.length?my.map(d=>`<button class="zrow dcard" data-da="pm|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 ${inr((d.pay||0)*(d.slots||1))}</small></span><span class="dbadge ${d.status}">${DSTAT[d.status]||d.status}</span></button>`).join(''):'<p class="small">Abhi aapka koi project nahi.</p>');
+  return `<button class="btn" data-da="new">+ Create new project</button>`+(my.length?my.map(d=>`<button class="zrow dcard" data-da="pm|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 ${inr((d.pay||0)*(d.slots||1))}</small></span><span class="dbadge ${d.status}">${DSTAT[d.status]||d.status}</span></button>`).join(''):'<p class="small">You have no projects yet.</p>');
 }
 function dealPM(d){
   const tot=(d.pay||0)*(d.slots||1),s=dsplit(d.pay||0),upi=DL.cfg.upi;
-  let h=`<button class="btn ghost" data-da="tab|p" style="margin:0 0 8px">\u2039 Wapas</button><div class="dh"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 <span class="dbadge ${d.status}">${DSTAT[d.status]||d.status}</span></small></div>`;
+  let h=`<button class="btn ghost" data-da="tab|p" style="margin:0 0 8px">\u2039 Back</button><div class="dh"><b>${esc(d.title)}</b><small>${esc(d.brand)} \u00b7 <span class="dbadge ${d.status}">${DSTAT[d.status]||d.status}</span></small></div>`;
   if(d.status==='pay_wait'){
-    h+=`<div class="dearnbox"><span>Pehle ye payment karo</span><b>${inr(tot)}</b><small>${upi?'UPI ID: <u>'+esc(upi)+'</u>'+(DL.cfg.name?' ('+esc(DL.cfg.name)+')':''):'Owner ne abhi UPI ID nahi daali. Thodi der baad dekho.'}</small></div>
+    h+=`<div class="dearnbox"><span>Make this payment first</span><b>${inr(tot)}</b><small>${upi?'UPI ID: <u>'+esc(upi)+'</u>'+(DL.cfg.name?' ('+esc(DL.cfg.name)+')':''):'The owner has not added a UPI ID yet. Check again later.'}</small></div>
     ${d.payNote?`<p class="small" style="color:#c2410c;text-align:left">${esc(d.payNote)}</p>`:''}
-    <ol class="small" style="text-align:left;padding-left:18px;margin:6px 0"><li>Upar wali UPI ID par ${inr(tot)} bhejo.</li><li>Payment ka UTR / reference number neeche likho.</li><li>"Maine payment kar diya" dabao. Check hote hi project live ho jayega.</li></ol>
-    ${upi?`<button class="btn ghost" data-da="copyupi">UPI ID copy karo</button>`:''}
-    <input class="plain" data-df="utr" placeholder="UTR / reference number" value="${esc((mem.dd&&mem.dd.utr)||'')}"><button class="btn" data-da="paid|${d.id}">Maine payment kar diya</button>`;
+    <ol class="small" style="text-align:left;padding-left:18px;margin:6px 0"><li>Send ${inr(tot)} to the UPI ID above.</li><li>Write the UTR / reference number of the payment below.</li><li>Tap “I have paid”. The project goes live after it is checked.</li></ol>
+    ${upi?`<button class="btn ghost" data-da="copyupi">Copy UPI ID</button>`:''}
+    <input class="plain" data-df="utr" placeholder="UTR / reference number" value="${esc((mem.dd&&mem.dd.utr)||'')}"><button class="btn" data-da="paid|${d.id}">I have paid</button>`;
   }else if(d.status==='pay_sent'){
-    h+=`<p class="small" style="text-align:left">Aapki payment (${inr(tot)}, UTR: ${esc(d.payRef||'')}) check ho rahi hai. Check hote hi project live ho jayega.</p>`;
+    h+=`<p class="small" style="text-align:left">Your payment (${inr(tot)}, UTR: ${esc(d.payRef||'')}) is being checked. The project goes live after that.</p>`;
   }else{
-    h+=`<div class="dearnbox"><span>Ek creator ko</span><b>${inr(s.net)}</b><small>Total ${inr(d.pay)} \u00b7 fees ${inr(s.fee)}</small></div><div class="zsec">Apply karne wale</div>`;
+    h+=`<div class="dearnbox"><span>Per creator</span><b>${inr(s.net)}</b><small>Total ${inr(d.pay)} \u00b7 fees ${inr(s.fee)}</small></div><div class="zsec">Applicants</div>`;
     const as=dApps(d.id);
-    h+=as.length?as.map(a=>{const u=user(a.uid);return `<div class="dap"><div style="display:flex;gap:10px;align-items:center">${avatar(u,38)}<div style="flex:1;min-width:0"><b style="font-size:13px">${esc(u.name)}</b><small style="display:block;color:var(--muted)">@${esc(u.handle)} \u00b7 ${a.status==='applied'?'naya':a.status==='approved'?'approve':a.status==='done'?(a.paid?'poora, paid':'poora'):'reject'}</small></div></div>
-      <div class="drow"><button class="chip" data-da="kit|${a.uid}">Media Kit</button><button class="chip" data-da="chat|${a.uid}">Chat</button>${a.status==='applied'?`<button class="chip on" data-da="appr|${a.id}">Approve</button><button class="chip" data-da="rej|${a.id}">Reject</button>`:''}${a.status==='approved'?`<button class="chip on" data-da="fin|${a.id}">Kaam ho gaya</button>`:''}</div></div>`}).join(''):'<p class="small">Abhi kisi ne apply nahi kiya.</p>';
-    if(d.status==='live')h+=`<button class="btn ghost" data-da="close|${d.id}">Project band karo</button>`;
+    h+=as.length?as.map(a=>{const u=user(a.uid);return `<div class="dap"><div style="display:flex;gap:10px;align-items:center">${avatar(u,38)}<div style="flex:1;min-width:0"><b style="font-size:13px">${esc(u.name)}</b><small style="display:block;color:var(--muted)">@${esc(u.handle)} \u00b7 ${a.status==='applied'?'new':a.status==='approved'?'approve':a.status==='done'?(a.paid?'completed, paid':'completed'):'reject'}</small></div></div>
+      <div class="drow"><button class="chip" data-da="kit|${a.uid}">Media Kit</button><button class="chip" data-da="chat|${a.uid}">Chat</button>${a.status==='applied'?`<button class="chip on" data-da="appr|${a.id}">Approve</button><button class="chip" data-da="rej|${a.id}">Reject</button>`:''}${a.status==='approved'?`<button class="chip on" data-da="fin|${a.id}">Work completed</button>`:''}</div></div>`}).join(''):'<p class="small">No one has applied yet.</p>';
+    if(d.status==='live')h+=`<button class="btn ghost" data-da="close|${d.id}">Close project</button>`;
   }
   return h;
 }
 function dealMyApps(){
   const my=DL.apps.filter(a=>a.uid===S.uid);
-  return my.length?my.map(a=>{const d=DL.deals.find(x=>x.id===a.dealId);if(!d)return'';const s=dsplit(d.pay||0);return `<button class="zrow dcard" data-da="open|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)}</small></span><span class="dearn"><b>${inr(s.net)}</b><small>${a.status==='applied'?'dekh rahe hain':a.status==='approved'?'approve \u2705':a.status==='done'?(a.paid?'mil gaye \u2705':'aane wale'):'nahi'}</small></span></button>`}).join(''):'<p class="small">Aapne abhi kisi project par apply nahi kiya.</p>';
+  return my.length?my.map(a=>{const d=DL.deals.find(x=>x.id===a.dealId);if(!d)return'';const s=dsplit(d.pay||0);return `<button class="zrow dcard" data-da="open|${d.id}"><span style="flex:1;min-width:0"><b>${esc(d.title)}</b><small>${esc(d.brand)}</small></span><span class="dearn"><b>${inr(s.net)}</b><small>${a.status==='applied'?'under review':a.status==='approved'?'approve \u2705':a.status==='done'?(a.paid?'received \u2705':'coming'):'no'}</small></span></button>`}).join(''):'<p class="small">You have not applied to any project yet.</p>';
 }
 function dealAdmin(){
   const waiting=DL.deals.filter(d=>d.status==='pay_sent');
   const topay=DL.apps.filter(a=>a.status==='done'&&!a.paid);
   const paid=DL.apps.filter(a=>a.paid);
   const earn=paid.reduce((t,a)=>{const d=DL.deals.find(x=>x.id===a.dealId);return t+(d?dsplit(d.pay||0).fee:0)},0);
-  return `<div class="dearnbox"><span>Aapki kamai (20% fees)</span><b>${inr(earn)}</b><small>${paid.length} creator ko paise bhej diye</small></div>
-  <div class="zsec">Meri UPI ID (brand yahan paise bhejega)</div><input class="plain" data-df="aupi" placeholder="naam@oksbi" value="${esc(DL.cfg.upi||'')}"><input class="plain" data-df="aname" placeholder="Naam jo UPI par dikhta hai" value="${esc(DL.cfg.name||'')}"><button class="btn" data-da="saveupi">Save karo</button>
-  <div class="zsec">Brand ki payment check karo (${waiting.length})</div>${waiting.length?waiting.map(d=>`<div class="dap"><b style="font-size:13px">${esc(d.brand)} \u00b7 ${inr((d.pay||0)*(d.slots||1))}</b><small style="display:block;color:var(--muted)">${esc(d.title)} \u00b7 UTR: ${esc(d.payRef||'')}</small><div class="drow"><button class="chip on" data-da="pok|${d.id}">Payment mil gayi</button><button class="chip" data-da="pno|${d.id}">Nahi mili</button></div></div>`).join(''):'<p class="small">Koi nahi.</p>'}
-  <div class="zsec">Creator ko 80% bhejna hai (${topay.length})</div>${topay.length?topay.map(a=>{const d=DL.deals.find(x=>x.id===a.dealId)||{},u=user(a.uid);return `<div class="dap"><b style="font-size:13px">${esc(u.name)} \u2190 ${inr(dsplit(d.pay||0).net)}</b><small style="display:block;color:var(--muted)">${esc(d.title||'')} \u00b7 UPI: <u>${esc(a.upi||'-')}</u></small><div class="drow"><button class="chip" data-da="cp|${a.upi||''}">UPI copy</button><button class="chip on" data-da="cpaid|${a.id}">Bhej diya</button></div></div>`}).join(''):'<p class="small">Koi nahi.</p>'}
-  <div class="zsec">Live projects</div>${DL.deals.filter(d=>d.status==='live').map(d=>`<div class="dap"><b style="font-size:13px">${esc(d.title)}</b><small style="display:block;color:var(--muted)">${esc(d.brand)}</small><div class="drow"><button class="chip" data-da="close|${d.id}">Band karo</button></div></div>`).join('')||'<p class="small">Koi nahi.</p>'}`;
+  return `<div class="dearnbox"><span>Your earnings (20% fee)</span><b>${inr(earn)}</b><small>${paid.length} paid to creators</small></div>
+  <div class="zsec">My UPI ID (brands send money here)</div><input class="plain" data-df="aupi" placeholder="name@oksbi" value="${esc(DL.cfg.upi||'')}"><input class="plain" data-df="aname" placeholder="Name shown on UPI" value="${esc(DL.cfg.name||'')}"><button class="btn" data-da="saveupi">Save</button>
+  <div class="zsec">Check brand payments (${waiting.length})</div>${waiting.length?waiting.map(d=>`<div class="dap"><b style="font-size:13px">${esc(d.brand)} \u00b7 ${inr((d.pay||0)*(d.slots||1))}</b><small style="display:block;color:var(--muted)">${esc(d.title)} \u00b7 UTR: ${esc(d.payRef||'')}</small><div class="drow"><button class="chip on" data-da="pok|${d.id}">Payment received</button><button class="chip" data-da="pno|${d.id}">Not received</button></div></div>`).join(''):'<p class="small">None.</p>'}
+  <div class="zsec">Send 80% to creators (${topay.length})</div>${topay.length?topay.map(a=>{const d=DL.deals.find(x=>x.id===a.dealId)||{},u=user(a.uid);return `<div class="dap"><b style="font-size:13px">${esc(u.name)} \u2190 ${inr(dsplit(d.pay||0).net)}</b><small style="display:block;color:var(--muted)">${esc(d.title||'')} \u00b7 UPI: <u>${esc(a.upi||'-')}</u></small><div class="drow"><button class="chip" data-da="cp|${a.upi||''}">UPI copy</button><button class="chip on" data-da="cpaid|${a.id}">Sent</button></div></div>`}).join(''):'<p class="small">None.</p>'}
+  <div class="zsec">Live projects</div>${DL.deals.filter(d=>d.status==='live').map(d=>`<div class="dap"><b style="font-size:13px">${esc(d.title)}</b><small style="display:block;color:var(--muted)">${esc(d.brand)}</small><div class="drow"><button class="chip" data-da="close|${d.id}">Close</button></div></div>`).join('')||'<p class="small">None.</p>'}`;
 }
 function dealSheet(){
   const t=mem.dt||'f';let body='';
-  if(!DL.loaded)body=`<p class="small">${DL.busy?'Load ho raha hai...':'Load nahi hua.'+(DL.err?' ('+esc(DL.err)+')':'')}</p><button class="btn ghost" data-da="reload">Dobara koshish karo</button>`;
+  if(!DL.loaded)body=`<p class="small">${DL.busy?'Loading...':'Could not load.'+(DL.err?' ('+esc(DL.err)+')':'')}</p><button class="btn ghost" data-da="reload">Try again</button>`;
   else if(mem.dnew)body=dealForm();
   else if(mem.dpm){const d=DL.deals.find(x=>x.id===mem.dpm);body=d?dealPM(d):''}
   else if(mem.dopen){const d=DL.deals.find(x=>x.id===mem.dopen);body=d?dealDetail(d):''}
-  else if(t==='f'){const l=DL.deals.filter(d=>dOpenNow(d)&&d.brandId!==S.uid);body=`<button class="zrow dcard" data-ad="open"><span style="flex:1"><b>📺 Stage Ads</b><small>Stage video se pehle ad: brand ke liye ad, creator ke liye kamai</small></span></button><p class="small" style="text-align:left">Brand ke project dekho. Kaam karo aur 80% paisa kamao.</p>`+(l.length?l.map(d=>dealCard(d)).join(''):'<div class="emptyp"><h3>Abhi koi project nahi</h3><p>Naye projects aate hi yahan dikhenge.</p></div>')}
+  else if(t==='f'){const l=DL.deals.filter(d=>dOpenNow(d)&&d.brandId!==S.uid);body=`<button class="zrow dcard" data-ad="open"><span style="flex:1"><b>📺 Stage Ads</b><small>Ad before a Stage video: ads for brands, earnings for creators</small></span></button><p class="small" style="text-align:left">See brand projects. Do the work and earn 80%.</p>`+(l.length?l.map(d=>dealCard(d)).join(''):'<div class="emptyp"><h3>No projects yet</h3><p>New projects will appear here.</p></div>')}
   else if(t==='s')body=adTab();else if(t==='a')body=dealMyApps();else if(t==='p')body=dealMine();else if(t==='x'&&isAdmin())body=dealAdmin()+adAdmin();
   const tab=(k,l)=>`<button data-da="tab|${k}" class="${t===k&&!mem.dnew&&!mem.dpm&&!mem.dopen?'on':''}">${l}</button>`;
-  return sheet(head('Brand Deals','dlx')+`<div class="dlw"><div class="dtabs">${tab('f','Dhundho')}${tab('a','Mere apply')}${tab('p','Mere projects')}${isAdmin()?tab('x','Owner'):''}</div>${body}<p class="small" style="text-align:left;font-size:10.5px;margin-top:14px">Brand pehle Relsh Klik ko paisa deta hai. Kaam poora hone par creator ko 80% milta hai, 20% Relsh Klik fees hai.</p><p class="small" style="text-align:left;font-size:10.5px">Login: ${esc(((auth.currentUser||{}).email)||'?')}</p></div>`);
+  return sheet(head('Brand Deals','dlx')+`<div class="dlw"><div class="dtabs">${tab('f','Find')}${tab('a','My applications')}${tab('p','My projects')}${isAdmin()?tab('x','Owner'):''}</div>${body}<p class="small" style="text-align:left;font-size:10.5px;margin-top:14px">The brand pays Relsh Klik first. When the work is done the creator gets 80%, and 20% is the Relsh Klik fee.</p><p class="small" style="text-align:left;font-size:10.5px">Login: ${esc(((auth.currentUser||{}).email)||'?')}</p></div>`);
 }
 async function dsave(id,patch){await setDoc(doc(db,'deals',id),patch,{merge:true});await dealLoad()}
 app.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.df;if(!k)return;(mem.dd||(mem.dd={}))[k]=e.target.value;if(k==='pay'||k==='slots'){const p=$('dprev');if(p)p.innerHTML=dprev(mem.dd)}});
@@ -1836,39 +1836,39 @@ app.addEventListener('click',async e=>{
   if(b.id==='dlx'){mem.deal=false;mem.dnew=mem.dpm=mem.dopen=null;render(true);return}
   const [a,x,y]=(b.dataset.da||'').split('|'),f=mem.dd||{};
   try{
-  if(a==='tab'){mem.dt=x;mem.dnew=mem.dpm=mem.dopen=null;render(true);if(x==='x'||x==='f'||x==='a'||x==='p')dealLoad()}
+  if(a==='then'){mem.dt=x;mem.dnew=mem.dpm=mem.dopen=null;render(true);if(x==='x'||x==='f'||x==='a'||x==='p')dealLoad()}
   else if(a==='reload')dealLoad();
   else if(a==='open'){mem.dopen=x;render(true)}
   else if(a==='pm'){mem.dpm=x;mem.dopen=null;render(true)}
   else if(a==='new'){mem.dd={slots:1,cat:'Any',minConn:0,reel:1,post:0,story:0};mem.dnew=true;render(true)}
   else if(a==='create'){
     const pay=Number(f.pay)||0,slots=Math.min(5,Math.max(1,Number(f.slots)||1)),title=(f.title||'').trim(),brand=(f.brand||'').trim();
-    if(brand.length<2)return toast('Brand ka naam likho');if(title.length<3)return toast('Project ka title likho');
-    if(pay<DEAL_MINPAY)return toast('Kam se kam '+inr(DEAL_MINPAY)+' rakho');
-    if(!f.closes)return toast('Apply karne ki aakhri tareekh chuno');
-    if(!(Number(f.reel)||Number(f.post)||Number(f.story)))return toast('Kam se kam ek content chuno');
+    if(brand.length<2)return toast('Write the brand name');if(title.length<3)return toast('Write the project title');
+    if(pay<DEAL_MINPAY)return toast('At least '+inr(DEAL_MINPAY)+' rakho');
+    if(!f.closes)return toast('Choose the last date to apply');
+    if(!(Number(f.reel)||Number(f.post)||Number(f.story)))return toast('Choose at least one content item');
     const d={brandId:S.uid,brand:brand.slice(0,40),title:title.slice(0,70),desc:(f.desc||'').slice(0,800),reel:Number(f.reel)||0,post:Number(f.post)||0,story:Number(f.story)||0,postFrom:f.postFrom?new Date(f.postFrom).getTime():0,postTo:f.postTo?new Date(f.postTo).getTime():0,pay,slots,free:(f.free||'').trim().slice(0,80),cat:f.cat||'Any',minConn:Number(f.minConn)||0,closes:new Date(f.closes).getTime()+86399000,status:'pay_wait',createdAt:Date.now()};
     const r=await addDoc(collection(db,'deals'),d);mem.dnew=null;mem.dpm=r.id;mem.dt='p';await dealLoad();
   }
-  else if(a==='paid'){const u=(f.utr||'').trim();if(u.length<6)return toast('UTR / reference number likho');await dsave(x,{status:'pay_sent',payRef:u.slice(0,40),paySentAt:Date.now(),payNote:''});toast('Check hone ke liye bhej diya')}
-  else if(a==='copyupi'){const u=DL.cfg.upi||'';navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).then(()=>toast('Copy ho gaya'),()=>toast(u)):toast(u)}
-  else if(a==='cp'){navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x||'').then(()=>toast('Copy ho gaya'),()=>toast(x)):toast(x)}
-  else if(a==='apply'){const upi=(f.myupi||'').trim();if(!/^[\w.\-]{2,}@[\w]{2,}$/.test(upi))return toast('Sahi UPI ID likho, jaise naam@oksbi');const d=DL.deals.find(z=>z.id===x);if(!d||!dOpenNow(d))return toast('Ye project ab khula nahi hai');
-    await setDoc(doc(db,'dealapps',x+'_'+S.uid),{dealId:x,uid:S.uid,brandId:d.brandId,upi,at:Date.now(),status:'applied'});toast('Interest bhej diya');await dealLoad()}
-  else if(a==='appr'){const ap=DL.apps.find(z=>z.id===x),d=ap&&DL.deals.find(z=>z.id===ap.dealId);if(!d)return;if(dTaken(d)>=(d.slots||1))return toast('Saare creator ho chuke');await setDoc(doc(db,'dealapps',x),{status:'approved'},{merge:true});await dealLoad()}
+  else if(a==='paid'){const u=(f.utr||'').trim();if(u.length<6)return toast('Write the UTR / reference number');await dsave(x,{status:'pay_sent',payRef:u.slice(0,40),paySentAt:Date.now(),payNote:''});toast('Sent for checking')}
+  else if(a==='copyupi'){const u=DL.cfg.upi||'';navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).then(()=>toast('Copied'),()=>toast(u)):toast(u)}
+  else if(a==='cp'){navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x||'').then(()=>toast('Copied'),()=>toast(x)):toast(x)}
+  else if(a==='apply'){const upi=(f.myupi||'').trim();if(!/^[\w.\-]{2,}@[\w]{2,}$/.test(upi))return toast('Write a correct UPI ID, like name@oksbi');const d=DL.deals.find(z=>z.id===x);if(!d||!dOpenNow(d))return toast('This project is no longer open');
+    await setDoc(doc(db,'dealapps',x+'_'+S.uid),{dealId:x,uid:S.uid,brandId:d.brandId,upi,at:Date.now(),status:'applied'});toast('Interest sent');await dealLoad()}
+  else if(a==='appr'){const ap=DL.apps.find(z=>z.id===x),d=ap&&DL.deals.find(z=>z.id===ap.dealId);if(!d)return;if(dTaken(d)>=(d.slots||1))return toast('All creator spots are filled');await setDoc(doc(db,'dealapps',x),{status:'approved'},{merge:true});await dealLoad()}
   else if(a==='rej'){await setDoc(doc(db,'dealapps',x),{status:'rejected'},{merge:true});await dealLoad()}
-  else if(a==='fin'){await setDoc(doc(db,'dealapps',x),{status:'done',doneAt:Date.now()},{merge:true});toast('Owner creator ko paisa bhej dega');await dealLoad()}
+  else if(a==='fin'){await setDoc(doc(db,'dealapps',x),{status:'done',doneAt:Date.now()},{merge:true});toast('The owner will pay the creator');await dealLoad()}
   else if(a==='close'){await dsave(x,{status:'closed'})}
   else if(a==='kit'){mem.deal=false;render(true);openKit(x)}
   else if(a==='chat'){mem.deal=false;render(true);openThread(x)}
-  else if(a==='report'){await addDoc(collection(db,'reports'),{type:'deal',dealId:x,reporterId:S.uid,at:Date.now()});toast('Report bhej di')}
+  else if(a==='report'){await addDoc(collection(db,'reports'),{type:'deal',dealId:x,reporterId:S.uid,at:Date.now()});toast('Report sent')}
   else if(isAdmin()){
-    if(a==='saveupi'){const u=(f.aupi||'').trim();if(!u)return toast('UPI ID likho');await setDoc(doc(db,'config','pay'),{upi:u,name:(f.aname||'').trim()},{merge:true});toast('Save ho gaya');await dealLoad()}
-    else if(a==='pok'){await dsave(x,{status:'live',paidAt:Date.now(),payNote:''});toast('Project live ho gaya')}
-    else if(a==='pno'){await dsave(x,{status:'pay_wait',payNote:'Payment nahi mili. Sahi UTR ke saath dobara bhejo.'})}
+    if(a==='saveupi'){const u=(f.aupi||'').trim();if(!u)return toast('Write the UPI ID');await setDoc(doc(db,'config','pay'),{upi:u,name:(f.aname||'').trim()},{merge:true});toast('Saved');await dealLoad()}
+    else if(a==='pok'){await dsave(x,{status:'live',paidAt:Date.now(),payNote:''});toast('Project is live')}
+    else if(a==='pno'){await dsave(x,{status:'pay_wait',payNote:'Payment not received. Send again with the correct UTR.'})}
     else if(a==='cpaid'){await setDoc(doc(db,'dealapps',x),{paid:true,paidAt:Date.now()},{merge:true});await dealLoad()}
   }
-  }catch(err){toast('Nahi ho paya: '+String((err&&err.code)||(err&&err.message)||err).slice(0,50))}
+  }catch(err){toast('Could not do it: '+String((err&&err.code)||(err&&err.message)||err).slice(0,50))}
 });
 {const st=document.createElement('style');st.textContent=`
 .dlw{font-size:12.5px}.dtabs{display:flex;gap:4px;margin:8px 0 12px;overflow-x:auto;scrollbar-width:none}.dtabs::-webkit-scrollbar{display:none}.dtabs button{flex:1 1 auto;white-space:nowrap;border:0;border-radius:99px;padding:7px 6px;font-size:11px;font-weight:700;background:var(--soft);color:var(--ink)}.dtabs button.on{background:#0f766e;color:#fff}
@@ -1934,8 +1934,8 @@ async function adRecord(a,p){
 let adTimer=null;
 function adOverlay(){
   const a=AD.list.find(x=>x.id===mem.adp);if(!a)return '';
-  return `<div class="adov"><div class="adtop"><span class="spon">Sponsored \u00b7 ${esc(a.brand)}</span><span class="adcd">Video <b id="adcd">${mem.adT||AD_SECS}</b> sec baad chalegi</span></div>
-   <img class="adimg" alt="${esc(a.title)}" src="${a.img}"><div class="adbot"><div class="adtt">${esc(a.title)}</div><div class="adbtns">${/^https?:\/\//.test(a.link||'')?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.link)}">Dekho \u203a</a>`:''}<button class="btn ghost sm" id="adskip" ${mem.adT>AD_SECS-3?'hidden':''}>Skip karo \u25b6</button></div></div></div>`;
+  return `<div class="adov"><div class="adtop"><span class="spon">Sponsored \u00b7 ${esc(a.brand)}</span><span class="adcd">Video <b id="adcd">${mem.adT||AD_SECS}</b> sec until the video starts</span></div>
+   <img class="adimg" alt="${esc(a.title)}" src="${a.img}"><div class="adbot"><div class="adtt">${esc(a.title)}</div><div class="adbtns">${/^https?:\/\//.test(a.link||'')?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.link)}">Watch \u203a</a>`:''}<button class="btn ghost sm" id="adskip" ${mem.adT>AD_SECS-3?'hidden':''}>Skip \u25b6</button></div></div></div>`;
 }
 function adFinish(){
   clearInterval(adTimer);adTimer=null;mem.adp=null;
@@ -1977,45 +1977,45 @@ async function adMineLoad(){
 function adForm(){
   const f=mem.af||(mem.af={});
   const inp=(k,l,t,ph)=>`<div class="small">${l}</div><input class="plain" data-af="${k}" type="${t||'text'}" placeholder="${ph||''}" value="${esc(f[k]==null?'':f[k])}">`;
-  return `<div class="zsec">Naya Stage Ad</div>${inp('brand','Brand ka naam','text','jaise: Meera Sweets')}${inp('title','Ad ki ek line','text','jaise: Diwali gift box 20% off')}
-   ${inp('link','Link (website ya WhatsApp)','url','https://...')}
-   <div class="small">Ad ki photo</div><label class="drop" for="adfile" style="min-height:90px">${f.img?`<img alt="Ad" src="${f.img}" style="max-height:160px">`:'Photo chuno'}</label><input type="file" id="adfile" hidden accept="image/*">
-   ${inp('pay','Budget \u20b9 (kam se kam '+AD_MIN+')','number','jaise: 1000')}
+  return `<div class="zsec">New Stage Ad</div>${inp('brand','Brand name','text','example: Meera Sweets')}${inp('title','One line for the ad','text','example: Diwali gift box 20% off')}
+   ${inp('link','Link (website or WhatsApp)','url','https://...')}
+   <div class="small">Ad photo</div><label class="drop" for="adfile" style="min-height:90px">${f.img?`<img alt="Ad" src="${f.img}" style="max-height:160px">`:'Choose photo'}</label><input type="file" id="adfile" hidden accept="image/*">
+   ${inp('pay','Budget \u20b9 (minimum '+AD_MIN+')','number','example: 1000')}
    <div id="adprev" class="dprev">${adPrev(f)}</div>
-   <button class="btn" data-ad="create" style="margin-top:12px">Ad banao</button><button class="btn ghost" data-ad="list">Wapas</button>`;
+   <button class="btn" data-ad="create" style="margin-top:12px">Create ad</button><button class="btn ghost" data-ad="list">Back</button>`;
 }
-const adPrev=f=>{const p=Number(f.pay)||0;return p>=AD_MIN?`<b>Aapko pehle dena hoga: ${inr(p)}</b><small>Aapka ad kareeb ${adMax({pay:p}).toLocaleString('en-IN')} baar dikhega (\u20b950 per 1000 views). Video creator ko 60% milta hai.</small>`:`<small>Budget daalo to views ka hisaab yahan dikhega.</small>`};
+const adPrev=f=>{const p=Number(f.pay)||0;return p>=AD_MIN?`<b>You pay first: ${inr(p)}</b><small>Your ad will be shown about ${adMax({pay:p}).toLocaleString('en-IN')} times (\u20b950 per 1000 views). The video creator gets 60%.</small>`:`<small>Enter a budget to see the number of views.</small>`};
 function adMineCard(a){
   const v=AD.views[a.id]||0,mx=adMax(a);
   return `<button class="zrow dcard" data-ad="one|${a.id}"><span style="flex:1;min-width:0"><b>${esc(a.title)}</b><small>${esc(a.brand)} \u00b7 ${inr(a.pay)}${a.status==='live'?' \u00b7 '+v.toLocaleString('en-IN')+'/'+mx.toLocaleString('en-IN')+' views':''}</small></span><span class="dbadge ${a.status}">${DSTAT[a.status]||a.status}</span></button>`;
 }
 function adOne(a){
   const upi=DL.cfg.upi;
-  let h=`<button class="btn ghost" data-ad="list" style="margin:0 0 8px">\u2039 Wapas</button><div class="dh"><b>${esc(a.title)}</b><small>${esc(a.brand)} \u00b7 <span class="dbadge ${a.status}">${DSTAT[a.status]||a.status}</span></small></div>${okImg(a.img)?`<img alt="" src="${a.img}" style="width:100%;border-radius:14px;margin:8px 0">`:''}`;
+  let h=`<button class="btn ghost" data-ad="list" style="margin:0 0 8px">\u2039 Back</button><div class="dh"><b>${esc(a.title)}</b><small>${esc(a.brand)} \u00b7 <span class="dbadge ${a.status}">${DSTAT[a.status]||a.status}</span></small></div>${okImg(a.img)?`<img alt="" src="${a.img}" style="width:100%;border-radius:14px;margin:8px 0">`:''}`;
   if(a.status==='pay_wait'){
-    h+=`<div class="dearnbox"><span>Pehle ye payment karo</span><b>${inr(a.pay)}</b><small>${upi?'UPI ID: <u>'+esc(upi)+'</u>'+(DL.cfg.name?' ('+esc(DL.cfg.name)+')':''):'Owner ne abhi UPI ID nahi daali. Thodi der baad dekho.'}</small></div>${a.payNote?`<p class="small" style="color:#c2410c;text-align:left">${esc(a.payNote)}</p>`:''}
-    ${upi?`<button class="btn ghost" data-da="copyupi">UPI ID copy karo</button>`:''}<input class="plain" data-af="utr" placeholder="UTR / reference number" value="${esc((mem.af&&mem.af.utr)||'')}"><button class="btn" data-ad="paid|${a.id}">Maine payment kar diya</button>`;
-  }else if(a.status==='pay_sent'){h+=`<p class="small" style="text-align:left">Aapki payment (${inr(a.pay)}, UTR: ${esc(a.payRef||'')}) check ho rahi hai. Check hote hi ad live ho jayega.</p>`}
-  else{const v=AD.views[a.id]||0,mx=adMax(a);h+=`<div class="dearnbox"><span>Ab tak views</span><b>${v.toLocaleString('en-IN')}</b><small>${mx.toLocaleString('en-IN')} views ka budget. Poora hone par ad apne aap band.</small></div>${a.status==='live'?`<button class="btn ghost" data-ad="close|${a.id}">Ad band karo</button>`:''}`}
+    h+=`<div class="dearnbox"><span>Make this payment first</span><b>${inr(a.pay)}</b><small>${upi?'UPI ID: <u>'+esc(upi)+'</u>'+(DL.cfg.name?' ('+esc(DL.cfg.name)+')':''):'The owner has not added a UPI ID yet. Check again later.'}</small></div>${a.payNote?`<p class="small" style="color:#c2410c;text-align:left">${esc(a.payNote)}</p>`:''}
+    ${upi?`<button class="btn ghost" data-da="copyupi">Copy UPI ID</button>`:''}<input class="plain" data-af="utr" placeholder="UTR / reference number" value="${esc((mem.af&&mem.af.utr)||'')}"><button class="btn" data-ad="paid|${a.id}">I have paid</button>`;
+  }else if(a.status==='pay_sent'){h+=`<p class="small" style="text-align:left">Your payment (${inr(a.pay)}, UTR: ${esc(a.payRef||'')}) is being checked. The ad goes live after that.</p>`}
+  else{const v=AD.views[a.id]||0,mx=adMax(a);h+=`<div class="dearnbox"><span>Views so far</span><b>${v.toLocaleString('en-IN')}</b><small>${mx.toLocaleString('en-IN')} views budget. The ad stops by itself when it is used up.</small></div>${a.status==='live'?`<button class="btn ghost" data-ad="close|${a.id}">Stop ad</button>`:''}`}
   return h;
 }
 function adTab(){
   if(mem.af&&mem.af.form)return adForm();
   const one=mem.aone&&(DL.ads||[]).find(x=>x.id===mem.aone);if(one)return adOne(one);
   const earn=(AD.mine||0)*AD_RATE*AD_CSHARE,paid=(AD.paid||{})[S.uid]||0,my=myAds();
-  return `<button class="btn ghost" data-da="tab|f" style="margin:0 0 8px">\u2039 Wapas</button>
-   <p class="small" style="text-align:left">Stage ki lambi video se pehle ${AD_SECS} second ka ad dikhta hai. Creator ko 60% kamai, app ko 40%.</p>
-   <div class="dearnbox"><span>Aapki Stage ad kamai</span><b>${inr(earn)}</b><small>${(AD.mine||0).toLocaleString('en-IN')} ad views \u00b7 mil chuka ${inr(paid)}${earn-paid>=1?' \u00b7 baaki '+inr(earn-paid):''}</small></div>
-   <div class="zsec">Mere ads</div><button class="btn" data-ad="new">+ Naya ad banao</button>${my.length?my.map(adMineCard).join(''):'<p class="small">Abhi koi ad nahi.</p>'}`;
+  return `<button class="btn ghost" data-da="tab|f" style="margin:0 0 8px">\u2039 Back</button>
+   <p class="small" style="text-align:left">A ${AD_SECS} second ad shows before long Stage videos. Creator gets 60%, app gets 40%.</p>
+   <div class="dearnbox"><span>Your Stage ad earnings</span><b>${inr(earn)}</b><small>${(AD.mine||0).toLocaleString('en-IN')} ad views \u00b7 paid ${inr(paid)}${earn-paid>=1?' \u00b7 pending '+inr(earn-paid):''}</small></div>
+   <div class="zsec">My ads</div><button class="btn" data-ad="new">+ Create new ad</button>${my.length?my.map(adMineCard).join(''):'<p class="small">No ads yet.</p>'}`;
 }
 function adAdmin(){
   const w=(DL.ads||[]).filter(a=>a.status==='pay_sent'),lv=(DL.ads||[]).filter(a=>a.status==='live');
-  let h=`<button class="zrow dcard" data-geo="open"><span style="flex:1"><b>🗺️ Users kahan se</b><small>Map aur list: kis shehar aur rajya me kitne users</small></span></button><div class="zsec">Stage Ads: payment check karo (${w.length})</div>`+(w.length?w.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.brand)} \u00b7 ${inr(a.pay)}</b><small style="display:block;color:var(--muted)">UTR: ${esc(a.payRef||'')}</small><div class="drow"><button class="chip on" data-ad="live|${a.id}">Payment aa gayi, live karo</button><button class="chip" data-ad="rej|${a.id}">Payment nahi aayi</button></div></div>`).join(''):'<p class="small">Koi nahi.</p>');
-  h+=`<div class="zsec">Stage Ads: live (${lv.length})</div>`+lv.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.title)}</b><small style="display:block;color:var(--muted)">${esc(a.brand)} \u00b7 ${(AD.views[a.id]||0).toLocaleString('en-IN')}/${adMax(a).toLocaleString('en-IN')} views</small><button class="chip" data-ad="close|${a.id}">Band karo</button></div>`).join('');
+  let h=`<button class="zrow dcard" data-geo="open"><span style="flex:1"><b>🗺️ Where users are from</b><small>Map and list: users in each city and state</small></span></button><div class="zsec">Stage Ads: check payments (${w.length})</div>`+(w.length?w.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.brand)} \u00b7 ${inr(a.pay)}</b><small style="display:block;color:var(--muted)">UTR: ${esc(a.payRef||'')}</small><div class="drow"><button class="chip on" data-ad="live|${a.id}">Payment received, make live</button><button class="chip" data-ad="rej|${a.id}">Payment not received</button></div></div>`).join(''):'<p class="small">None.</p>');
+  h+=`<div class="zsec">Stage Ads: live (${lv.length})</div>`+lv.map(a=>`<div class="dap"><b style="font-size:13px">${esc(a.title)}</b><small style="display:block;color:var(--muted)">${esc(a.brand)} \u00b7 ${(AD.views[a.id]||0).toLocaleString('en-IN')}/${adMax(a).toLocaleString('en-IN')} views</small><button class="chip" data-ad="close|${a.id}">Close</button></div>`).join('');
   h+=`<div class="zsec">Dollar rate (\u20b9 = $1)</div><input class="plain" id="adusd" type="number" min="50" max="200" value="${ER.usd}">`;
-  h+=`<div class="zsec">Stage Ads: creator ko 60% dena hai</div><button class="btn ghost" data-ad="calc">${AD.tally?'Dobara hisaab':'Hisaab dekho'}</button>`;
+  h+=`<div class="zsec">Stage Ads: pay 60% to creators</div><button class="btn ghost" data-ad="calc">${AD.tally?'Recalculate':'See calculation'}</button>`;
   if(AD.tally){const rows=Object.keys(AD.tally.c).map(u=>({u,own:AD.tally.c[u]*AD_RATE*AD_CSHARE-(AD.paid[u]||0),tot:AD.tally.c[u]*AD_RATE*AD_CSHARE})).filter(r=>r.own>=1);
-    h+=`<p class="small">Total views ${AD.tally.n.toLocaleString('en-IN')} \u00b7 aapki 40% kamai ${inr(AD.tally.n*AD_RATE*(1-AD_CSHARE))}</p>`+(rows.length?rows.map(r=>{const u=user(r.u);return `<div class="dap"><b style="font-size:13px">${esc(u.name||r.u)}</b><small style="display:block;color:var(--muted)">Dena hai: ${inr(r.own)} \u00b7 UPI: ${esc((((S.users[r.u]||{}).set)||{}).payupi||'nahi di')}</small><button class="chip on" data-ad="pay|${r.u}|${Math.round(r.tot*100)/100}">Bhej diya</button></div>`}).join(''):'<p class="small">Abhi kisi ko dena baaki nahi.</p>')}
+    h+=`<p class="small">Total views ${AD.tally.n.toLocaleString('en-IN')} \u00b7 your 40% earning ${inr(AD.tally.n*AD_RATE*(1-AD_CSHARE))}</p>`+(rows.length?rows.map(r=>{const u=user(r.u);return `<div class="dap"><b style="font-size:13px">${esc(u.name||r.u)}</b><small style="display:block;color:var(--muted)">To pay: ${inr(r.own)} \u00b7 UPI: ${esc((((S.users[r.u]||{}).set)||{}).payupi||'not given')}</small><button class="chip on" data-ad="pay|${r.u}|${Math.round(r.tot*100)/100}">Sent</button></div>`}).join(''):'<p class="small">Nothing to pay to anyone yet.</p>')}
   return h;
 }
 async function adSave(id,patch){await setDoc(doc(db,'deals',id),patch,{merge:true});await dealLoad();await adsLoad()}
@@ -2033,23 +2033,23 @@ app.addEventListener('click',async e=>{
   else if(a==='one'){mem.aone=x;render(true)}
   else if(a==='create'){
     const pay=Number(f.pay)||0;
-    if(!(f.brand||'').trim()||!(f.title||'').trim())return toast('Brand ka naam aur ad ki line likho');
-    if(!/^https?:\/\//.test((f.link||'').trim()))return toast('Link https:// se shuru hona chahiye');
-    if(!okImg(f.img))return toast('Ad ki photo chuno');
-    if(pay<AD_MIN)return toast('Budget kam se kam \u20b9'+AD_MIN);
-    if(f.img.length>600000)return toast('Photo bahut bhaari hai');
+    if(!(f.brand||'').trim()||!(f.title||'').trim())return toast('Write the brand name and the ad line');
+    if(!/^https?:\/\//.test((f.link||'').trim()))return toast('The link must start with https://');
+    if(!okImg(f.img))return toast('Choose the ad photo');
+    if(pay<AD_MIN)return toast('Minimum budget is \u20b9'+AD_MIN);
+    if(f.img.length>600000)return toast('The photo is too heavy');
     const r=await addDoc(collection(db,'deals'),{kind:'ad',brandId:S.uid,brand:f.brand.trim().slice(0,40),title:f.title.trim().slice(0,80),link:f.link.trim().slice(0,300),img:f.img,pay:pay,slots:1,status:'pay_wait',createdAt:Date.now()});
-    mem.af={};mem.aone=r.id;await dealLoad();toast('Ad ban gaya. Ab payment karo')}
-  else if(a==='paid'){const u=(f.utr||'').trim();if(u.length<6)return toast('UTR / reference number likho');await adSave(x,{status:'pay_sent',payRef:u.slice(0,40),paySentAt:Date.now(),payNote:''});toast('Check hone ke liye bhej diya')}
-  else if(a==='close'){await adSave(x,{status:'closed'});toast('Ad band ho gaya')}
-  else if(a==='live'&&isAdmin()){await adSave(x,{status:'live',liveAt:Date.now()});toast('Ad live ho gaya')}
-  else if(a==='rej'&&isAdmin()){await adSave(x,{status:'pay_wait',payNote:'Payment nahi mili. Sahi UTR ke saath dobara bhejo.'});toast('Brand ko bata diya')}
+    mem.af={};mem.aone=r.id;await dealLoad();toast('Ad created. Now make the payment')}
+  else if(a==='paid'){const u=(f.utr||'').trim();if(u.length<6)return toast('Write the UTR / reference number');await adSave(x,{status:'pay_sent',payRef:u.slice(0,40),paySentAt:Date.now(),payNote:''});toast('Sent for checking')}
+  else if(a==='close'){await adSave(x,{status:'closed'});toast('Ad stopped')}
+  else if(a==='live'&&isAdmin()){await adSave(x,{status:'live',liveAt:Date.now()});toast('Ad is live')}
+  else if(a==='rej'&&isAdmin()){await adSave(x,{status:'pay_wait',payNote:'Payment not received. Send again with the correct UTR.'});toast('The brand has been told')}
   else if(a==='calc'&&isAdmin()){
     const t={n:0,c:{}};
     for(const ad of (DL.ads||[]).filter(z=>z.status==='live'||z.status==='closed')){const q=await getDocs(query(collection(db,'rooms','ad_'+ad.id,'v'),limit(5000)));q.forEach(d=>{const v=d.data();t.n++;t.c[v.cid]=(t.c[v.cid]||0)+1})}
     AD.tally=t;try{const p=await getDoc(doc(db,'config','adpaid'));AD.paid=p.exists()?p.data():{}}catch(_){}render(true)}
-  else if(a==='pay'&&isAdmin()){await setDoc(doc(db,'config','adpaid'),{[x]:Number(y)},{merge:true});AD.paid[x]=Number(y);toast('Likh liya');render(true)}
-  }catch(er){toast('Nahi ho paya: '+String((er&&er.code)||(er&&er.message)||er).slice(0,50))}
+  else if(a==='pay'&&isAdmin()){await setDoc(doc(db,'config','adpaid'),{[x]:Number(y)},{merge:true});AD.paid[x]=Number(y);toast('Recorded');render(true)}
+  }catch(er){toast('Could not do it: '+String((er&&er.code)||(er&&er.message)||er).slice(0,50))}
 });
 {const st=document.createElement('style');st.textContent=`
 .adov{position:fixed;inset:0;z-index:45;background:#000;color:#fff;display:flex;flex-direction:column}
@@ -2086,15 +2086,15 @@ function earnSheet(){
   const thumb=p=>p.thumb&&okImg(p.thumb)?p.thumb:thumbL(p.vid);
   const me=(S.me&&S.me.set)||{};
   const tab=(k,l)=>`<button class="chip ${t===k?'on':''}" data-et="${k}">${l}</button>`;
-  return sheet(head('Meri kamai','ex')+`<div class="earnw">
-   <div class="ebox"><div class="etop"><span>Aapki kamai</span><span class="emon">Monetized \u2705</span></div><b class="ebig">${ER.loaded?fUSD(tot):'...'}</b><small>${ER.loaded?fINR(tot)+' \u00b7 '+ER.total.toLocaleString('en-IN')+' ad views':(ER.err?'Load nahi hua ('+esc(ER.err)+')':'Load ho raha hai...')}</small>
-    <div class="esplit"><span>Mil chuka<b>${fUSD(ER.paid)}</b></span><span>Baaki<b>${fUSD(left)}</b></span></div></div>
-   <p class="small" style="text-align:left">Aapki Stage video se pehle ad dikhta hai to har view par aapko 60% milta hai. Shuru se hi koi shart nahi.</p>
-   <div class="zsec">Paisa kahan bhejein (UPI ID)</div><input class="plain" id="payupi" placeholder="naam@oksbi" value="${esc(me.payupi||'')}"><div class="small">Owner rupaye me UPI se bhejta hai. Rate: \u20b9${ER.usd} = $1</div>
+  return sheet(head('My earnings','ex')+`<div class="earnw">
+   <div class="ebox"><div class="etop"><span>Your earnings</span><span class="emon">Monetized \u2705</span></div><b class="ebig">${ER.loaded?fUSD(tot):'...'}</b><small>${ER.loaded?fINR(tot)+' \u00b7 '+ER.total.toLocaleString('en-IN')+' ad views':(ER.err?'Could not load ('+esc(ER.err)+')':'Loading...')}</small>
+    <div class="esplit"><span>Paid<b>${fUSD(ER.paid)}</b></span><span>Pending<b>${fUSD(left)}</b></span></div></div>
+   <p class="small" style="text-align:left">When an ad plays before your Stage video, you get 60% for each view. No conditions from the start.</p>
+   <div class="zsec">Where to send the money (UPI ID)</div><input class="plain" id="payupi" placeholder="name@oksbi" value="${esc(me.payupi||'')}"><div class="small">The owner sends rupees by UPI. Rate: \u20b9${ER.usd} = $1</div>
    <div class="zsec">Video Performance <span class="small" style="float:right">${my.length} videos</span></div>
-   <div class="reasons">${tab('v','Top Views')}${tab('r','Top Kamai')}${tab('n','Newest')}</div>
-   ${rows.length?rows.map((x,i)=>`<div class="erow"><b class="en">#${i+1}</b><img class="eth" alt="" src="${esc(thumb(x.p))}"><div class="et"><b>${esc(x.p.cap)}</b><small>${x.v.toLocaleString('en-IN')} ad views \u00b7 ${x.l} Spark \u00b7 ${durTxt(x.p.dur)}</small><span class="epill">${fUSD(x.r)} <small>(${fINR(x.r)})</small></span></div></div>`).join(''):`<p class="small">Abhi koi Stage video nahi. Lambi video daalo, jab ad dikhega tab yahan kamai dikhegi.</p>`}
-   ${ER.old?`<p class="small" style="text-align:left">Purane ${ER.old.toLocaleString('en-IN')} views kisi ek video se nahi jude, wo upar ke total me jude hain.</p>`:''}
+   <div class="reasons">${tab('v','Top Views')}${tab('r','Top Earnings')}${tab('n','Newest')}</div>
+   ${rows.length?rows.map((x,i)=>`<div class="erow"><b class="en">#${i+1}</b><img class="eth" alt="" src="${esc(thumb(x.p))}"><div class="et"><b>${esc(x.p.cap)}</b><small>${x.v.toLocaleString('en-IN')} ad views \u00b7 ${x.l} Spark \u00b7 ${durTxt(x.p.dur)}</small><span class="epill">${fUSD(x.r)} <small>(${fINR(x.r)})</small></span></div></div>`).join(''):`<p class="small">No Stage videos yet. Upload a long video; earnings show here when ads play.</p>`}
+   ${ER.old?`<p class="small" style="text-align:left">Purane ${ER.old.toLocaleString('en-IN')} views are not linked to any one video; they are included in the total above.</p>`:''}
    </div>`);
 }
 app.addEventListener('click',e=>{
@@ -2104,8 +2104,8 @@ app.addEventListener('click',e=>{
   const b=t.closest('[data-et]');if(b){mem.et=b.dataset.et;render(true)}
 });
 app.addEventListener('change',e=>{
-  if(e.target.id==='adusd'&&isAdmin()){const v=Math.round(Number(e.target.value));if(v>=50&&v<=200){setDoc(doc(db,'config','pay'),{usd:v},{merge:true}).then(()=>{ER.usd=v;toast('Rate save ho gaya')},()=>toast('Save nahi hua'))}else toast('Rate 50 se 200 ke beech likho');return}
-  if(e.target.id==='payupi'){const v=e.target.value.trim().slice(0,60);zsave({payupi:v});toast('UPI save ho gayi \u2705')}
+  if(e.target.id==='adusd'&&isAdmin()){const v=Math.round(Number(e.target.value));if(v>=50&&v<=200){setDoc(doc(db,'config','pay'),{usd:v},{merge:true}).then(()=>{ER.usd=v;toast('Rate saved')},()=>toast('Could not save'))}else toast('Write a rate between 50 and 200');return}
+  if(e.target.id==='payupi'){const v=e.target.value.trim().slice(0,60);zsave({payupi:v});toast('UPI saved \u2705')}
 });
 {const st=document.createElement('style');st.textContent=`
 .earnw{display:grid;gap:10px}
@@ -2162,19 +2162,19 @@ function geoSheet(){
   const d=GEO.data;
   const bar=(n,mx)=>`<span class="gbar"><i style="width:${Math.max(4,Math.round(n/mx*100))}%"></i></span>`;
   let body;
-  if(GEO.busy&&!d)body='<p class="small">Load ho raha hai...</p>';
-  else if(GEO.err)body=`<p class="small" style="color:#c2410c">Load nahi hua (${esc(GEO.err)})</p>`;
+  if(GEO.busy&&!d)body='<p class="small">Loading...</p>';
+  else if(GEO.err)body=`<p class="small" style="color:#c2410c">Could not load (${esc(GEO.err)})</p>`;
   else if(!d)body='<p class="small">...</p>';
   else{
     const sts=Object.entries(d.st).sort((a,b)=>b[1].n-a[1].n),cts=Object.entries(d.ct).sort((a,b)=>b[1].n-a[1].n).slice(0,20);
     const mxs=sts.length?sts[0][1].n:1,mxc=cts.length?cts[0][1].n:1;
-    body=`<div class="gstat"><div><b>${d.n}</b><small>Kul users</small></div><div><b>${d.today}</b><small>Aaj login</small></div><div><b>${d.week}</b><small>7 din me</small></div><div><b>${d.inst}</b><small>App install</small></div></div>
-    <div id="geomap" class="geomap"><p class="small" style="padding:14px">Map load ho raha hai...</p></div>
-    <div class="zsec">Rajya ke hisaab se</div>${sts.length?sts.map(([k,v])=>`<div class="grow2"><span>${esc(k)}</span>${bar(v.n,mxs)}<b>${v.n}</b></div>`).join(''):'<p class="small">Abhi kisi ki jagah nahi mili. Users ke agle login par bharegi.</p>'}
-    <div class="zsec">Top shehar</div>${cts.map(([k,v])=>`<div class="grow2"><span>${esc(k)}</span>${bar(v.n,mxc)}<b>${v.n}</b></div>`).join('')}
-    <p class="small" style="text-align:left">${d.noloc} users ki jagah abhi pata nahi (unhone naye version me login nahi kiya). Ye andaza internet (IP) se hai, ek shehar kabhi galat bhi ho sakta hai. Download ka asli hisaab Play Store aane par Play Console me dekhna.</p>`;
+    body=`<div class="gstat"><div><b>${d.n}</b><small>Total users</small></div><div><b>${d.today}</b><small>Logins today</small></div><div><b>${d.week}</b><small>in 7 days</small></div><div><b>${d.inst}</b><small>App install</small></div></div>
+    <div id="geomap" class="geomap"><p class="small" style="padding:14px">Loading map...</p></div>
+    <div class="zsec">By state</div>${sts.length?sts.map(([k,v])=>`<div class="grow2"><span>${esc(k)}</span>${bar(v.n,mxs)}<b>${v.n}</b></div>`).join(''):'<p class="small">No locations yet. They fill in as users log in again.</p>'}
+    <div class="zsec">Top cities</div>${cts.map(([k,v])=>`<div class="grow2"><span>${esc(k)}</span>${bar(v.n,mxc)}<b>${v.n}</b></div>`).join('')}
+    <p class="small" style="text-align:left">${d.noloc} users have no known location yet (they have not logged in on the new version). This is an estimate from the internet (IP), so a city can sometimes be wrong. For real download numbers, check Play Console once the app is on Play Store.</p>`;
   }
-  return sheet(head('Users kahan se','gx')+`<div class="earnw">${body}<button class="btn ghost" data-geo="reload">Dobara load karo</button></div>`);
+  return sheet(head('Where users are from','gx')+`<div class="earnw">${body}<button class="btn ghost" data-geo="reload">Reload</button></div>`);
 }
 let leafP=null;
 function leafLoad(){
@@ -2187,7 +2187,7 @@ function leafLoad(){
 }
 async function geoDraw(){
   const el=document.getElementById('geomap');if(!el||!GEO.data||el.classList.contains('leaflet-container')||el._lf)return;el._lf=1;
-  try{await leafLoad()}catch(_){const e2=document.getElementById('geomap');if(e2)e2.innerHTML='<p class="small" style="padding:14px">Map nahi khula (internet?). Neeche ki list dekho.</p>';return}
+  try{await leafLoad()}catch(_){const e2=document.getElementById('geomap');if(e2)e2.innerHTML='<p class="small" style="padding:14px">The map did not open (internet?). See the list below.</p>';return}
   const e=document.getElementById('geomap');if(!e||e.classList.contains('leaflet-container'))return;e.innerHTML='';
   const pts=Object.entries(GEO.data.ct).filter(([k,v])=>v.la!=null);
   const m=L.map(e,{zoomControl:false,attributionControl:true,zoomSnap:.5,minZoom:3,worldCopyJump:true}).setView([22.5,80],4);L.control.zoom({position:'bottomright'}).addTo(m);
@@ -2217,11 +2217,11 @@ function ncList(q){
   q=(q||'').trim().toLowerCase();
   let l=otherUsers().filter(u=>!S.blocked[u.id]&&(!q||(u.name+' '+u.handle).toLowerCase().includes(q)));
   if(!q)l=l.slice().sort((x,y)=>(S.following[y.id]?1:0)-(S.following[x.id]?1:0));
-  const hd=!q&&l.some(u=>S.following[u.id])?'<div class="sec" style="margin:6px 2px">Aapke Connections</div>':'';
-  return l.length?hd+l.map(u=>`<button class="row ncrow" data-th="${u.id}">${avatar(u,56)}<div class="grow"><b>${esc(u.name)}</b><small>${esc(u.handle)}${(u.cats||[]).length?' \u00b7 '+esc(u.cats.slice(0,2).join(', ')):''}</small></div></button>`).join(''):`<div class="empty">${q?'Is naam ka koi nahi mila.':'Abhi koi aur nahi juda. WhatsApp se dost ko bulao!'}</div>`;
+  const hd=!q&&l.some(u=>S.following[u.id])?'<div class="sec" style="margin:6px 2px">Your Connections</div>':'';
+  return l.length?hd+l.map(u=>`<button class="row ncrow" data-th="${u.id}">${avatar(u,56)}<div class="grow"><b>${esc(u.name)}</b><small>${esc(u.handle)}${(u.cats||[]).length?' \u00b7 '+esc(u.cats.slice(0,2).join(', ')):''}</small></div></button>`).join(''):`<div class="empty">${q?'No one found with that name.':'No one else has joined yet. Invite a friend on WhatsApp!'}</div>`;
 }
 function ncSheet(){
-  return `<div class="ncfull"><div class="nctop"><button id="ncx" class="ncback" aria-label="Back">${ic('back')}</button><div class="ncbox"><input id="ncq" placeholder="Naam ya username likho" autocomplete="off" value="${esc(mem.ncq||'')}"><button id="ncclr" type="button" aria-label="Clear" ${mem.ncq?'':'hidden'}>\u2715</button></div></div><div id="nclist" class="nclist">${ncList(mem.ncq)}</div></div>`;
+  return `<div class="ncfull"><div class="nctop"><button id="ncx" class="ncback" aria-label="Back">${ic('back')}</button><div class="ncbox"><input id="ncq" placeholder="Write a name or username" autocomplete="off" value="${esc(mem.ncq||'')}"><button id="ncclr" type="button" aria-label="Clear" ${mem.ncq?'':'hidden'}>\u2715</button></div></div><div id="nclist" class="nclist">${ncList(mem.ncq)}</div></div>`;
 }
 app.addEventListener('input',e=>{if(e.target.id==='ncq'){mem.ncq=e.target.value;const l=$('nclist');if(l)l.innerHTML=ncList(mem.ncq);const c=$('ncclr');if(c)c.hidden=!mem.ncq}});
 app.addEventListener('click',e=>{if(e.target.closest('#ncclr')){mem.ncq='';const q=$('ncq');if(q){q.value='';q.focus()}const l=$('nclist');if(l)l.innerHTML=ncList('');const c=$('ncclr');if(c)c.hidden=true}});
@@ -2247,39 +2247,39 @@ const cmpLim=()=>(window.__CMP_LIM||((mem.cm==='long'?100:40)*1048576));
 function bigCard(){
   const f=mem.big;if(!f||mem.vurl)return '';
   const mb=Math.round(f.size/1048576),lim=Math.round(cmpLim()/1048576);
-  return `<div class="bigcard"><b>Ye video ${mb} MB ki hai (limit ${lim} MB)</b><small>App ise chhoti kar sakti hai. Isme video ke barabar samay lagta hai. Is dauran app ko khula rakho, screen band mat karo, aur dusri app mat kholo.</small>${CMP.busy?`<div class="cbar"><i id="cmpbar" style="width:${CMP.pct}%"></i></div><small id="cmptxt">${CMP.msg||CMP.pct+'% ho gaya'}</small><button class="btn ghost" data-cmp="stop">Rok do</button>`:`<button class="btn" data-cmp="go">Chhoti karo</button><button class="btn ghost" data-cmp="drop">Dusri video chuno</button>`}</div>`;
+  return `<div class="bigcard"><b>This video is ${mb} MB (limit ${lim} MB)</b><small>The app can make it smaller. It takes as long as the video. Keep the app open, keep the screen on and do not open other apps.</small>${CMP.busy?`<div class="cbar"><i id="cmpbar" style="width:${CMP.pct}%"></i></div><small id="cmptxt">${CMP.msg||CMP.pct+'% done'}</small><button class="btn ghost" data-cmp="stop">Stop</button>`:`<button class="btn" data-cmp="go">Make smaller</button><button class="btn ghost" data-cmp="drop">Choose another video</button>`}</div>`;
 }
 async function cmpRun(){
   const f=mem.big;if(!f||CMP.busy)return;
-  if(typeof MediaRecorder==='undefined'){toast('Is phone me ye option nahi chalta');return}
-  CMP.busy=true;CMP.stop=false;CMP.pct=0;CMP.msg='Shuru ho raha hai...';render(true);
+  if(typeof MediaRecorder==='undefined'){toast('This option does not work on this phone');return}
+  CMP.busy=true;CMP.stop=false;CMP.pct=0;CMP.msg='Starting...';render(true);
   const LIM=mem.cm==='long'?600:60,lim=cmpLim()*0.9;
   const u=URL.createObjectURL(f),v=document.createElement('video');
   v.src=u;v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';
   let wl=null,ctx=null,rec=null,tick=null;
   const clean=()=>{clearInterval(tick);try{wl&&wl.release()}catch(_){}try{ctx&&ctx.close()}catch(_){}try{v.pause()}catch(_){}try{URL.revokeObjectURL(u)}catch(_){}CMP.busy=false};
   const fail=m=>{clean();toast(m);if(mem.big)render(true)};
-  try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('open'));setTimeout(()=>no(new Error('slow')),15000)})}catch(_){return fail('Ye video khul nahi paayi. Dusri chuno')}
+  try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('open'));setTimeout(()=>no(new Error('slow')),15000)})}catch(_){return fail('Could not open this video. Choose another one')}
   const dur=v.duration;
-  if(!isFinite(dur)||dur<=0)return fail('Video ki lambai pata nahi chali');
-  if(dur>LIM)return fail(mem.cm==='long'?'Video 10 minute se lambi hai':'Clip 60 second se lambi nahi ho sakti');
+  if(!isFinite(dur)||dur<=0)return fail('Could not read the video length');
+  if(dur>LIM)return fail(mem.cm==='long'?'The video is longer than 10 minutes':'A clip cannot be longer than 60 seconds');
   try{wl=await navigator.wakeLock.request('screen')}catch(_){}
   let vs,as=[];
-  try{vs=(v.captureStream?v.captureStream():v.mozCaptureStream()).getVideoTracks()}catch(_){return fail('Is phone par ye option nahi chalta')}
+  try{vs=(v.captureStream?v.captureStream():v.mozCaptureStream()).getVideoTracks()}catch(_){return fail('This option does not work on this phone')}
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(v),dest=ctx.createMediaStreamDestination();src.connect(dest);as=dest.stream.getAudioTracks();if(ctx.state==='suspended')await ctx.resume()}catch(_){as=[]}
   const vb=Math.round(Math.max(250000,Math.min(3000000,lim*8/dur-(as.length?96000:0))));
   const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   const chunks=[];
-  try{rec=new MediaRecorder(new MediaStream([...vs,...as]),{mimeType:mt||undefined,videoBitsPerSecond:vb,audioBitsPerSecond:96000})}catch(_){return fail('Is phone par ye option nahi chalta')}
+  try{rec=new MediaRecorder(new MediaStream([...vs,...as]),{mimeType:mt||undefined,videoBitsPerSecond:vb,audioBitsPerSecond:96000})}catch(_){return fail('This option does not work on this phone')}
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   rec.onstop=()=>{
     const stopped=CMP.stop;clean();
     if(stopped){CMP.pct=0;render(true);return}
     const blob=new Blob(chunks,{type:'video/webm'});
-    if(blob.size>cmpLim()*1.02){toast('Phir bhi badi rahi ('+Math.round(blob.size/1048576)+' MB). Chhoti video chuno');render(true);return}
+    if(blob.size>cmpLim()*1.02){toast('Still too big ('+Math.round(blob.size/1048576)+' MB). Choose a shorter video');render(true);return}
     const nf=new File([blob],(f.name||'video').replace(/\.[^.]+$/,'')+'-small.webm',{type:'video/webm'});
     mem.vfile=nf;mem.vurl=URL.createObjectURL(nf);mem.vdur=Math.round(dur);mem.big=null;CMP.pct=0;
-    toast('Video chhoti ho gayi: '+Math.round(nf.size/1048576)+' MB');render(true);
+    toast('Video made smaller: '+Math.round(nf.size/1048576)+' MB');render(true);
   };
   rec.start(1000);
   tick=setInterval(()=>{
@@ -2287,10 +2287,10 @@ async function cmpRun(){
     const p=Math.min(99,Math.round(v.currentTime/dur*100));CMP.pct=p;
     const b=document.getElementById('cmpbar');if(b)b.style.width=p+'%';
     const left=Math.max(0,Math.round(dur-v.currentTime)),t=document.getElementById('cmptxt');
-    if(t){CMP.msg=p+'% ho gaya \u00b7 '+(left>=60?Math.ceil(left/60)+' minute':left+' second')+' baaki';t.textContent=CMP.msg}
+    if(t){CMP.msg=p+'% done \u00b7 '+(left>=60?Math.ceil(left/60)+' minute':left+' second')+' left';t.textContent=CMP.msg}
   },500);
   v.onended=()=>{try{rec.stop()}catch(_){}};
-  try{await v.play()}catch(_){CMP.stop=true;try{rec.stop()}catch(_){}toast('Video chalu nahi ho paayi. Dobara dabao')}
+  try{await v.play()}catch(_){CMP.stop=true;try{rec.stop()}catch(_){}toast('The video could not play. Tap again')}
 }
 app.addEventListener('click',e=>{
   const b=e.target.closest('[data-cmp]');if(!b)return;const a=b.dataset.cmp;
@@ -2350,7 +2350,7 @@ const PCOL=['#ffffff','#111111','#ff5a4f','#14b8a6','#facc15','#3b82f6','#ec4899
 const PEMO=['😀','😍','🥳','😎','🔥','❤️','✨','👍','🎉','😂','🙏','💯','🌸','🌈','⭐','🎵','🍕','☕','🐥','👑'];
 function pedOpen(idx,tool){
   const list=mem.medias||(mem.media?[mem.media]:[]);const src=list[idx];if(!src||document.getElementById('phed'))return;
-  const img=new Image();img.onload=()=>start(img);img.onerror=()=>toast('Photo khul nahi paayi');img.src=src;
+  const img=new Image();img.onload=()=>start(img);img.onerror=()=>toast('Could not open the photo');img.src=src;
   function start(im){
     const E={crop:'orig',f:'Normal',br:100,ct:100,sa:100,items:[],strokes:[],tool:tool||'crop',col:'#ffffff',pw:5,sel:null};
     const ov=document.createElement('div');ov.id='phed';
@@ -2377,9 +2377,9 @@ function pedOpen(idx,tool){
       if(t==='crop')h=`<div class="phrow">${[['orig','Poori'],['1:1','Square'],['4:5','4:5'],['9:16','9:16']].map(o=>`<button class="phchip ${E.crop===o[0]?'on':''}" data-crop="${o[0]}">${o[1]}</button>`).join('')}</div>`;
       else if(t==='filter')h=`<div class="phrow sc">${Object.keys(PF).map(k=>`<button class="phchip ${E.f===k?'on':''}" data-f="${k}">${k}</button>`).join('')}</div>`;
       else if(t==='adj')h=[['br','Roshni'],['ct','Contrast'],['sa','Rang']].map(a=>`<label class="phsl"><span>${a[1]}</span><input type="range" min="50" max="150" value="${E[a[0]]}" data-adj="${a[0]}"></label>`).join('')+`<button class="phchip" data-adjr="1">Reset</button>`;
-      else if(t==='text')h=`<div class="phrow"><input id="phti" class="phin" maxlength="40" placeholder="Yahan likho..."><button class="phchip on" id="phta">Add</button></div><div class="phrow">${sw()}<button class="phchip" data-sz="-1">A-</button><button class="phchip" data-sz="1">A+</button><button class="phchip" data-del="1">Hatao</button></div>`;
+      else if(t==='text')h=`<div class="phrow"><input id="phti" class="phin" maxlength="40" placeholder="Write here..."><button class="phchip on" id="phta">Add</button></div><div class="phrow">${sw()}<button class="phchip" data-sz="-1">A-</button><button class="phchip" data-sz="1">A+</button><button class="phchip" data-del="1">Remove</button></div>`;
       else if(t==='draw')h=`<div class="phrow">${sw()}<button class="phchip" data-pw="-2">Patla</button><button class="phchip" data-pw="2">Mota</button><button class="phchip" data-undo="1">Undo</button></div>`;
-      else h=`<div class="phrow sc emo">${PEMO.map(e=>`<button class="phem" data-em="${e}">${e}</button>`).join('')}</div><div class="phrow"><button class="phchip" data-sz="-1">Chhota</button><button class="phchip" data-sz="1">Bada</button><button class="phchip" data-del="1">Hatao</button></div>`;
+      else h=`<div class="phrow sc emo">${PEMO.map(e=>`<button class="phem" data-em="${e}">${e}</button>`).join('')}</div><div class="phrow"><button class="phchip" data-sz="-1">Smaller</button><button class="phchip" data-sz="1">Bigger</button><button class="phchip" data-del="1">Remove</button></div>`;
       panel.innerHTML=h;paint();
     }
     const close=()=>{ov.remove();mem.ped=false;window.__pedx=null;try{bkSync()}catch(_){}};
@@ -2415,8 +2415,8 @@ function pedOpen(idx,tool){
       const lim=Math.floor(900000/Math.max(1,list.length));
       for(const w of [1080,900,720,600]){const c=document.createElement('canvas');c.width=w;c.height=Math.round(w/r);draw(c.getContext('2d'),c.width,c.height);
         for(const q of [.82,.7,.6]){out=c.toDataURL('image/jpeg',q);if(out.length<=lim)break}if(out.length<=lim)break}
-      if(!out||out.length>lim){toast('Photo bahut bhaari hai');return}
-      mem.medias=list.slice();mem.medias[idx]=out;mem.media=mem.medias[0];close();render(true);toast('Edit ho gayi');
+      if(!out||out.length>lim){toast('The photo is too heavy');return}
+      mem.medias=list.slice();mem.medias[idx]=out;mem.media=mem.medias[0];close();render(true);toast('Edited');
     }
     ui();
   }
@@ -2450,14 +2450,14 @@ function photoSheet(modes){
   const i=Math.max(0,Math.min(mem.pi||0,n-1)),cat=mem.ccat||CATS[1];
   const own=typeof isAdmin==='function'&&isAdmin();
   const rail=n?`<div class="prail">${[['edit','Edit','crop'],['filt','Filter','filter']].map(a=>`<button type="button" data-pedit="${i}" data-tool="${a[2]}">${pic(a[0])}<small>${a[1]}</small></button>`).join('')}<label for="audf">${pic('mus')}<small>Music</small></label><button type="button" data-pedit="${i}" data-tool="emo">${pic('stk')}<small>Sticker</small></button></div>`:'';
-  const inner=`<div class="pstage">${n?`<img class="cbig" alt="Preview" src="${list[i]}">`:`<div class="pempty"><img class="eimg" src="${LOGOIMG}" alt=""><b>Nayi photo</b><div class="crow"><label class="btn" for="file">Gallery</label><label class="btn ghost" for="pcam">Camera</label></div></div>`}
-    <div class="putop"><button type="button" id="sx" aria-label="Close">\u2715</button><b>Nayi Post</b><button type="button" id="share" ${mem.busy?'disabled':''}>${mem.busy?'Posting...':'Post'}</button></div>${rail}</div>
+  const inner=`<div class="pstage">${n?`<img class="cbig" alt="Preview" src="${list[i]}">`:`<div class="pempty"><img class="eimg" src="${LOGOIMG}" alt=""><b>New photo</b><div class="crow"><label class="btn" for="file">Gallery</label><label class="btn ghost" for="pcam">Camera</label></div></div>`}
+    <div class="putop"><button type="button" id="sx" aria-label="Close">\u2715</button><b>New Post</b><button type="button" id="share" ${mem.busy?'disabled':''}>${mem.busy?'Posting...':'Post'}</button></div>${rail}</div>
   <div class="ppanel">
-    ${mem.aud?`<div class="paud"><button type="button" data-aud="${mem.aud.url}" aria-label="Play">\u25b6</button><span>${esc(mem.aud.name)}</span><button type="button" id="audx" aria-label="Music hatao">\u2715</button></div><div class="small">Sirf apni ya copyright-free audio lagao.</div>`:''}
+    ${mem.aud?`<div class="paud"><button type="button" data-aud="${mem.aud.url}" aria-label="Play">\u25b6</button><span>${esc(mem.aud.name)}</span><button type="button" id="audx" aria-label="Remove music">\u2715</button></div><div class="small">Use only your own or copyright-free audio.</div>`:''}
     <textarea id="cap" maxlength="200" placeholder="Write a caption..."></textarea>
     <div class="pick" id="pc">${CATS.slice(1).map(c=>`<button type="button" class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
-    <div class="mstrip">${n<6?`<label class="mth madd" for="file">+<small>${n?'Aur photo':'Add photo'}</small></label>`:''}${list.map((x,k)=>`<div class="mth ${k===i?'sel':''}"><img data-psel="${k}" alt="Photo ${k+1}" src="${x}"><button data-mrm="${k}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}</div>
-    <div class="small">6 tak photo${own?'':` \u00b7 Aaj ${upToday('photo')}/${UP_LIM.photo} ho chuke`}</div>
+    <div class="mstrip">${n<6?`<label class="mth madd" for="file">+<small>${n?'Add photos':'Add photo'}</small></label>`:''}${list.map((x,k)=>`<div class="mth ${k===i?'sel':''}"><img data-psel="${k}" alt="Photo ${k+1}" src="${x}"><button data-mrm="${k}" type="button" aria-label="Remove">\u2715</button></div>`).join('')}</div>
+    <div class="small">Up to 6 photos${own?'':` \u00b7 Today: ${upToday('photo')}/${UP_LIM.photo} used`}</div>
     ${sponBlock()}
     <input type="file" id="file" hidden accept="image/*" multiple><input type="file" id="pcam" hidden accept="image/*" capture="environment"><input type="file" id="audf" hidden accept="audio/*">
   </div>`+modes;
@@ -2472,7 +2472,7 @@ document.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();
   const src=b.dataset.aud,same=pau&&pau.dataset_src===src;audStop();if(same)return;
   pau=new Audio(src);pau.dataset_src=src;pau.loop=true;pauBtn=b;b.textContent='\u275a\u275a';
-  pau.play().catch(()=>{audStop();toast('Music chal nahi paayi')});
+  pau.play().catch(()=>{audStop();toast('Could not play the music')});
 },true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audStop()});
 app.addEventListener('click',e=>{
@@ -2484,8 +2484,8 @@ app.addEventListener('click',e=>{
 function audDrop(){audStop();if(mem.aud){try{URL.revokeObjectURL(mem.aud.url)}catch(_){}}mem.aud=null}
 app.addEventListener('change',e=>{
   if(e.target.id!=='audf')return;const f=e.target.files[0];e.target.value='';if(!f)return;
-  if(f.size>10*1048576){toast('Audio 10 MB se chhoti honi chahiye');return}
-  const c=$('cap');if(c){mem.capDraft=c.value;saveLd()}audDrop();mem.aud={file:f,url:URL.createObjectURL(f),name:f.name||'Meri audio'};render(true);
+  if(f.size>10*1048576){toast('Audio must be smaller than 10 MB');return}
+  const c=$('cap');if(c){mem.capDraft=c.value;saveLd()}audDrop();mem.aud={file:f,url:URL.createObjectURL(f),name:f.name||'My audio'};render(true);
 });
 {const st=document.createElement('style');st.textContent=`
 .sheet.cfull{position:fixed;inset:0;max-width:600px;margin:0 auto}.cfull>div{width:100%}
@@ -2511,24 +2511,24 @@ app.addEventListener('change',e=>{
 /* ---------- RK_CAM: full clip camera (music, effects, face effects, green screen, touch up, length, speed, timer, flash) ---------- */
 const CAM_FX=[
   ['none','Normal','🚫','c',''],
-  ['warm','Garam Dhoop','🌅','c','sepia(.35) saturate(1.4) hue-rotate(-10deg)'],
-  ['cool','Thandi Shaam','🌊','c','saturate(1.15) hue-rotate(18deg) brightness(1.05)'],
-  ['bright','Chamak','☀️','c','brightness(1.25) saturate(1.15)'],
-  ['sweet','Meetha','🍬','c','brightness(1.1) saturate(1.3) contrast(.92) hue-rotate(-6deg)'],
+  ['warm','Warm Sun','🌅','c','sepia(.35) saturate(1.4) hue-rotate(-10deg)'],
+  ['cool','Cool Evening','🌊','c','saturate(1.15) hue-rotate(18deg) brightness(1.05)'],
+  ['bright','Bright','☀️','c','brightness(1.25) saturate(1.15)'],
+  ['sweet','Sweet','🍬','c','brightness(1.1) saturate(1.3) contrast(.92) hue-rotate(-6deg)'],
   ['night','Night Boost','🌙','c','brightness(1.7) contrast(1.05) saturate(1.1)'],
-  ['mono','Kala Safed','🎞️','c','grayscale(1) contrast(1.15)'],
-  ['old','Purani Yaad','📜','c','sepia(.8) contrast(.95)'],
-  ['drama','Filmi','🎬','c','contrast(1.4) saturate(.85) brightness(.95)'],
-  ['vivid','Rangeela','🌈','c','saturate(2) contrast(1.1)'],
+  ['mono','Black & White','🎞️','c','grayscale(1) contrast(1.15)'],
+  ['old','Vintage','📜','c','sepia(.8) contrast(.95)'],
+  ['drama','Cinematic','🎬','c','contrast(1.4) saturate(.85) brightness(.95)'],
+  ['vivid','Vivid','🌈','c','saturate(2) contrast(1.1)'],
   ['neon','Neon','💜','c','hue-rotate(80deg) saturate(1.8) contrast(1.15)'],
-  ['neg','Ulta Rang','🔄','c','invert(1) hue-rotate(180deg)'],
-  ['hearts','Dil Barsaat','💕','o'],['glit','Sitare','✨','o'],['snow','Barf','❄️','o'],['flower','Phool','🌸','o'],
-  ['rain','Baarish','🌧️','o'],['frame','Rainbow Frame','🖼️','o'],['cine','Cinema Patti','🎥','o'],['vig','Gol Andhera','⚫','o'],
-  ['mirror','Sheesha','🪞','w'],['quad','Chaar Roop','🔲','w'],['fish','Zoom Lens','🔍','w'],['pixel','Pixel','🟦','w'],
-  ['shades','Kala Chashma','🕶️','f'],['specs','Gol Chashma','👓','f'],['crown','Taj','👑','f'],['puppy','Puppy','🐶','f'],
-  ['cat','Billi','🐱','f'],['mooch','Moonch','🥸','f'],['clown','Joker Naak','🔴','f'],['lovey','Dil Aankhen','😍','f'],['halo','Ghoomta Halo','🌟','f']
+  ['neg','Negative','🔄','c','invert(1) hue-rotate(180deg)'],
+  ['hearts','Heart Rain','💕','o'],['glit','Stars','✨','o'],['snow','Snow','❄️','o'],['flower','Flowers','🌸','o'],
+  ['rain','Rain','🌧️','o'],['frame','Rainbow Frame','🖼️','o'],['cine','Cinema Bars','🎥','o'],['vig','Vignette','⚫','o'],
+  ['mirror','Mirror','🪞','w'],['quad','Four Looks','🔲','w'],['fish','Zoom Lens','🔍','w'],['pixel','Pixel','🟦','w'],
+  ['shades','Sunglasses','🕶️','f'],['specs','Round Glasses','👓','f'],['crown','Crown','👑','f'],['puppy','Puppy','🐶','f'],
+  ['cat','Cat','🐱','f'],['mooch','Moustache','🥸','f'],['clown','Clown Nose','🔴','f'],['lovey','Heart Eyes','😍','f'],['halo','Spinning Halo','🌟','f']
 ];
-const CAM_TABS=[['all','Sab'],['c','Rang'],['o','Sajawat'],['w','Jaadu'],['f','Chehra'],['s','Saved']];
+const CAM_TABS=[['all','All'],['c','Colour'],['o','Decor'],['w','Magic'],['f','Face'],['s','Saved']];
 const camSaved=()=>{try{return JSON.parse(localStorage.getItem('rk_fx')||'[]')}catch(_){return[]}};
 const CAMI={mus:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',fx:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15v6M16 18h6"/>',gs:'<rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="4 3"/><circle cx="12" cy="10" r="3"/><path d="M7 19c1-3 3-4 5-4s4 1 5 4"/>',tu:'<path d="M4 20L15 9M14 4v3M19 9h3M18 5l2-2M17 14v3"/>',len:'<circle cx="12" cy="12" r="9"/>',flash:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/>',flip:'<path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/>'};
 const cami=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${CAMI[k]}</svg>`;
@@ -2548,7 +2548,7 @@ async function camMake(kind){
 }
 async function openRecorder(){
   if(document.getElementById('cam'))return;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Is phone par camera nahi chalta. Gallery se video chuno');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('The camera does not work on this phone. Choose a video from the gallery');return}
   const S0={facing:'user',fx:'none',str:1,len:30,speed:1,timer:0,flash:false,touch:0,gs:null,mirror:true,grid:false,mic:true,music:null,tab:'all'};
   const C=mem.camSet||(mem.camSet=S0);C.gs=null;
   const W=720,H=1280;
@@ -2556,9 +2556,9 @@ async function openRecorder(){
   const ib=(id,ic,lab)=>`<button type="button" id="${id}" aria-label="${lab}">${cami(ic)}<small>${lab}</small></button>`;
   ov.innerHTML=`<div id="camstage"><canvas id="camc" width="${W}" height="${H}"></canvas><div id="camgrid" hidden></div><div id="camfill" hidden></div>
    <div id="camtop"><button type="button" id="camx" aria-label="Close">\u2715</button><div class="camtr"><button type="button" id="camflash" aria-label="Flash">${cami('flash')}</button><button type="button" id="camspd">1\u00d7</button><button type="button" id="camtmr" aria-label="Timer">${cami('timer')}<i></i></button></div><button type="button" id="camgear" aria-label="Settings">${cami('gear')}</button></div>
-   <button type="button" id="camaud">\u266b <span>Audio lagao</span></button>
+   <button type="button" id="camaud">\u266b <span>Add audio</span></button>
    <div id="camside">${ib('cs-mus','mus','Audio')}${ib('cs-fx','fx','Effects')}${ib('cs-gs','gs','Green Screen')}${ib('cs-tu','tu','Touch up')}<button type="button" id="cs-len" aria-label="Length"><b id="camlenb">30</b><small>Length</small></button></div>
-   <input type="range" id="camstr" min="0" max="100" value="100" hidden aria-label="Effect ki taqat">
+   <input type="range" id="camstr" min="0" max="100" value="100" hidden aria-label="Effect strength">
    <div id="camcount" hidden></div><div id="camtime" hidden></div><div id="cammsg" hidden></div>
    <div id="camwheel"></div><button type="button" id="camrec" aria-label="Record"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" id="camring"/></svg><i></i></button></div>
    <div id="cambot"><button type="button" id="camgal" aria-label="Gallery">\ud83d\uddbc\ufe0f</button><div id="camname"></div><button type="button" id="camflip" aria-label="Flip">${cami('flip')}</button></div>
@@ -2574,16 +2574,16 @@ async function openRecorder(){
   const stopStream=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;micNode=null};
   const fxOf=id=>CAM_FX.find(f=>f[0]===id)||CAM_FX[0];
   async function start(){
-    stopStream();msg('Camera khul raha hai...');
+    stopStream();msg('Opening camera...');
     const v={facingMode:C.facing,width:{ideal:1280},height:{ideal:720}};
     try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:{echoCancellation:true,noiseSuppression:true}})}
-    catch(_){try{stream=await navigator.mediaDevices.getUserMedia({video:v});toast('Mic band hai, video bina awaaz ke banegi')}catch(e){close();toast('Camera allow karo: Chrome \u2192 Site settings \u2192 Camera');return}}
+    catch(_){try{stream=await navigator.mediaDevices.getUserMedia({video:v});toast('The mic is off, the video will have no sound')}catch(e){close();toast('Allow the camera: Chrome \u2192 Site settings \u2192 Camera');return}}
     if(!alive){stopStream();return}
     vid.srcObject=stream;try{await vid.play()}catch(_){}msg('');torch();
   }
   function torch(){
     const tr=stream&&stream.getVideoTracks()[0];q('camfill').hidden=!(C.flash&&C.facing==='user');
-    if(tr&&C.facing!=='user')tr.applyConstraints({advanced:[{torch:C.flash}]}).catch(()=>{if(C.flash)toast('Is camera me flash nahi hai')});
+    if(tr&&C.facing!=='user')tr.applyConstraints({advanced:[{torch:C.flash}]}).catch(()=>{if(C.flash)toast('This camera has no flash')});
     q('camflash').classList.toggle('on',C.flash);
   }
   /* ----- drawing ----- */
@@ -2662,9 +2662,9 @@ async function openRecorder(){
   /* ----- effects ui ----- */
   async function setFx(id){
     C.fx=id;faces=null;wheel();
-    const f=fxOf(id);q('camname').innerHTML=id==='none'?'':`<button type="button" id="camsave" aria-label="Save">${camSaved().includes(id)?'\u2605':'\u2606'}</button><span>${f[1]}</span><button type="button" id="camnofx" aria-label="Hatao">\u2715</button>`;
+    const f=fxOf(id);q('camname').innerHTML=id==='none'?'':`<button type="button" id="camsave" aria-label="Save">${camSaved().includes(id)?'\u2605':'\u2606'}</button><span>${f[1]}</span><button type="button" id="camnofx" aria-label="Remove">\u2715</button>`;
     q('camstr').hidden=!['c','o','w'].includes(f[3])||id==='none'||id==='mirror'||id==='quad';
-    if(f[3]==='f'&&!camFace){msg('Chehra effect load ho raha hai...');try{camFace=await camMake('face');msg('Chehra camera ke saamne rakho',2500)}catch(_){msg('');toast('Effect load nahi hua. Internet check karo')}}
+    if(f[3]==='f'&&!camFace){msg('Loading face effect...');try{camFace=await camMake('face');msg('Keep your face in front of the camera',2500)}catch(_){msg('');toast('The effect did not load. Check your internet')}}
   }
   function wheel(){
     const w=q('camwheel');
@@ -2677,20 +2677,20 @@ async function openRecorder(){
     const p=q('campan');if(!kind){p.hidden=true;p.innerHTML='';p.dataset.k='';return}
     p.dataset.k=kind;p.hidden=false;let h='';
     if(kind==='fx'){const sv=camSaved(),l=CAM_FX.filter(f=>C.tab==='all'||(C.tab==='s'?sv.includes(f[0]):f[3]===C.tab||f[0]==='none'));
-      h=`<div class="camtabs">${CAM_TABS.map(a=>`<button type="button" data-tab="${a[0]}" class="${C.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</div><div class="camgridfx">${l.map(f=>`<button type="button" data-fx="${f[0]}" class="${C.fx===f[0]?'on':''}"><i>${f[2]}</i><small>${f[1]}</small></button>`).join('')||'<div class="camnote">Abhi koi saved effect nahi. Effect chunkar \u2606 dabao.</div>'}</div>`}
-    else if(kind==='mus')h=`<h3>Audio</h3>${C.music?`<div class="camrow"><span>\u266b ${esc(C.music.name)}</span><button type="button" data-a="play">Suno</button><button type="button" data-a="mdel">Hatao</button></div><label class="camsl">Gaana kahan se shuru ho: <b>${Math.round(C.music.start||0)}s</b><input type="range" data-a="start" min="0" max="${Math.max(0,Math.floor((C.music.dur||0)-5))}" value="${C.music.start||0}"></label>`:''}<button type="button" class="camwide" data-a="mpick">Phone se gaana chuno</button><div class="camnote">Gaana lagane par mic band rahega, taaki gaana saaf aaye. Sirf apna ya copyright-free gaana lagao.</div>`;
-    else if(kind==='gs')h=`<h3>Green Screen</h3><button type="button" class="camwide" data-a="gimg">Peeche apni photo lagao</button><button type="button" class="camwide" data-a="gblur">Peeche dhundhla (blur)</button><button type="button" class="camwide" data-a="goff">Band karo</button>`;
-    else if(kind==='tu')h=`<h3>Touch up</h3><div class="camrow">${[['Band',0],['Halka',.45],['Zyada',1]].map(a=>`<button type="button" data-tu="${a[1]}" class="${C.touch===a[1]?'on':''}">${a[0]}</button>`).join('')}</div>`;
+      h=`<div class="camtabs">${CAM_TABS.map(a=>`<button type="button" data-tab="${a[0]}" class="${C.tab===a[0]?'on':''}">${a[1]}</button>`).join('')}</div><div class="camgridfx">${l.map(f=>`<button type="button" data-fx="${f[0]}" class="${C.fx===f[0]?'on':''}"><i>${f[2]}</i><small>${f[1]}</small></button>`).join('')||'<div class="camnote">No saved effects yet. Choose an effect and tap \u2606.</div>'}</div>`}
+    else if(kind==='mus')h=`<h3>Audio</h3>${C.music?`<div class="camrow"><span>\u266b ${esc(C.music.name)}</span><button type="button" data-a="play">Listen</button><button type="button" data-a="mdel">Remove</button></div><label class="camsl">Where the song should start: <b>${Math.round(C.music.start||0)}s</b><input type="range" data-a="start" min="0" max="${Math.max(0,Math.floor((C.music.dur||0)-5))}" value="${C.music.start||0}"></label>`:''}<button type="button" class="camwide" data-a="mpick">Choose a song from phone</button><div class="camnote">The mic stays off while a song plays, so the song sounds clean. Use only your own or copyright-free songs.</div>`;
+    else if(kind==='gs')h=`<h3>Green Screen</h3><button type="button" class="camwide" data-a="gimg">Use your own photo as background</button><button type="button" class="camwide" data-a="gblur">Blur background</button><button type="button" class="camwide" data-a="goff">Close</button>`;
+    else if(kind==='tu')h=`<h3>Touch up</h3><div class="camrow">${[['Closed',0],['Halka',.45],['More',1]].map(a=>`<button type="button" data-tu="${a[1]}" class="${C.touch===a[1]?'on':''}">${a[0]}</button>`).join('')}</div>`;
     else if(kind==='len')h=`<h3>Length</h3><div class="camrow">${[15,30,60].map(n=>`<button type="button" data-len="${n}" class="${C.len===n?'on':''}">${n} sec</button>`).join('')}</div>`;
     else if(kind==='set')h=`<h3>Settings</h3><button type="button" class="camwide" data-a="mir">Front camera sheesha: ${C.mirror?'ON':'OFF'}</button><button type="button" class="camwide" data-a="grd">Grid lines: ${C.grid?'ON':'OFF'}</button><button type="button" class="camwide" data-a="mic">Mic: ${C.mic?'ON':'OFF'}</button>`;
-    p.innerHTML='<button type="button" class="camgrab" aria-label="Band karo" data-a="pclose"></button>'+h;
+    p.innerHTML='<button type="button" class="camgrab" aria-label="Close" data-a="pclose"></button>'+h;
   }
   async function gsOn(img){
     C.gs={img};q('cs-gs').classList.add('on');
-    if(!camSeg){msg('Green screen load ho raha hai...');try{camSeg=await camMake('seg');msg('')}catch(_){msg('');C.gs=null;toast('Green screen load nahi hua. Internet check karo')}}
+    if(!camSeg){msg('Loading green screen...');try{camSeg=await camMake('seg');msg('')}catch(_){msg('');C.gs=null;toast('Green screen did not load. Check your internet')}}
   }
   function top2(){q('camspd').textContent=C.speed+'\u00d7';q('camlenb').textContent=C.len;q('camtmr').querySelector('i').textContent=C.timer||'';q('camtmr').classList.toggle('on',!!C.timer);q('camgrid').hidden=!C.grid;
-    q('camaud').querySelector('span').textContent=C.music?C.music.name.slice(0,22):'Audio lagao';q('cs-tu').classList.toggle('on',!!C.touch)}
+    q('camaud').querySelector('span').textContent=C.music?C.music.name.slice(0,22):'Add audio';q('cs-tu').classList.toggle('on',!!C.touch)}
   /* ----- recording ----- */
   async function record(){
     if(!stream||going||busyP)return;
@@ -2702,7 +2702,7 @@ async function openRecorder(){
       else if(C.mic&&stream.getAudioTracks().length){tracks=tracks.concat(stream.getAudioTracks())}
     }catch(_){tracks=tracks.concat(stream.getAudioTracks())}
     const mt=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
-    try{rec=new MediaRecorder(new MediaStream(tracks),Object.assign({videoBitsPerSecond:2500000},mt?{mimeType:mt}:{}))}catch(_){toast('Is phone par recording nahi chalti');return}
+    try{rec=new MediaRecorder(new MediaStream(tracks),Object.assign({videoBitsPerSecond:2500000},mt?{mimeType:mt}:{}))}catch(_){toast('Recording does not work on this phone');return}
     rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=fin;
     going=true;panel(null);ov.classList.add('going');rec.start(500);if(mel)mel.play().catch(()=>{});t0=Date.now();
     const max=C.len*C.speed;
@@ -2713,18 +2713,18 @@ async function openRecorder(){
   async function fin(){
     const secs=Math.max(1,(Date.now()-t0)/1000);ov.classList.remove('going');q('camtime').hidden=true;q('camring').style.strokeDashoffset='289';
     const type=((rec&&rec.mimeType)||'video/webm').split(';')[0];let blob=new Blob(chunks,{type});
-    if(blob.size<2000){toast('Recording khaali rahi. Dobara karo');return}
+    if(blob.size<2000){toast('The recording is empty. Try again');return}
     let dur=secs;
-    if(C.speed!==1){try{blob=await retime(blob,C.speed,secs);dur=secs/C.speed}catch(_){toast('Speed nahi badal paayi, normal video rakhi hai')}}
+    if(C.speed!==1){try{blob=await retime(blob,C.speed,secs);dur=secs/C.speed}catch(_){toast('Could not change the speed, kept the normal video')}}
     if(!alive)return;
-    if(blob.size>40*1048576){toast('Clip badi ho gayi. Chhoti record karo');return}
+    if(blob.size>40*1048576){toast('The clip is too big. Record a shorter one');return}
     finish(new File([blob],'clip.'+(/mp4/.test(blob.type)?'mp4':'webm'),{type:blob.type||type}),Math.round(dur));
   }
   async function retime(blob,rate,secs){
     busyP=true;const u=URL.createObjectURL(blob),v=document.createElement('video');v.src=u;v.playsInline=true;
     const pc=document.createElement('canvas');pc.width=W;pc.height=H;const p=pc.getContext('2d');
     try{
-      msg('Speed '+rate+'\u00d7 lag rahi hai... ruko');await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no});
+      msg('Speed '+rate+'\u00d7 applying... please wait');await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no});
       if(ac.state==='suspended')await ac.resume();const d=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(d);
       v.preservesPitch=false;v.playbackRate=rate;
       const out=[],r=new MediaRecorder(new MediaStream(pc.captureStream(30).getVideoTracks().concat(d.stream.getAudioTracks())),{videoBitsPerSecond:2500000});
@@ -2765,7 +2765,7 @@ async function openRecorder(){
     if(going&&id!=='camflash')return;
     if(id==='camflash'){C.flash=!C.flash;torch();return}
     if(id==='camspd'){C.speed=C.speed===1?2:C.speed===2?.5:1;top2();msg('Speed '+C.speed+'\u00d7',1200);return}
-    if(id==='camtmr'){C.timer=C.timer===0?3:C.timer===3?10:0;top2();msg(C.timer?'Timer '+C.timer+' sec':'Timer band',1200);return}
+    if(id==='camtmr'){C.timer=C.timer===0?3:C.timer===3?10:0;top2();msg(C.timer?'Timer '+C.timer+' sec':'Timer off',1200);return}
     if(id==='camgear'){panel('set');return}
     if(id==='camaud'||id==='cs-mus'){panel('mus');return}
     if(id==='cs-fx'){panel('fx');return}
@@ -2779,7 +2779,7 @@ async function openRecorder(){
     if(a==='pclose'){panel(null);return}
     if(a==='mpick'){q('camfa').click();return}
     if(a==='mdel'){C.music=null;top2();panel('mus');return}
-    if(a==='play'){const m=C.music;if(m.pre&&!m.pre.paused){m.pre.pause();return}m.pre=m.pre||new Audio(m.url);m.pre.currentTime=m.start||0;m.pre.play().catch(()=>toast('Gaana chal nahi paaya'));setTimeout(()=>m.pre.pause(),8000);return}
+    if(a==='play'){const m=C.music;if(m.pre&&!m.pre.paused){m.pre.pause();return}m.pre=m.pre||new Audio(m.url);m.pre.currentTime=m.start||0;m.pre.play().catch(()=>toast('Could not play the song'));setTimeout(()=>m.pre.pause(),8000);return}
     if(a==='gimg'){q('camfg').click();return}
     if(a==='gblur'){panel(null);gsOn(null);return}
     if(a==='goff'){C.gs=null;q('cs-gs').classList.remove('on');panel(null);return}
@@ -2793,8 +2793,8 @@ async function openRecorder(){
   });
   ov.addEventListener('change',e=>{
     const id=e.target.id,f=e.target.files&&e.target.files[0];if(!f)return;e.target.value='';
-    if(id==='camfa'){if(f.size>15*1048576){toast('Gaana 15 MB se chhota hona chahiye');return}if(C.music){try{C.music.pre&&C.music.pre.pause()}catch(_){}}const m={name:f.name||'Mera gaana',url:URL.createObjectURL(f),start:0,dur:0};C.music=m;const a=new Audio(m.url);a.onloadedmetadata=()=>{m.dur=a.duration||0;if(alive&&q('campan').dataset.k==='mus')panel('mus')};top2();panel('mus')}
-    if(id==='camfg'){const im=new Image();im.onload=()=>{panel(null);gsOn(im)};im.onerror=()=>toast('Photo khul nahi paayi');im.src=URL.createObjectURL(f)}
+    if(id==='camfa'){if(f.size>15*1048576){toast('The song must be smaller than 15 MB');return}if(C.music){try{C.music.pre&&C.music.pre.pause()}catch(_){}}const m={name:f.name||'My song',url:URL.createObjectURL(f),start:0,dur:0};C.music=m;const a=new Audio(m.url);a.onloadedmetadata=()=>{m.dur=a.duration||0;if(alive&&q('campan').dataset.k==='mus')panel('mus')};top2();panel('mus')}
+    if(id==='camfg'){const im=new Image();im.onload=()=>{panel(null);gsOn(im)};im.onerror=()=>toast('Could not open the photo');im.src=URL.createObjectURL(f)}
     if(id==='camfv'){const big=f.size>cmpLim();close();mem.cm='clip';if(big){mem.big=f;mem.vurl=mem.vfile=null;render(true)}else setVid(f,()=>render(true))}
   });
   C.str=C.str==null?1:C.str;q('camstr').value=C.str*100;
@@ -2857,8 +2857,8 @@ const fbl=id=>S.following[id]?'Connected':S.requested[id]?'Requested':'+ Connect
 async function reqToggle(id){
   const r=doc(db,'users',id,'requests',S.uid),had=!!S.requested[id];
   try{
-    if(had){await deleteDoc(r);delete S.requested[id];toast('Request wapas le li')}
-    else{await setDoc(r,{at:Date.now()});S.requested[id]=true;notify(id,'freq');toast('Request bhej di. Manzoori ka intezaar karo')}
+    if(had){await deleteDoc(r);delete S.requested[id];toast('Request withdrawn')}
+    else{await setDoc(r,{at:Date.now()});S.requested[id]=true;notify(id,'freq');toast('Request sent. Wait for approval')}
   }catch(e){toast(errMsg(e))}
   render(true);
 }
@@ -2866,7 +2866,7 @@ async function reqAnswer(rid,ok){
   try{
     const b=writeBatch(db);
     if(ok){b.set(doc(db,'users',S.uid,'followers',rid),{at:serverTimestamp()});b.set(doc(db,'users',rid,'following',S.uid),{at:serverTimestamp()})}
-    b.delete(doc(db,'users',S.uid,'requests',rid));await b.commit();toast(ok?'Manzoor kar liya':'Mana kar diya');
+    b.delete(doc(db,'users',S.uid,'requests',rid));await b.commit();toast(ok?'Approved':'Declined');
   }catch(e){toast(errMsg(e))}
 }
 /* move my old posts into (or out of) the locked collection */
@@ -2875,13 +2875,13 @@ async function prvMove(toPriv,quiet){
   try{
     const q=await getDocs(query(collection(db,from),where('authorId','==',S.uid)));
     for(const d of q.docs){await setDoc(doc(db,to,d.id),d.data());await deleteDoc(d.ref)}
-    if(!quiet&&q.docs.length)toast(q.docs.length+(toPriv?' post lock ho gayi':' post sabke liye khul gayi'));
-  }catch(e){if(!quiet)toast('Private lock abhi chalu nahin hua (Rules publish karna baaki hai)')}
+    if(!quiet&&q.docs.length)toast(q.docs.length+(toPriv?' posts locked':' posts are now open to everyone'));
+  }catch(e){if(!quiet)toast('The private lock is not active yet (Rules need to be published)')}
   prvMoving=false;
 }
 function reqRows(){
   const l=S.reqs||[];if(!l.length)return '';
-  return `<div class="zsec">Connect requests (${l.length})</div>`+l.map(r=>{const u=user(r.id);return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div><button class="cbtn" data-req="1:${r.id}">Manzoor</button><button class="cbtn on" data-req="0:${r.id}">Nahin</button></div>`}).join('');
+  return `<div class="zsec">Connect requests (${l.length})</div>`+l.map(r=>{const u=user(r.id);return `<div class="row">${avatar(u,40)}<div class="grow"><b>${esc(u.name)}</b><small>@${esc(u.handle)}</small></div><button class="cbtn" data-req="1:${r.id}">Manzoor</button><button class="cbtn on" data-req="0:${r.id}">No</button></div>`}).join('');
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-req]');if(b){const [ok,id]=b.dataset.req.split(':');reqAnswer(id,ok==='1');return}
@@ -2908,45 +2908,45 @@ function stStrip(){
   const seen=stSeen(),mine=stOf(S.uid);
   const tile=(id,list,name)=>{const c=stCover(list[list.length-1]),fresh=list.some(p=>!seen[p.id]);return `<button class="stile ${fresh?'new':''}${onCls({id})}" data-av="${id}" data-stv="${id}">${c?`<img alt="" src="${c}">`:''}<span>${esc(name)}</span></button>`};
   const ppl=stPeople().sort((a,b)=>stOf(a).every(p=>seen[p.id])-stOf(b).every(p=>seen[p.id]));
-  return `<div class="stbar"><button class="stile add" data-stadd="1"><i>+</i><span>Aapki story</span></button>${mine.length?tile(S.uid,mine,'Meri story'):''}${ppl.map(id=>tile(id,stOf(id),user(id).handle)).join('')}</div>`;
+  return `<div class="stbar"><button class="stile add" data-stadd="1"><i>+</i><span>Your story</span></button>${mine.length?tile(S.uid,mine,'My story'):''}${ppl.map(id=>tile(id,stOf(id),user(id).handle)).join('')}</div>`;
 }
 function stPick(){
-  if((S.stories||[]).filter(p=>p.authorId===S.uid).length>=ST_DAY){toast('Ek baar mein '+ST_DAY+' story tak. Purani hata do');return}
+  if((S.stories||[]).filter(p=>p.authorId===S.uid).length>=ST_DAY){toast('At most '+ST_DAY+' stories at a time. Remove an old one');return}
   const i=document.createElement('input');i.type='file';i.accept='image/*,video/*';
   i.onchange=()=>{const f=i.files[0];if(f)stLoad(f)};i.click();
 }
 function stLoad(f){
   if(f.type.startsWith('image/')){shrink(f,u=>stCompose({img:u}));return}
-  if(!f.type.startsWith('video/')){toast('Photo ya video chuno');return}
-  if(f.size<1000){toast('Ye video khali lag rahi hai. Dusri chuno');return}
-  if(f.size>40*1048576){toast('Video 40 MB se badi hai. Chhoti video chuno');return}
+  if(!f.type.startsWith('video/')){toast('Choose a photo or video');return}
+  if(f.size<1000){toast('This video looks empty. Choose another one');return}
+  if(f.size>40*1048576){toast('The video is bigger than 40 MB. Choose a smaller one');return}
   const url=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
-  let done=false;const go=d=>{if(done)return;done=true;clearTimeout(tm);if(isFinite(d)&&d>ST_SEC+.9){URL.revokeObjectURL(url);toast('Story ki video '+ST_SEC+' second tak ho sakti hai');return}stCompose({file:f,url})};
-  const tm=setTimeout(()=>{done=true;URL.revokeObjectURL(url);toast('Ye video khul nahin paayi. Dusri chuno')},8000);
-  v.onloadedmetadata=()=>go(v.duration);v.onerror=()=>{if(done)return;done=true;clearTimeout(tm);URL.revokeObjectURL(url);toast('Ye video khul nahin paayi. Dusri chuno')};v.src=url;
+  let done=false;const go=d=>{if(done)return;done=true;clearTimeout(tm);if(isFinite(d)&&d>ST_SEC+.9){URL.revokeObjectURL(url);toast('A story video can be up to '+ST_SEC+' seconds');return}stCompose({file:f,url})};
+  const tm=setTimeout(()=>{done=true;URL.revokeObjectURL(url);toast('Could not open this video. Choose another one')},8000);
+  v.onloadedmetadata=()=>go(v.duration);v.onerror=()=>{if(done)return;done=true;clearTimeout(tm);URL.revokeObjectURL(url);toast('Could not open this video. Choose another one')};v.src=url;
 }
 function stCompose(m){
   if(document.getElementById('stn'))return;
   const o=document.createElement('div');o.id='stn';o.className='stov';
-  o.innerHTML=`<div class="sttop"><button id="stx" aria-label="Close">\u2715</button><b>Nayi story</b></div><div class="stmid">${m.img?`<img alt="" src="${m.img}">`:`<video src="${m.url}" autoplay loop muted playsinline></video>`}</div><div class="stsong"><button id="stm">\u266b Gaana lagao</button><button id="stmx" hidden aria-label="Gaana hatao">\u2715</button></div><div class="stbot"><input id="stt" maxlength="100" placeholder="Kuch likho (chaho to)"><button id="sts">Lagao</button></div>`;
+  o.innerHTML=`<div class="sttop"><button id="stx" aria-label="Close">\u2715</button><b>New story</b></div><div class="stmid">${m.img?`<img alt="" src="${m.img}">`:`<video src="${m.url}" autoplay loop muted playsinline></video>`}</div><div class="stsong"><button id="stm">\u266b Add song</button><button id="stmx" hidden aria-label="Remove song">\u2715</button></div><div class="stbot"><input id="stt" maxlength="100" placeholder="Write something (optional)"><button id="sts">Post</button></div>`;
   document.body.appendChild(o);let busy=false,song=null;const au=new Audio();au.loop=true;
-  const setSong=x=>{song=x;const v=o.querySelector('video');au.pause();if(x){au.src=x.url||x.local;au.play().catch(()=>{})}if(v)v.muted=true;o.querySelector('#stm').textContent=x?'\u266b '+x.name:'\u266b Gaana lagao';o.querySelector('#stmx').hidden=!x};
+  const setSong=x=>{song=x;const v=o.querySelector('video');au.pause();if(x){au.src=x.url||x.local;au.play().catch(()=>{})}if(v)v.muted=true;o.querySelector('#stm').textContent=x?'\u266b '+x.name:'\u266b Add song';o.querySelector('#stmx').hidden=!x};
   const close=()=>{mem.stn=false;window.__stnx=null;au.pause();if(window.__stmx)window.__stmx();mem.stm=false;if(m.url)URL.revokeObjectURL(m.url);if(song&&song.local)URL.revokeObjectURL(song.local);o.remove()};
   o.querySelector('#stm').onclick=()=>{au.pause();sngOpen(x=>{if(x)setSong(x);else if(song)au.play().catch(()=>{})})};
   o.querySelector('#stmx').onclick=()=>setSong(null);
   window.__stnx=close;mem.stn=true;render(true);
   o.querySelector('#stx').onclick=()=>{close();render(true)};
   o.querySelector('#sts').onclick=async e=>{
-    if(busy)return;busy=true;const b=e.currentTarget;b.disabled=true;b.textContent='Lag rahi hai...';
+    if(busy)return;busy=true;const b=e.currentTarget;b.disabled=true;b.textContent='Posting...';
     try{
       let d;
-      if(m.img){if(m.img.length>930000)throw new Error('Photo bahut bhaari hai. Dusri chuno');d={img:m.img}}
+      if(m.img){if(m.img.length>930000)throw new Error('The photo is too heavy. Choose another one');d={img:m.img}}
       else{if(!CLOUD)throw new Error('Video setup is not finished yet');const r=await uploadVideo(m.file,p=>{b.textContent=p+'%'});if(!okVid(r.secure_url))throw new Error('Upload failed');d={vid:r.secure_url}}
-      if(song){let url=song.url;if(!url){if(!CLOUD)throw new Error('Music setup is not finished yet');b.textContent='Gaana...';const r=await uploadVideo(song.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');url=r.secure_url}d.aud=url;d.an=song.name.slice(0,60)}
+      if(song){let url=song.url;if(!url){if(!CLOUD)throw new Error('Music setup is not finished yet');b.textContent='Song...';const r=await uploadVideo(song.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');url=r.secure_url}d.aud=url;d.an=song.name.slice(0,60)}
       if(!o.isConnected)return;
       await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:o.querySelector('#stt').value.trim(),kind:'story',createdAt:serverTimestamp()});
-      close();toast('Story lag gayi \u2714 26 ghante rahegi');render(true);
-    }catch(err){busy=false;b.disabled=false;b.textContent='Lagao';toast(errMsg(err))}
+      close();toast('Story posted \u2714 It stays for 26 hours');render(true);
+    }catch(err){busy=false;b.disabled=false;b.textContent='Post';toast(errMsg(err))}
   };
 }
 function stView(id){
@@ -2962,8 +2962,8 @@ function stView(id){
   function show(){
     clearTimeout(timer);au.pause();const p=list[n];if(!p){shut();return}cur=p;const hasSong=okVid(p.aud);
     const u=user(p.authorId),mine=p.authorId===S.uid;
-    o.innerHTML=`<div class="stprog">${list.map((x,i)=>`<i class="${i<n?'full':i===n?'run':''}"><em></em></i>`).join('')}</div><div class="sttop">${avatar(u,34)}<b>${esc(u.handle)}<small>${ago(p.createdAt)}</small></b><button class="stdo" data-a="${mine?'del':'rep'}">${mine?'Hatao':'Report'}</button><button data-a="x" aria-label="Close">\u2715</button></div>
-      <div class="stmid">${okImg(p.img)?`<img alt="Story" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" autoplay playsinline></video>`:''}<button class="sthit l" data-a="prev" aria-label="Pichhli"></button><button class="sthit r" data-a="next" aria-label="Agli"></button></div>${hasSong?`<div class="stsong"><span>\u266b ${esc(p.an||'Gaana')}</span><button data-a="snd" aria-label="Sound">${quiet?'\ud83d\udd07':'\ud83d\udd0a'}</button></div>`:''}${p.cap?`<div class="stcap">${esc(p.cap)}</div>`:''}`;
+    o.innerHTML=`<div class="stprog">${list.map((x,i)=>`<i class="${i<n?'full':i===n?'run':''}"><em></em></i>`).join('')}</div><div class="sttop">${avatar(u,34)}<b>${esc(u.handle)}<small>${ago(p.createdAt)}</small></b><button class="stdo" data-a="${mine?'del':'rep'}">${mine?'Remove':'Report'}</button><button data-a="x" aria-label="Close">\u2715</button></div>
+      <div class="stmid">${okImg(p.img)?`<img alt="Story" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" autoplay playsinline></video>`:''}<button class="sthit l" data-a="prev" aria-label="Previous"></button><button class="sthit r" data-a="next" aria-label="Next"></button></div>${hasSong?`<div class="stsong"><span>\u266b ${esc(p.an||'Song')}</span><button data-a="snd" aria-label="Sound">${quiet?'\ud83d\udd07':'\ud83d\udd0a'}</button></div>`:''}${p.cap?`<div class="stcap">${esc(p.cap)}</div>`:''}`;
     stMark(p);
     const bar=o.querySelector('.stprog .run em'),v=o.querySelector('video');
     if(v){v.onended=next;v.onerror=()=>{timer=setTimeout(next,3000)};v.ontimeupdate=()=>{if(v.duration)bar.style.width=(v.currentTime/v.duration*100)+'%'};v.muted=hasSong||quiet;const pl=v.play();if(pl&&pl.catch)pl.catch(()=>{v.muted=true;v.play().catch(()=>{})})}
@@ -2976,9 +2976,9 @@ function stView(id){
     if(a==='x')shut();else if(a==='next')next();else if(a==='prev')prev();
     else{
       clearTimeout(timer);au.pause();const v=o.querySelector('video');if(v)v.pause();const bar=o.querySelector('.stprog .run em');bar.style.animationPlayState='paused';
-      if(!b.dataset.sure){b.dataset.sure='1';b.textContent=a==='del'?'Pakka hatao?':'Pakka report?';timer=setTimeout(show,4000);return}
+      if(!b.dataset.sure){b.dataset.sure='1';b.textContent=a==='del'?'Really remove?':'Really report?';timer=setTimeout(show,4000);return}
       try{
-        if(a==='del'){await deleteDoc(doc(db,p._c||'posts',p.id));S.stories=S.stories.filter(x=>x.id!==p.id);toast('Story hata di')}
+        if(a==='del'){await deleteDoc(doc(db,p._c||'posts',p.id));S.stories=S.stories.filter(x=>x.id!==p.id);toast('Story removed')}
         else{await addDoc(collection(db,'reports'),{reporterId:S.uid,type:'story',targetId:p.id,targetUserId:p.authorId,reason:'Story report',createdAt:serverTimestamp()});toast('Thanks. We will review this.')}
       }catch(err){toast(errMsg(err))}
       shut();
@@ -3030,16 +3030,16 @@ function sngOpen(done){
   const o=document.createElement('div');o.id='stm2';o.className='sngov';document.body.appendChild(o);
   const close=x=>{au.pause();mem.stm=false;window.__stmx=null;o.remove();done(x||null)};
   const fav=()=>uset(S.uid).sfav||[];
-  const pickFile=cb=>{const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>15*1048576){toast('Gaana 15 MB se chhota chuno');return}cb(f,f.name.replace(/\.[A-Za-z0-9]+$/,'').slice(0,60))};i.click()};
-  o.innerHTML=`<div class="sngbox"><div class="sngtop"><input id="sngq" type="search" placeholder="Gaana dhundho" aria-label="Gaana dhundho"><button data-a="x" aria-label="Close">\u2715</button></div><div class="sngtabs"><button data-a="all" class="on">Sab gaane</button><button data-a="saved">Saved</button><button data-a="phone">Phone se</button>${owner?'<button data-a="add">+ Jodo (owner)</button>':''}</div><div class="snglist" id="sngl"></div></div>`;
+  const pickFile=cb=>{const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>15*1048576){toast('Choose a song smaller than 15 MB');return}cb(f,f.name.replace(/\.[A-Za-z0-9]+$/,'').slice(0,60))};i.click()};
+  o.innerHTML=`<div class="sngbox"><div class="sngtop"><input id="sngq" type="search" placeholder="Search songs" aria-label="Search songs"><button data-a="x" aria-label="Close">\u2715</button></div><div class="sngtabs"><button data-a="all" class="on">All songs</button><button data-a="saved">Saved</button><button data-a="phone">From phone</button>${owner?'<button data-a="add">+ Add (owner)</button>':''}</div><div class="snglist" id="sngl"></div></div>`;
   const box=o.querySelector('#sngl');
   function draw(){
     o.querySelectorAll('.sngtabs [data-a=all],.sngtabs [data-a=saved]').forEach(b=>b.classList.toggle('on',b.dataset.a===tab));
-    if(adding){box.innerHTML=`<div class="sngform"><input id="sngn" maxlength="60" value="${esc(adding.name).replace(/"/g,'&quot;')}" placeholder="Gaane ka naam"><input id="sngb" maxlength="40" placeholder="Gaayak / banane wala"><label><input type="checkbox" id="sngok"> Ye mera apna gaana hai ya ise app mein dene ki ijazat hai</label><button data-a="save">List mein jodo</button><button data-a="cancel">Rehne do</button></div>`;return}
+    if(adding){box.innerHTML=`<div class="sngform"><input id="sngn" maxlength="60" value="${esc(adding.name).replace(/"/g,'&quot;')}" placeholder="Song name"><input id="sngb" maxlength="40" placeholder="Singer / creator"><label><input type="checkbox" id="sngok"> This is my own song or I have permission to add it to the app</label><button data-a="save">Add to list</button><button data-a="cancel">Cancel</button></div>`;return}
     if(err){box.innerHTML=`<p class="sngnote">${esc(err)}</p>`;return}
-    if(!list){box.innerHTML='<p class="sngnote">Gaane aa rahe hain...</p>';return}
+    if(!list){box.innerHTML='<p class="sngnote">Loading songs...</p>';return}
     const f=fav(),show=list.filter(x=>(tab==='all'||f.includes(x.id))&&(x.name+' '+(x.by||'')).toLowerCase().includes(q));
-    box.innerHTML=show.length?show.map(x=>`<div class="sngrow ${playing===x.id?'on':''}"><button class="sngplay" data-a="play" data-i="${esc(x.id)}"><i>${playing===x.id?'\u275a\u275a':'\u25b6'}</i><span><b>${esc(x.name)}</b><small>${esc(x.by||'')}</small></span></button><button data-a="fav" data-i="${esc(x.id)}" aria-label="Save">${f.includes(x.id)?'\u2605':'\u2606'}</button>${owner?`<button data-a="del" data-i="${esc(x.id)}" aria-label="Hatao">\ud83d\uddd1</button>`:''}${playing===x.id?`<button class="snguse" data-a="use" data-i="${esc(x.id)}" aria-label="Chuno">\u2192</button>`:''}</div>`).join(''):`<p class="sngnote">${tab==='saved'?'Koi gaana save nahin kiya.':q?'Aisa koi gaana nahin mila.':'List abhi khaali hai. "Phone se" dabakar apna gaana lagao.'}</p>`;
+    box.innerHTML=show.length?show.map(x=>`<div class="sngrow ${playing===x.id?'on':''}"><button class="sngplay" data-a="play" data-i="${esc(x.id)}"><i>${playing===x.id?'\u275a\u275a':'\u25b6'}</i><span><b>${esc(x.name)}</b><small>${esc(x.by||'')}</small></span></button><button data-a="fav" data-i="${esc(x.id)}" aria-label="Save">${f.includes(x.id)?'\u2605':'\u2606'}</button>${owner?`<button data-a="del" data-i="${esc(x.id)}" aria-label="Remove">\ud83d\uddd1</button>`:''}${playing===x.id?`<button class="snguse" data-a="use" data-i="${esc(x.id)}" aria-label="Choose">\u2192</button>`:''}</div>`).join(''):`<p class="sngnote">${tab==='saved'?'No songs saved.':q?'No such song found.':'The list is empty. Tap “From phone” to add your own song.'}</p>`;
   }
   o.querySelector('#sngq').oninput=e=>{q=e.target.value.trim().toLowerCase();adding=null;draw()};
   o.onclick=async e=>{
@@ -3050,17 +3050,17 @@ function sngOpen(done){
     else if(a==='phone')pickFile((file,name)=>close({file,name,local:URL.createObjectURL(file)}));
     else if(a==='add')pickFile((file,name)=>{au.pause();playing='';adding={file,name};draw()});
     else if(a==='cancel'){adding=null;draw()}
-    else if(a==='play'&&x){if(playing===x.id){au.pause();playing=''}else{au.src=x.url;au.play().catch(()=>toast('Gaana baj nahin paaya'));playing=x.id}draw()}
+    else if(a==='play'&&x){if(playing===x.id){au.pause();playing=''}else{au.src=x.url;au.play().catch(()=>toast('Could not play the song'));playing=x.id}draw()}
     else if(a==='use'&&x)close({url:x.url,name:x.name});
     else if(a==='fav'&&x){const f=fav(),nf=f.includes(x.id)?f.filter(i=>i!==x.id):f.concat(x.id);S.me=Object.assign({},S.me);S.me.set=Object.assign({},S.me.set,{sfav:nf});if(S.users[S.uid])S.users[S.uid]=S.me;draw();setDoc(doc(db,'users',S.uid),{set:S.me.set},{merge:true}).catch(er=>toast(errMsg(er)))}
-    else if(a==='del'&&x){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Pakka?';return}try{const l=(await sngLoad()).filter(y=>y.id!==x.id);await setDoc(sngRef(),{list:l});list=l;au.pause();playing='';draw()}catch(er){toast(errMsg(er))}}
+    else if(a==='del'&&x){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure?';return}try{const l=(await sngLoad()).filter(y=>y.id!==x.id);await setDoc(sngRef(),{list:l});list=l;au.pause();playing='';draw()}catch(er){toast(errMsg(er))}}
     else if(a==='save'&&adding&&!busy){
       const name=o.querySelector('#sngn').value.trim(),by=o.querySelector('#sngb').value.trim();
-      if(!name){toast('Gaane ka naam likho');return}
-      if(!o.querySelector('#sngok').checked){toast('Pehle ijazat wale box par tick lagao');return}
-      busy=true;b.textContent='Jud raha hai...';
+      if(!name){toast('Write the song name');return}
+      if(!o.querySelector('#sngok').checked){toast('Tick the permission box first');return}
+      busy=true;b.textContent='Adding...';
       try{if(!CLOUD)throw new Error('Music setup is not finished yet');const r=await uploadVideo(adding.file,()=>{});if(!okVid(r.secure_url))throw new Error('Upload failed');
-        const l=await sngLoad();l.unshift({id:Date.now().toString(36),name,by,url:r.secure_url});await setDoc(sngRef(),{list:l.slice(0,300)});list=l;adding=null;toast('Gaana list mein jud gaya \u2714')}catch(er){b.textContent='List mein jodo';toast(errMsg(er))}
+        const l=await sngLoad();l.unshift({id:Date.now().toString(36),name,by,url:r.secure_url});await setDoc(sngRef(),{list:l.slice(0,300)});list=l;adding=null;toast('Song added to the list \u2714')}catch(er){b.textContent='Add to list';toast(errMsg(er))}
       busy=false;if(!adding)draw();
     }
   };
@@ -3095,16 +3095,16 @@ async function cmAct(a,cid){
   const pid=mem.cpost,p=S.posts.find(x=>x.id===pid);if(!pid||!p)return;
   const save=patch=>setDoc(doc(db,cOf(pid),pid),patch,{merge:true});
   try{
-    if(a==='tog'){const v=!p.nocm;await save({nocm:v});p.nocm=v;toast(v?'Comments band kar diye':'Comments chalu kar diye')}
-    else if(a==='pin'){const v=p.pin===cid?'':cid;await save({pin:v});p.pin=v;mem.cmo=null;toast(v?'Comment pin ho gaya':'Pin hata diya')}
+    if(a==='tog'){const v=!p.nocm;await save({nocm:v});p.nocm=v;toast(v?'Comments turned off':'Comments turned on')}
+    else if(a==='pin'){const v=p.pin===cid?'':cid;await save({pin:v});p.pin=v;mem.cmo=null;toast(v?'Comment pinned':'Unpinned')}
     else if(a==='del'){
       if(mem.cmsure!==cid){mem.cmsure=cid;render(true);return}
-      await deleteDoc(doc(db,'posts',pid,'comments',cid));mem.cmts=mem.cmts.filter(c=>c.id!==cid);mem.cmo=mem.cmsure=null;toast('Comment delete ho gaya');
+      await deleteDoc(doc(db,'posts',pid,'comments',cid));mem.cmts=mem.cmts.filter(c=>c.id!==cid);mem.cmo=mem.cmsure=null;toast('Comment deleted');
     }else if(a==='rep'){
       const c=mem.cmts.find(x=>x.id===cid);if(!c)return;
       await addDoc(collection(db,'reports'),{reporterId:S.uid,type:'comment',targetId:pid+'/'+cid,targetUserId:c.authorId||'',reason:(c.text||'').slice(0,200),createdAt:serverTimestamp()});mem.cmo=null;toast('Thanks. We will review this.');
     }
-  }catch(e){toast(e.code==='permission-denied'?'Abhi nahin hua (naye Rules publish karna baaki hai)':errMsg(e))}
+  }catch(e){toast(e.code==='permission-denied'?'Not done yet (new Rules need to be published)':errMsg(e))}
   render(true);
 }
 app.addEventListener('click',e=>{
@@ -3142,7 +3142,7 @@ const postOk=p=>p&&p.kind!=='story'&&!(S.blocked||{})[p.authorId];
 function pcard(x){
   const p=postFind(x.pid),mine=x.senderId===S.uid?'me':'them';
   if(p===undefined&&!pcBusy.has(x.pid)){pcBusy.add(x.pid);postGet(x.pid).then(()=>{pcBusy.delete(x.pid);thrPaint()})}
-  if(!postOk(p))return `<div class="shcard ${mine} gone">${p===undefined?'Post aa rahi hai...':'Ye post ab nahin dikh sakti'}</div>`;
+  if(!postOk(p))return `<div class="shcard ${mine} gone">${p===undefined?'Loading post...':'This post can no longer be shown'}</div>`;
   const u=user(p.authorId),th=postThumb(p);
   return `<button type="button" class="shcard ${mine}" data-popen="${esc(p.id)}"><span class="pchead">${avatar(u,24)}<b>${esc(u.handle)}</b></span><span class="pcimg">${th?`<img alt="" src="${th}">`:''}${p.vid?'<i>\u25b6</i>':''}</span>${p.cap?`<small>${esc(String(p.cap).slice(0,60))}</small>`:''}</button>`;
 }
@@ -3159,44 +3159,44 @@ function thrPaint(){
 }
 async function postShow(id){
   const p=await postGet(id);
-  if(!postOk(p)){toast('Ye post ab nahin dikh sakti');return}
+  if(!postOk(p)){toast('This post can no longer be shown');return}
   const u=user(p.authorId);
   xov('pview',`<div class="xtop"><button data-x aria-label="Close">\u2715</button>${avatar(u,34)}<b>${esc(u.handle)}</b></div><div class="xmid">${okImg(p.img)?`<img alt="Post" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" controls autoplay playsinline></video>`:''}</div>${p.cap?`<div class="xcap">${esc(p.cap)}</div>`:''}`);
 }
 function shareOpen(id){
   const p=postFind(id);if(!p)return;
-  const priv=p._c==='pposts',link=appURL()+'?p='+encodeURIComponent(id),text='Relsh Klik par ye dekho: '+link;
+  const priv=p._c==='pposts',link=appURL()+'?p='+encodeURIComponent(id),text='See this on Relsh Klik: '+link;
   const rank=u=>{const c=(S.chats||[]).find(c=>(c.members||[]).includes(u.id));return c?ms(c.updatedAt):0};
   const people=otherUsers().filter(u=>!(S.blocked||{})[u.id]&&uset(u.id).msgw!=='none').sort((a,b)=>rank(b)-rank(a));
   const opt=(k,ico,name,col)=>`<button type="button" data-o="${k}"><i style="background:${col}">${ico}</i><span>${name}</span></button>`;
-  const out=priv?'':(p.kind==='long'?'':opt('story','\u2795','Story','#14b8a6'))+opt('wa','\ud83d\udcac','WhatsApp','#1f9d55')+opt('sms','\u2709\ufe0f','SMS','#3461c9')+opt('fb','<b>f</b>','Facebook','#2a5db0')+opt('copy','\ud83d\udd17','Copy link','#6b7a86')+(navigator.share?opt('more','\u22ef','Aur','#10212b'):'');
-  const o=xov('shs',`<div class="shbox"><div class="shtop"><input type="search" id="shq" placeholder="Search" aria-label="Log dhundho"><button data-x aria-label="Close">\u2715</button></div><div class="shgrid">${people.length?people.map(u=>`<button type="button" class="shp" data-u="${u.id}" data-k="${esc((u.name+' '+u.handle).toLowerCase()).replace(/"/g,'&quot;')}">${avatar(u,66)}<span>${esc(u.name)}</span></button>`).join(''):'<p class="sngnote">Abhi koi aur nahin juda hai.</p>'}</div><div class="shsend" hidden><input id="shmsg" maxlength="200" placeholder="Message likho (chaho to)"><button type="button" data-send="1">Bhejo</button></div><div class="shstory" hidden>${postThumb(p)?`<img alt="" src="${postThumb(p)}">`:''}<span>Is post ko apni story par lagayein?</span><button type="button" class="no" data-sno="1">Rehne do</button><button type="button" data-syes="1">Story lagao</button></div><div class="shrow">${out||'<span class="small">Private post sirf chat mein bhej sakte ho.</span>'}</div></div>`,async(e,o,close,shut)=>{
+  const out=priv?'':(p.kind==='long'?'':opt('story','\u2795','Story','#14b8a6'))+opt('wa','\ud83d\udcac','WhatsApp','#1f9d55')+opt('sms','\u2709\ufe0f','SMS','#3461c9')+opt('fb','<b>f</b>','Facebook','#2a5db0')+opt('copy','\ud83d\udd17','Copy link','#6b7a86')+(navigator.share?opt('more','\u22ef','More','#10212b'):'');
+  const o=xov('shs',`<div class="shbox"><div class="shtop"><input type="search" id="shq" placeholder="Search" aria-label="Search people"><button data-x aria-label="Close">\u2715</button></div><div class="shgrid">${people.length?people.map(u=>`<button type="button" class="shp" data-u="${u.id}" data-k="${esc((u.name+' '+u.handle).toLowerCase()).replace(/"/g,'&quot;')}">${avatar(u,66)}<span>${esc(u.name)}</span></button>`).join(''):'<p class="sngnote">No one else has joined yet.</p>'}</div><div class="shsend" hidden><input id="shmsg" maxlength="200" placeholder="Write a message (optional)"><button type="button" data-send="1">Send</button></div><div class="shstory" hidden>${postThumb(p)?`<img alt="" src="${postThumb(p)}">`:''}<span>Add this post to your story?</span><button type="button" class="no" data-sno="1">Cancel</button><button type="button" data-syes="1">Add to story</button></div><div class="shrow">${out||'<span class="small">Private posts can only be sent in chat.</span>'}</div></div>`,async(e,o,close,shut)=>{
     const who=e.target.closest('[data-u]');
     if(who){
       who.classList.toggle('sent');const n=o.querySelectorAll('.shp.sent').length;
-      o.querySelector('.shsend').hidden=!n;o.querySelector('.shrow').hidden=!!n;o.querySelector('[data-send]').textContent=n>1?'Bhejo ('+n+')':'Bhejo';
+      o.querySelector('.shsend').hidden=!n;o.querySelector('.shrow').hidden=!!n;o.querySelector('[data-send]').textContent=n>1?'Send ('+n+')':'Send';
       return;
     }
     const sb=e.target.closest('[data-send]');
     if(sb){
-      if(sb.disabled)return;sb.disabled=true;sb.textContent='Bhej rahe...';
+      if(sb.disabled)return;sb.disabled=true;sb.textContent='Sending...';
       const note=o.querySelector('#shmsg').value.trim();let ok=0,err=null;
       for(const el of o.querySelectorAll('.shp.sent')){
         const uid=el.dataset.u,cid=chatId(S.uid,uid),msgs=collection(db,'chats',cid,'messages');
-        try{await Promise.all([setDoc(doc(db,'chats',cid),{members:[S.uid,uid],last:(note||'\ud83d\udcce Post bheji').slice(0,60),updatedAt:serverTimestamp()},{merge:true}),
+        try{await Promise.all([setDoc(doc(db,'chats',cid),{members:[S.uid,uid],last:(note||'\ud83d\udcce Sent a post').slice(0,60),updatedAt:serverTimestamp()},{merge:true}),
           addDoc(msgs,{senderId:S.uid,pid:id,text:'\ud83d\udcce Post',createdAt:serverTimestamp()}),
           note?addDoc(msgs,{senderId:S.uid,text:note,createdAt:serverTimestamp()}):null]);ok++;el.classList.remove('sent')}catch(er){err=er}
       }
-      if(err){sb.disabled=false;sb.textContent='Dobara bhejo';toast(errMsg(err))}else{toast(ok>1?ok+' logon ko bhej diya \u2714':'Bhej diya \u2714');shut()}
+      if(err){sb.disabled=false;sb.textContent='Send again';toast(errMsg(err))}else{toast(ok>1?ok+' people received it \u2714':'Sent \u2714');shut()}
       return;
     }
     const st=o.querySelector('.shstory');
     if(e.target.closest('[data-sno]')){st.hidden=true;o.querySelector('.shrow').hidden=false;return}
     const yes=e.target.closest('[data-syes]');
     if(yes){
-      if(yes.disabled)return;yes.disabled=true;yes.textContent='Lag rahi...';
+      if(yes.disabled)return;yes.disabled=true;yes.textContent='Posting...';
       const d=okImg(p.img)?{img:p.img}:{vid:p.vid};
-      try{await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:p.authorId===S.uid?String(p.cap||'').slice(0,100):'@'+user(p.authorId).handle+' ki post',kind:'story',createdAt:serverTimestamp()});toast('Story lag gayi \u2714');shut()}catch(er){yes.disabled=false;yes.textContent='Story lagao';toast(errMsg(er))}
+      try{await addDoc(collection(db,myCol()),{...d,authorId:S.uid,cat:'Story',cap:p.authorId===S.uid?String(p.cap||'').slice(0,100):'@'+user(p.authorId).handle+' ’s post',kind:'story',createdAt:serverTimestamp()});toast('Story posted \u2714');shut()}catch(er){yes.disabled=false;yes.textContent='Add to story';toast(errMsg(er))}
       return;
     }
     const b=e.target.closest('[data-o]');if(!b)return;const k=b.dataset.o;
@@ -3204,26 +3204,26 @@ function shareOpen(id){
     else if(k==='fb')window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link),'_blank','noopener');
     else if(k==='sms')location.href='sms:?body='+encodeURIComponent(text);
     else if(k==='more')navigator.share({text,url:link}).catch(()=>{});
-    else if(k==='copy')navigator.clipboard.writeText(link).then(()=>toast('Link copy ho gaya'),()=>toast('Link copy nahin hua'));
+    else if(k==='copy')navigator.clipboard.writeText(link).then(()=>toast('Link copied'),()=>toast('Could not copy the link'));
     else if(k==='story'){st.hidden=false;o.querySelector('.shrow').hidden=true}
   });
   o.querySelector('#shq').oninput=e=>{const q=e.target.value.trim().toLowerCase();o.querySelectorAll('.shp').forEach(x=>{x.hidden=!!q&&!x.dataset.k.includes(q)})};
 }
 function profShow(uid){
   const u=user(uid),list=(S.posts||[]).filter(p=>p.authorId===uid&&visible(p));
-  xov('prof',`<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>@${esc(u.handle)}</b></div><div class="thinfo">${avatar(u,96)}<b>${esc(u.name)}</b>${u.bio?`<small>${esc(u.bio)}</small>`:''}<button type="button" class="cbtn solid" data-f="1">${fbl(uid)}</button></div><div class="pgrid">${list.length?list.map(p=>`<button type="button" data-p="${esc(p.id)}">${postThumb(p)?`<img alt="" src="${postThumb(p)}">`:''}</button>`).join(''):'<p class="sngnote">Abhi koi post nahin.</p>'}</div>`,async(e,o)=>{
+  xov('prof',`<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>@${esc(u.handle)}</b></div><div class="thinfo">${avatar(u,96)}<b>${esc(u.name)}</b>${u.bio?`<small>${esc(u.bio)}</small>`:''}<button type="button" class="cbtn solid" data-f="1">${fbl(uid)}</button></div><div class="pgrid">${list.length?list.map(p=>`<button type="button" data-p="${esc(p.id)}">${postThumb(p)?`<img alt="" src="${postThumb(p)}">`:''}</button>`).join(''):'<p class="sngnote">No posts yet.</p>'}</div>`,async(e,o)=>{
     const g=e.target.closest('[data-p]');if(g){postShow(g.dataset.p);return}
     const f=e.target.closest('[data-f]');if(f){await toggleFollow(uid);f.textContent=fbl(uid)}
   });
 }
-const safeShow=()=>xov('safe',`<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Safety tips</b></div><ul><li>OTP, password ya bank ki jaankari kisi ko mat bhejo.</li><li>Paise, inaam ya naukri ke naam par paise mangne walon se bacho.</li><li>Anjaan link par click mat karo.</li><li>Koi pareshan kare to Block karo aur Report karo.</li></ul>`);
+const safeShow=()=>xov('safe',`<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Safety tips</b></div><ul><li>Never send OTP, password or bank details to anyone.</li><li>Avoid people asking for money in the name of prizes or jobs.</li><li>Do not click unknown links.</li><li>If someone troubles you, Block and Report them.</li></ul>`);
 document.addEventListener('click',e=>{
   const t=e.target;let b;
   if((b=t.closest('[data-shr]'))){e.preventDefault();shareOpen(b.dataset.shr);return}
   if((b=t.closest('[data-popen]'))){postShow(b.dataset.popen);return}
   if((b=t.closest('[data-th-prof]'))){profShow(b.dataset.thProf);return}
   if(t.closest('[data-th-safe]')){safeShow();return}
-  if((b=t.closest('[data-th-block]'))){if(!b.dataset.sure){b.dataset.sure='1';b.innerHTML='<i>\ud83d\udeab</i>Pakka block?';return}blockUser(b.dataset.thBlock);return}
+  if((b=t.closest('[data-th-block]'))){if(!b.dataset.sure){b.dataset.sure='1';b.innerHTML='<i>\ud83d\udeab</i>Really block?';return}blockUser(b.dataset.thBlock);return}
   if((b=t.closest('[data-emo]'))){const i=document.getElementById('cmi');if(i&&i.value.length<118)i.value+=b.dataset.emo}
 });
 /* a shared link (?p=id) opens that post after login */
@@ -3283,7 +3283,7 @@ async function cmLike(cid){
   const before=Array.isArray(c.likes)?c.likes:[],on=before.includes(S.uid);
   c.likes=on?before.filter(x=>x!==S.uid):before.concat(S.uid);cmPaint();
   try{await updateDoc(doc(db,'posts',mem.cpost,'comments',cid),{likes:on?arrayRemove(S.uid):arrayUnion(S.uid)})}
-  catch(e){c.likes=before;cmPaint();toast(e.code==='permission-denied'?'Abhi nahin hua (naye Rules publish karna baaki hai)':errMsg(e))}
+  catch(e){c.likes=before;cmPaint();toast(e.code==='permission-denied'?'Not done yet (new Rules need to be published)':errMsg(e))}
 }
 document.addEventListener('click',e=>{
   const t=e.target;let b;
@@ -3368,10 +3368,10 @@ function callUI(c,state){
     mem.call=true;window.__callx=()=>{mem.call=true;render(true)};render(true)}
   const u=user(c.peer);
   o.className=(c.video?'vid ':'')+'s-'+state;
-  o.querySelector('.cwho').innerHTML=`${avatar(u,110)}<b>${esc(u.name)}</b><small>${{ring:c.video?'Video call aa rahi hai':'Audio call aa rahi hai',out:'Ghanti ja rahi hai...',join:'Jud raha hai...',live:''}[state]}</small><i class="ctime"></i>`;
+  o.querySelector('.cwho').innerHTML=`${avatar(u,110)}<b>${esc(u.name)}</b><small>${{ring:c.video?'Incoming video call':'Incoming audio call',out:'Ringing...',join:'Adding...',live:''}[state]}</small><i class="ctime"></i>`;
   const btn=(k,ico,name,cls='')=>`<button type="button" data-c="${k}" class="${cls}"><i>${ico}</i><span>${name}</span></button>`;
-  o.querySelector('.cbtns').innerHTML=state==='ring'?btn('no','\u2715','Kaato','red')+btn('yes',c.video?'\ud83d\udcf9':'\ud83d\udcde','Uthao','green'):
-    btn('mic','\ud83c\udfa4','Mic')+(c.video?btn('cam','\ud83d\udcf7','Camera')+btn('flip','\ud83d\udd04','Palto'):'')+btn('end','\u2715','Kaato','red');
+  o.querySelector('.cbtns').innerHTML=state==='ring'?btn('no','\u2715','Decline','red')+btn('yes',c.video?'\ud83d\udcf9':'\ud83d\udcde','Answer','green'):
+    btn('mic','\ud83c\udfa4','Mic')+(c.video?btn('cam','\ud83d\udcf7','Camera')+btn('flip','\ud83d\udd04','Flip'):'')+btn('end','\u2715','Decline','red');
 }
 function buzz(on){
   clearInterval(buzz.t);if(!on){try{navigator.vibrate&&navigator.vibrate(0)}catch(_){}return}
@@ -3394,15 +3394,15 @@ async function callMedia(c){
   pc.onconnectionstatechange=()=>{
     if(CL!==c)return;const st=pc.connectionState;
     if(st==='connected'&&!c.clock){clearTimeout(c.timer);callUI(c,'live');const t0=Date.now();c.clock=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000),el=document.querySelector('#callov .ctime');if(el)el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},1000)}
-    else if(st==='failed')callEnd('Call jud nahin paayi (network ki dikkat)');
+    else if(st==='failed')callEnd('The call could not connect (network problem)');
   };
   return pc;
 }
-const callErr=e=>e&&e.name==='NotAllowedError'?'Mic/Camera ki permission do (Chrome ke site settings mein)':e&&e.code==='permission-denied'?'Call abhi nahin ho sakti (naye Rules publish karna baaki hai, ya aap blocked ho)':'Call nahin lag paayi';
+const callErr=e=>e&&e.name==='NotAllowedError'?'Allow Mic/Camera (in Chrome site settings)':e&&e.code==='permission-denied'?'Cannot call right now (new Rules need to be published, or you are blocked)':'Could not place the call';
 async function callStart(uid,video){
-  if(CL){toast('Aap pehle se call par ho');return}
-  if((S.blocked||{})[uid]||uset(uid).msgw==='none'){toast('Is user ko call nahin kar sakte');return}
-  if(!window.RTCPeerConnection||!navigator.mediaDevices){toast('Is phone browser mein call nahin chalti');return}
+  if(CL){toast('You are already on a call');return}
+  if((S.blocked||{})[uid]||uset(uid).msgw==='none'){toast('You cannot call this user');return}
+  if(!window.RTCPeerConnection||!navigator.mediaDevices){toast('Calls do not work in this phone browser');return}
   const c=CL={peer:uid,video,facing:'user',out:true};callUI(c,'out');
   try{
     const pc=await callMedia(c);await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(CL!==c)return;
@@ -3411,17 +3411,17 @@ async function callStart(uid,video){
     c.id=ref.id;
     c.unsub=onSnapshot(doc(db,'calls',c.id),d=>{
       if(CL!==c||!d.exists())return;const x=d.data();
-      if(x.status==='no')callEnd('Call kaat di gayi');else if(x.status==='busy')callEnd('Wo dusri call par hain');else if(x.status==='end')callEnd('Call khatam',false);
-      else if(x.answer&&!c.answered){c.answered=true;clearTimeout(c.timer);callUI(c,'join');pc.setRemoteDescription({type:'answer',sdp:x.answer}).catch(()=>callEnd('Call nahin lag paayi'))}
+      if(x.status==='no')callEnd('The call was declined');else if(x.status==='busy')callEnd('They are on another call');else if(x.status==='end')callEnd('Call ended',false);
+      else if(x.answer&&!c.answered){c.answered=true;clearTimeout(c.timer);callUI(c,'join');pc.setRemoteDescription({type:'answer',sdp:x.answer}).catch(()=>callEnd('Could not place the call'))}
     },()=>{});
     c.timer=setTimeout(()=>{if(CL!==c||c.answered)return;const cid=chatId(S.uid,uid),txt=video?'\ud83d\udcf9 Missed video call':'\ud83d\udcde Missed call';
       setDoc(doc(db,'chats',cid),{members:[S.uid,uid],last:txt,updatedAt:serverTimestamp()},{merge:true}).catch(()=>{});addDoc(collection(db,'chats',cid,'messages'),{senderId:S.uid,text:txt,createdAt:serverTimestamp()}).catch(()=>{});
-      callEnd('Kisi ne nahin uthaya')},45000);
+      callEnd('No one answered')},45000);
   }catch(e){if(CL===c)callEnd(callErr(e))}
 }
 function callIncoming(s){
   const list=s.docs.map(d=>({id:d.id,...d.data()}));
-  if(CL&&!CL.out&&CL.id){const x=list.find(y=>y.id===CL.id);if(!x||x.status==='end')callEnd('Call khatam',false)}
+  if(CL&&!CL.out&&CL.id){const x=list.find(y=>y.id===CL.id);if(!x||x.status==='end')callEnd('Call ended',false)}
   for(const x of list){
     if(Date.now()-x.t>90000){deleteDoc(doc(db,'calls',x.id)).catch(()=>{});continue}
     if(x.status!=='ring'||(CL&&CL.id===x.id))continue;
@@ -3439,14 +3439,14 @@ async function callBtn(k,b){
     buzz(false);clearTimeout(c.timer);callUI(c,'join');
     try{const pc=await callMedia(c);await pc.setRemoteDescription({type:'offer',sdp:c.offer});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);if(CL!==c)return;
       await updateDoc(doc(db,'calls',c.id),{answer:pc.localDescription.sdp,status:'on'});
-      c.timer=setTimeout(()=>{if(CL===c&&!c.clock)callEnd('Call jud nahin paayi (network ki dikkat)')},30000);
+      c.timer=setTimeout(()=>{if(CL===c&&!c.clock)callEnd('The call could not connect (network problem)')},30000);
     }catch(e){if(CL===c)callEnd(callErr(e))}
   }else if(k==='mic'||k==='cam'){
     const t=c.stream&&(k==='mic'?c.stream.getAudioTracks():c.stream.getVideoTracks())[0];if(!t)return;t.enabled=!t.enabled;b.classList.toggle('off',!t.enabled);
   }else if(k==='flip'&&c.stream&&c.pc){
     const want=c.facing==='user'?'environment':'user',old=c.stream.getVideoTracks()[0];
     try{old.stop();const n=(await navigator.mediaDevices.getUserMedia({video:{facingMode:want}})).getVideoTracks()[0];
-      if(CL!==c){n.stop();return}c.facing=want;c.stream.removeTrack(old);c.stream.addTrack(n);const sn=c.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(sn)await sn.replaceTrack(n);document.querySelector('#callov .near').srcObject=c.stream}catch(_){toast('Camera palat nahin paaya')}
+      if(CL!==c){n.stop();return}c.facing=want;c.stream.removeTrack(old);c.stream.addTrack(n);const sn=c.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(sn)await sn.replaceTrack(n);document.querySelector('#callov .near').srcObject=c.stream}catch(_){toast('Could not flip the camera')}
   }
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-call]');if(b){const [k,id]=b.dataset.call.split(':');callStart(id,k==='v')}});
