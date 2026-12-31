@@ -44,7 +44,7 @@ const okImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z
 function ms(ts){return ts&&ts.toMillis?ts.toMillis():Date.now()}
 function ago(ts){const s=Math.max(1,Math.floor((Date.now()-ms(ts))/1000));
   if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
-function user(uid){const u=S.users[uid];return u?{...u,id:uid}:{id:uid,name:'Someone',handle:'user',em:'🙂'}}
+function user(uid){const u=S.users[uid];if(!u)uNeed(uid);return u?{...u,id:uid}:{id:uid,name:'Someone',handle:'user',em:'🙂'}}
 function avatar(u,size){if(okImg(u.pic))return `<div class="av${onCls(u)}" data-av="${esc(u.id||'')}" style="width:${size}px;height:${size}px;overflow:hidden"><img alt="" src="${u.pic}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
   return `<div class="av${onCls(u)}" data-av="${esc(u.id||'')}" style="background:${BGS[hash(u.id||u.handle)%BGS.length]};width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px">${esc(u.em||'🙂')}</div>`}
 const IC={
@@ -129,7 +129,7 @@ function authBind(){
   if($('fin'))$('fin').onclick=async()=>{
     const n=$('nm').value.trim(),h=$('hd').value.trim().toLowerCase().replace(/[^a-z0-9._]/g,'');
     if(!n||h.length<3){toast('Add your name and a username (3+ letters)');return}
-    if(Object.entries(S.users).some(([id,u])=>id!==S.uid&&u.handle===h)){toast('That username is taken');return}
+    if((await getDocs(query(collection(db,'users'),where('handle','==',h),limit(2)))).docs.some(d=>d.id!==S.uid)){toast('That username is taken');return}
     const cats=[...document.querySelectorAll('#pk .chip.on')].map(b=>b.dataset.c);
     mem.busy=true;render(true);
     try{
@@ -148,8 +148,9 @@ function stopData(){unsubs.forEach(u=>u());unsubs=[];if(unsubThread)unsubThread(
 function startData(){
   stopData();const uid=S.uid,D=(d,s)=>d.data({serverTimestamps:'estimate'});
   const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,e=>{if(e.code!=='permission-denied')toast(errMsg(e))}));
-  sub(query(collection(db,'users'),limit(300)),s=>{S.users={};s.forEach(d=>{S.users[d.id]=d.data()});if(onlySeen()){dotPaint();return}if(S.users[uid]){S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart();kitCheck();prvSync()}rr()});
-  sub(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(90)),s=>{pubList=s.docs.map(d=>({id:d.id,...D(d)}));prvMerge()});
+  sub(doc(db,'users',uid),d=>{if(!d.exists())return;S.users[uid]=d.data();if(onlySeen()){dotPaint();return}S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart();kitCheck();prvSync();rr()});
+  postsSub();storiesSub();
+  sub(query(collection(db,'posts'),where('authorId','==',uid)),s=>{mineList=s.docs.map(d=>({id:d.id,...D(d)}));prvMerge()});
   sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>{S.following[d.id]=true;delete S.requested[d.id]});prvSync();rr()});
   sub(collection(db,'users',uid,'followers'),s=>{S.followersN=s.size;rr()});
   sub(query(collection(db,'calls'),where('to','==',uid),limit(10)),callIncoming);
@@ -163,7 +164,7 @@ async function ensureMeta(id){
     meta[id]={likes:l.data().count,comments:c.data().count,liked:mine.exists()};rr();
   }catch(e){}
 }
-function uset(id){const u=id===S.uid?S.me:S.users[id];return (u&&u.set)||{}}
+function uset(id){const u=id===S.uid?S.me:S.users[id];if(!u)uNeed(id);return (u&&u.set)||{}}
 function visible(p){
   if(S.blocked[p.authorId])return false;if(p.archived)return false;if(p.authorId===S.uid)return true;
   if((uset(S.uid).hc||[]).includes(p.cat))return false;
@@ -173,7 +174,7 @@ function visible(p){
   return true;
 }
 function fl(n){return uset(S.uid).hidecnt?'':fmt(n)}
-const otherUsers=()=>Object.keys(S.users).filter(id=>id!==S.uid&&!S.blocked[id]).map(user).sort((a,b)=>((b.rw&&b.rw.gold)?1:0)-((a.rw&&a.rw.gold)?1:0));
+const otherUsers=()=>(loadAll(),Object.keys(S.users).filter(id=>id!==S.uid&&!S.blocked[id]).map(user).sort((a,b)=>((b.rw&&b.rw.gold)?1:0)-((a.rw&&a.rw.gold)?1:0)));
 
 /* ---------- views ---------- */
 function postHTML(p){
@@ -355,18 +356,18 @@ function delSheet(){
 
 /* ---------- shell ---------- */
 function typing(){const a=document.activeElement;return !!(a&&$('app').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value&&a.type!=='file')}
-function rr(){if(typing()){pending=true;return}if(mem.play)return;if(S.tab==='reels'&&!mem.sheet&&!mem.cpost&&document.querySelector('.reel video'))return;render()}
+function rr(){if(typing()){pending=true;return}if(mem.play)return;if(S.tab==='reels'&&!mem.sheet&&!mem.cpost&&document.querySelector('.reel video')){addReels();return}render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){pending=false;render()}},250));
 function setG(){try{const ap=document.getElementById('app');if(ap)document.documentElement.style.setProperty('--g',Math.max(0,(innerWidth-ap.clientWidth)/2)+'px')}catch(_){}}
 addEventListener('resize',setG);
 function render(force){setG();
-  const app=$('app');pending=false;document.body.classList.toggle('instage',!!S.uid&&!!S.me&&S.tab==='stage'&&!mem.thread);document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.kit||mem.xshare||mem.edit||mem.del));ensureFab();
+  const app=$('app');pending=false;liteTab();document.body.classList.toggle('instage',!!S.uid&&!!S.me&&S.tab==='stage'&&!mem.thread);document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.kit||mem.xshare||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v75</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v76</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -832,7 +833,7 @@ app.addEventListener('click',e=>{
   if(e.target.closest('#sfbtn')){mem.sfo=!mem.sfo;const r=$('sflt');if(r)r.style.display=mem.sfo?'flex':'none';return}
   const b=e.target.closest('[data-sf]');if(b){mem.sflt=b.dataset.sf;document.querySelectorAll('[data-sf]').forEach(x=>x.classList.toggle('on',x===b));$('sres').innerHTML=exploreBody(($('sq')||{}).value||'')}
 });
-app.addEventListener('input',e=>{if(e.target.id==='sq'&&$('sres'))$('sres').innerHTML=exploreBody(e.target.value)});
+app.addEventListener('input',e=>{if(e.target.id==='sq'&&$('sres')){uFind(e.target.value);$('sres').innerHTML=exploreBody(e.target.value)}});
 app.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='cmf'){const i=$('cmi'),v=i.value.trim();if(!v)return;const p=S.posts.find(x=>x.id===mem.cpost)||{};if(p.nocm){toast('Comments are off for this post');return}i.value='';
@@ -849,7 +850,7 @@ const ztog=(key,label,desc)=>`<button class="zrow" data-zt="${key}"><span><b>${l
 const zch=(key,opts,def)=>opts.map(o=>`<button class="zrow" data-zc="${key}:${o[0]}"><span><b>${o[1]}</b></span><i class="zrad ${(SG()[key]||def)===o[0]?'on':''}"></i></button>`).join('');
 const zinfo=t=>`<p class="small" style="text-align:left;margin:4px 0">${t}</p>`;
 function zusers(key,intro){
-  const cur=SG()[key]||[],us=Object.keys(S.users).filter(id=>id!==S.uid).map(user);
+  const cur=SG()[key]||[],us=(loadAll(),Object.keys(S.users)).filter(id=>id!==S.uid).map(user);
   return zinfo(intro)+(us.length?us.map(u=>`<button class="zrow" data-zu="${key}:${u.id}"><span class="zu">${avatar(u,34)}<b>${esc(u.name)}<small>@${esc(u.handle)}</small></b></span>${zsw(cur.includes(u.id))}</button>`).join(''):'<div class="empty">No other users yet.</div>');
 }
 function zpage(k,it){
@@ -982,7 +983,7 @@ function invSheet(){
     const act=own?'<span class="zbadge live">Received \u2705</span>':`<button class="btn sm ${coins>=r.c?'':'ghost'}" data-rw="${r.k}">${r.c} coins</button>`;
     const th=r.k==='theme'&&w.theme?`<div class="throw">${THEMES.map((c,i)=>`<button class="thdot ${(w.tc||0)===i?'on':''}" data-tc="${i}" style="background:${c}" aria-label="Rang ${i+1}"></button>`).join('')}</div>`:'';
     return `<div class="zrow"><span><b>${r.t}</b><small>${r.d}</small>${th}</span>${act}</div>`}).join('');
-  const top=Object.keys(S.users).map(id=>({id,n:S.users[id].refN||0})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
+  loadAll();const top=Object.keys(S.users).map(id=>({id,n:S.users[id].refN||0})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
   const lb=top.length?top.map((x,i)=>{const u=user(x.id);return `<div class="zrow"><span class="zu"><i class="zn">${i+1}</i>${avatar(u,30)}<b>${esc(u.name)}${bdg(x.id)}</b></span><span class="zbadge live">${x.n} friends</span></div>`}).join(''):'<div class="empty">No one has invited anyone yet. Be the first!</div>';
   return sheet(head('Invite and Earn','invx')+`<div class="coinbox"><b>${coins}</b><small>Spark Coins</small><span>${me.refN||0} friends joined from your link</span></div>
    <input class="plain" readonly id="invlink" value="${esc(link)}"><div style="display:flex;gap:8px"><a class="btn sm" style="flex:1;text-align:center" target="_blank" rel="noopener" href="${wa}">Send on WhatsApp</a><button class="btn sm ghost" style="flex:1" id="invcopy">Link copy</button></div>
@@ -1584,6 +1585,7 @@ const kitURL=uid=>location.origin+location.pathname.replace(/index\.html$/,'')+'
 try{const k0=new URLSearchParams(location.search).get('kit');if(k0)localStorage.setItem('rk.kit',k0)}catch(_){}
 function kitCheck(){
   if(mem.kitDone)return;let k=null;try{k=localStorage.getItem('rk.kit')}catch(_){}
+  if(k&&!S.users[k]){uGet(k).then(()=>{if(S.users[k])kitCheck()}).catch(()=>{});return}
   if(k&&S.users[k]){mem.kitDone=true;try{localStorage.removeItem('rk.kit')}catch(_){}openKit(k)}
 }
 async function openKit(uid){
@@ -1591,7 +1593,7 @@ async function openKit(uid){
   try{const c=await getCountFromServer(collection(db,'users',uid,'followers'));if(mem.kit===uid){mem.kitN=c.data().count;render(true)}}catch(_){}
 }
 function kitSheet(){
-  const uid=mem.kit,u=user(uid),mine=uid===S.uid,set=(uid===S.uid?S.me:S.users[uid]||{}).set||{};
+  const uid=mem.kit;authorPosts(uid);const u=user(uid),mine=uid===S.uid,set=(uid===S.uid?S.me:S.users[uid]||{}).set||{};
   const ps=S.posts.filter(p=>p.authorId===uid&&!p.archived&&(mine||visible(p)));
   const L=x=>((meta[x.id]||{}).likes||0),C=x=>((meta[x.id]||{}).comments||0);
   const likes=ps.reduce((a,p)=>a+L(p),0),cms=ps.reduce((a,p)=>a+C(p),0);
@@ -2015,7 +2017,7 @@ function adAdmin(){
   h+=`<div class="zsec">Dollar rate (\u20b9 = $1)</div><input class="plain" id="adusd" type="number" min="50" max="200" value="${ER.usd}">`;
   h+=`<div class="zsec">Stage Ads: pay 60% to creators</div><button class="btn ghost" data-ad="calc">${AD.tally?'Recalculate':'See calculation'}</button>`;
   if(AD.tally){const rows=Object.keys(AD.tally.c).map(u=>({u,own:AD.tally.c[u]*AD_RATE*AD_CSHARE-(AD.paid[u]||0),tot:AD.tally.c[u]*AD_RATE*AD_CSHARE})).filter(r=>r.own>=1);
-    h+=`<p class="small">Total views ${AD.tally.n.toLocaleString('en-IN')} \u00b7 your 40% earning ${inr(AD.tally.n*AD_RATE*(1-AD_CSHARE))}</p>`+(rows.length?rows.map(r=>{const u=user(r.u);return `<div class="dap"><b style="font-size:13px">${esc(u.name||r.u)}</b><small style="display:block;color:var(--muted)">To pay: ${inr(r.own)} \u00b7 UPI: ${esc((((S.users[r.u]||{}).set)||{}).payupi||'not given')}</small><button class="chip on" data-ad="pay|${r.u}|${Math.round(r.tot*100)/100}">Sent</button></div>`}).join(''):'<p class="small">Nothing to pay to anyone yet.</p>')}
+    h+=`<p class="small">Total views ${AD.tally.n.toLocaleString('en-IN')} \u00b7 your 40% earning ${inr(AD.tally.n*AD_RATE*(1-AD_CSHARE))}</p>`+(rows.length?rows.map(r=>{const u=user(r.u);return `<div class="dap"><b style="font-size:13px">${esc(u.name||r.u)}</b><small style="display:block;color:var(--muted)">To pay: ${inr(r.own)} \u00b7 UPI: ${esc(uset(r.u).payupi||'not given')}</small><button class="chip on" data-ad="pay|${r.u}|${Math.round(r.tot*100)/100}">Sent</button></div>`}).join(''):'<p class="small">Nothing to pay to anyone yet.</p>')}
   return h;
 }
 async function adSave(id,patch){await setDoc(doc(db,'deals',id),patch,{merge:true});await dealLoad();await adsLoad()}
@@ -2223,7 +2225,7 @@ function ncList(q){
 function ncSheet(){
   return `<div class="ncfull"><div class="nctop"><button id="ncx" class="ncback" aria-label="Back">${ic('back')}</button><div class="ncbox"><input id="ncq" placeholder="Write a name or username" autocomplete="off" value="${esc(mem.ncq||'')}"><button id="ncclr" type="button" aria-label="Clear" ${mem.ncq?'':'hidden'}>\u2715</button></div></div><div id="nclist" class="nclist">${ncList(mem.ncq)}</div></div>`;
 }
-app.addEventListener('input',e=>{if(e.target.id==='ncq'){mem.ncq=e.target.value;const l=$('nclist');if(l)l.innerHTML=ncList(mem.ncq);const c=$('ncclr');if(c)c.hidden=!mem.ncq}});
+app.addEventListener('input',e=>{if(e.target.id==='ncq'){mem.ncq=e.target.value;uFind(mem.ncq);const l=$('nclist');if(l)l.innerHTML=ncList(mem.ncq);const c=$('ncclr');if(c)c.hidden=!mem.ncq}});
 app.addEventListener('click',e=>{if(e.target.closest('#ncclr')){mem.ncq='';const q=$('ncq');if(q){q.value='';q.focus()}const l=$('nclist');if(l)l.innerHTML=ncList('');const c=$('ncclr');if(c)c.hidden=true}});
 {const st=document.createElement('style');st.textContent=`
 .ncfull{position:fixed;inset:0;z-index:60;background:var(--bg,#f5f9f9);display:flex;flex-direction:column}
@@ -2835,12 +2837,12 @@ let prvSubs={},pubList=[],prvList={},reqUnsub=null,prvMoving=false;
 const cOf=id=>((S.posts.find(x=>x.id===id)||{})._c)||'posts';
 const myCol=()=>uset(S.uid).priv?'pposts':'posts';
 function prvMerge(){
-  const m=new Map();pubList.forEach(p=>m.set(p.id,p));
+  const m=new Map();Object.values(extraList).concat([storyList]).forEach(l=>l.forEach(p=>m.set(p.id,p)));mineList.forEach(p=>m.set(p.id,p));pubList.forEach(p=>m.set(p.id,p));
   Object.values(prvList).forEach(l=>l.forEach(p=>m.set(p.id,p)));
   stSplit([...m.values()].sort((a,b)=>ms(b.createdAt)-ms(a.createdAt)));
   S.posts.forEach(p=>ensureMeta(p.id));rr();
 }
-function prvStop(){Object.values(prvSubs).forEach(u=>u());prvSubs={};prvList={};pubList=[];if(reqUnsub)reqUnsub();reqUnsub=null}
+function prvStop(){Object.values(prvSubs).forEach(u=>u());prvSubs={};prvList={};pubList=[];liteReset();if(reqUnsub)reqUnsub();reqUnsub=null}
 function prvSync(){
   if(!S.uid)return;
   const want=new Set([S.uid]);Object.keys(S.following).forEach(id=>{if(uset(id).priv)want.add(id)});
@@ -3163,7 +3165,8 @@ async function postShow(id){
   const u=user(p.authorId);
   xov('pview',`<div class="xtop"><button data-x aria-label="Close">\u2715</button>${avatar(u,34)}<b>${esc(u.handle)}</b></div><div class="xmid">${okImg(p.img)?`<img alt="Post" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" controls autoplay playsinline></video>`:''}</div>${p.cap?`<div class="xcap">${esc(p.cap)}</div>`:''}`);
 }
-function shareOpen(id){
+async function shareOpen(id){
+  if(S.uid)await loadAll();
   const p=postFind(id);if(!p)return;
   const priv=p._c==='pposts',link=appURL()+'?p='+encodeURIComponent(id),text='See this on Relsh Klik: '+link;
   const rank=u=>{const c=(S.chats||[]).find(c=>(c.members||[]).includes(u.id));return c?ms(c.updatedAt):0};
@@ -3209,7 +3212,8 @@ function shareOpen(id){
   });
   o.querySelector('#shq').oninput=e=>{const q=e.target.value.trim().toLowerCase();o.querySelectorAll('.shp').forEach(x=>{x.hidden=!!q&&!x.dataset.k.includes(q)})};
 }
-function profShow(uid){
+async function profShow(uid){
+  await Promise.all([authorPosts(uid),S.uid?uGet(uid).catch(()=>{}):0]);
   const u=user(uid),list=(S.posts||[]).filter(p=>p.authorId===uid&&visible(p));
   xov('prof',`<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>@${esc(u.handle)}</b></div><div class="thinfo">${avatar(u,96)}<b>${esc(u.name)}</b>${u.bio?`<small>${esc(u.bio)}</small>`:''}<button type="button" class="cbtn solid" data-f="1">${fbl(uid)}</button></div><div class="pgrid">${list.length?list.map(p=>`<button type="button" data-p="${esc(p.id)}">${postThumb(p)?`<img alt="" src="${postThumb(p)}">`:''}</button>`).join(''):'<p class="sngnote">No posts yet.</p>'}</div>`,async(e,o)=>{
     const g=e.target.closest('[data-p]');if(g){postShow(g.dataset.p);return}
@@ -3339,19 +3343,19 @@ body.hidebars .fchips{transform:translateY(-110%);opacity:0;pointer-events:none}
 `;document.head.appendChild(st)}
 
 /* ---------- RK_ON: green dot for people who have the app open ---------- */
-const ON_MS=200000;
+const ON_MS=600000;
 const isOn=id=>{const u=(S.users||{})[id];if(!u||(u.set||{}).hideon)return false;if(id===S.uid)return navigator.onLine!==false;return !!u.seen&&Date.now()-u.seen<ON_MS};
 const onCls=u=>u&&u.id&&isOn(u.id)?' on':'';
 function dotPaint(){document.querySelectorAll('[data-av]').forEach(e=>e.classList.toggle('on',!!e.dataset.av&&isOn(e.dataset.av)))}
 let lastSig='';
 function onlySeen(){
-  const sig=JSON.stringify(Object.keys(S.users).sort().map(id=>{const {seen,...r}=S.users[id];return [id,r]}));
+  const {seen,...mine}=S.users[S.uid]||{};const sig=JSON.stringify(mine);
   const same=sig===lastSig;lastSig=sig;if(same&&S.users[S.uid])S.me=S.users[S.uid];return same;
 }
 let lastBeat=0;
 function beat(off){
   if(!S.uid||!S.me)return;const hide=!!(S.me.set||{}).hideon;
-  if(!off&&(document.visibilityState!=='visible'||Date.now()-lastBeat<80000))return;
+  if(!off&&(document.visibilityState!=='visible'||Date.now()-lastBeat<240000))return;
   if(hide&&!S.me.seen)return;lastBeat=off?0:Date.now();
   setDoc(doc(db,'users',S.uid),{seen:off||hide?0:Date.now()},{merge:true}).catch(()=>{});
 }
@@ -3473,6 +3477,75 @@ addEventListener('pagehide',()=>{if(CL&&CL.id&&(CL.out||CL.pc))updateDoc(doc(db,
 .cbtns i{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-style:normal;font-size:24px}
 .cbtns .red i{background:#e5484d}.cbtns .green i{background:#22c55e}.cbtns .off i{background:#fff;color:#000;opacity:.6}
 `;document.head.appendChild(st)}
+
+/* ---------- RK_LITE: load only what the screen needs (fewer database reads) ---------- */
+let postN=30,postsUn=null,storyUn=null,storyList=[],mineList=[],extraList={},allU=null,uAsked=new Set(),uQ=new Set(),uT=0,found=new Set(),findT=0,dotAt=0,lastTh=null;
+const liteDocs=s=>s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
+function liteReset(){if(postsUn)postsUn();if(storyUn)storyUn();postsUn=storyUn=null;postN=30;storyList=[];mineList=[];extraList={};allU=null;uAsked=new Set();uQ=new Set();found=new Set();dotAt=0;lastTh=null;lastSig=''}
+function postsSub(){
+  if(postsUn)postsUn();
+  postsUn=onSnapshot(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(postN)),s=>{pubList=liteDocs(s);prvMerge()},e=>{if(e.code!=='permission-denied')toast(errMsg(e))});
+}
+function morePosts(n){n=Math.min(n,90);if(!S.uid||!postsUn||n<=postN)return;postN=n;postsSub()}
+function storiesSub(){
+  if(storyUn||!S.uid)return;
+  storyUn=onSnapshot(query(collection(db,'posts'),where('createdAt','>',new Date(Date.now()-26*36e5)),orderBy('createdAt','desc'),limit(40)),s=>{storyList=liteDocs(s).filter(p=>p.kind==='story');prvMerge()},()=>{});
+}
+async function authorPosts(uid){
+  if(!uid||uid===S.uid||extraList[uid])return;extraList[uid]=[];
+  try{const s=await getDocs(query(collection(db,'posts'),where('authorId','==',uid),limit(90)));extraList[uid]=liteDocs(s);prvMerge()}catch(_){delete extraList[uid]}
+}
+function uRepaint(){
+  if(!S.uid)return;prvSync();
+  if($('sres')&&$('sq'))$('sres').innerHTML=exploreBody($('sq').value);
+  else if($('nclist'))$('nclist').innerHTML=ncList(mem.ncq);
+  else rr();
+}
+async function uGet(id){const d=await getDoc(doc(db,'users',id));if(d.exists())S.users[id]=d.data()}
+function uNeed(id){
+  if(!id||!S.uid||id===S.uid||uAsked.has(id))return;uAsked.add(id);uQ.add(id);
+  if(!uT)uT=setTimeout(async()=>{uT=0;const ids=[...uQ];uQ.clear();await Promise.all(ids.map(i=>uGet(i).catch(()=>uAsked.delete(i))));uRepaint()},60);
+}
+function loadAll(){
+  if(!S.uid)return Promise.resolve();
+  if(!allU)allU=getDocs(query(collection(db,'users'),limit(300))).then(s=>{s.docs.forEach(d=>{if(d.id!==S.uid)S.users[d.id]=d.data()});uRepaint()}).catch(()=>{allU=null});
+  return allU;
+}
+/* name search also finds people beyond the first 300 */
+function uFind(q){
+  q=(q||'').trim().toLowerCase().replace(/^@/,'');clearTimeout(findT);
+  if(q.length<2||found.has(q)||!S.uid)return;
+  findT=setTimeout(async()=>{found.add(q);
+    const nm=q.replace(/(^|\s)\S/g,c=>c.toUpperCase());
+    try{const rs=await Promise.all([['handle',q],['name',nm]].map(([f,v])=>getDocs(query(collection(db,'users'),where(f,'>=',v),where(f,'<=',v+'\uf8ff'),limit(10)))));
+      let n=0;rs.forEach(s=>s.docs.forEach(d=>{if(d.id!==S.uid&&!S.users[d.id]){S.users[d.id]=d.data();n++}}));if(n)uRepaint()}catch(_){found.delete(q)}},500);
+}
+/* clips that arrive while watching are added at the end, without redrawing the playing one */
+function addReels(){
+  const nr=document.querySelector('.reels');if(!nr||!mem.io||mem.cf==='circle')return;
+  const have=new Set([...nr.querySelectorAll('.reel')].map(r=>r.dataset.rid)),els=[...nr.querySelectorAll('.reel')];
+  const last=S.posts.find(p=>p.id===(els[els.length-1]||{dataset:{}}).dataset.rid);if(!last)return;
+  S.posts.filter(p=>p.kind==='video'&&okVid(p.vid)&&visible(p)&&!have.has(p.id)&&ms(p.createdAt)<ms(last.createdAt)).forEach(p=>{
+    nr.insertAdjacentHTML('beforeend',reelHTML(p));mem.io.observe(nr.lastElementChild)});
+}
+/* green dot: only chat people, every 5 minutes */
+function dotPoll(){
+  if(!S.uid||document.visibilityState!=='visible'||Date.now()-dotAt<290000||!(S.chats||[]).length)return;dotAt=Date.now();
+  const ids=[...new Set([mem.thread,...S.chats.flatMap(c=>c.members||[])])].filter(i=>i&&i!==S.uid).slice(0,20);
+  Promise.all(ids.map(i=>uGet(i).catch(()=>{}))).then(dotPaint);
+}
+function liteTab(){
+  if(!S.uid||!S.me)return;const t=mem.thread?'chat':S.tab;
+  setTimeout(()=>{
+    if(t==='reels')morePosts(60);else if(t==='stage'||t==='explore')morePosts(90);
+    if(t==='home'&&S.cat!=='All')morePosts(90);
+    if(t==='chat')dotPoll();
+    if(mem.thread&&mem.thread!==lastTh)uGet(mem.thread).then(()=>{dotPaint();rr()}).catch(()=>{});
+    lastTh=mem.thread;
+  },0);
+}
+setInterval(()=>{if(S.uid&&(S.tab==='chat'||mem.thread))dotPoll()},30000);
+document.addEventListener('scroll',e=>{const v=e.target;if(v&&v.classList&&v.classList.contains('reels')&&v.scrollTop+v.clientHeight*3>v.scrollHeight)morePosts(90);if(v&&v.id==='view'&&S.tab==='home'&&v.scrollTop+v.clientHeight>v.scrollHeight-700&&pubList.length>=postN)morePosts(postN+30)},true);
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
