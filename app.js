@@ -366,7 +366,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v73</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v74</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -1167,15 +1167,15 @@ function rmListDraw(){
   const list=rm.list.filter(r=>rm.lang==='All'||r.lang===rm.lang).sort((a,b)=>(b.lastActive||0)-(a.lastActive||0));
   o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rlx" aria-label="Back">\u2039</button><div><b>Party Rooms</b><small>Talk on live voice</small></div><button class="btn sm" id="rlnew">+ Create room</button></div>
    <div class="cathscroll" style="padding:0 14px"><button class="chip ${rm.lang==='All'?'on':''}" data-rl="All">All languages</button>${LANGS.map(l=>`<button class="chip ${rm.lang===l?'on':''}" data-rl="${l}">${l}</button>`).join('')}</div>
-   <div class="rmlist">${list.length?list.map(r=>{const h=user(r.hostId);return `<button class="rmcard" data-rj="${r.id}">${avatar(h,44)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.topic||'Gappe')} \u00b7 ${esc(r.lang||'Hindi')} \u00b7 @${esc(h.handle)}</small></div><span class="rmlive">\u25cf Live</span></button>`}).join(''):`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>No room is live right now</h3><p>Create the first room. Invite friends and talk.</p></div>`}</div>`;
+   <div class="rmlist">${list.length?list.map(r=>{const h=user(r.hostId);return `<button class="rmcard" data-rj="${r.id}">${avatar(h,44)}<div style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.topic||'Chat')} \u00b7 ${esc(r.lang||'Hindi')} \u00b7 @${esc(h.handle)}</small></div><span class="rmlive">\u25cf Live</span></button>`}).join(''):`<div class="emptyp"><div class="eic eiclogo">${LOGO(84)}</div><h3>No room is live right now</h3><p>Create the first room. Invite friends and talk.</p></div>`}</div>`;
 }
 function rmCreateForm(){
   if(rmq('rcreate'))return;
   const o=document.createElement('div');o.id='rcreate';o.className='rmov';
   o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rcx" aria-label="Back">\u2039</button><div><b>New Party Room</b></div></div><div class="rmform">
    <div class="small">Room name</div><input class="plain" id="rcn" maxlength="40" placeholder="example: Late night chat">
-   <div class="small">Topic</div><select class="plain" id="rct2">${['Gappe'].concat(CATS.slice(1)).map(c=>`<option>${c}</option>`).join('')}</select>
-   <div class="small">Bhasha</div><select class="plain" id="rcl">${LANGS.map(l=>`<option>${l}</option>`).join('')}</select>
+   <div class="small">Topic</div><select class="plain" id="rct2">${['Chat'].concat(CATS.slice(1)).map(c=>`<option>${c}</option>`).join('')}</select>
+   <div class="small">Language</div><select class="plain" id="rcl">${LANGS.map(l=>`<option>${l}</option>`).join('')}</select>
    <div class="tip">Up to ${SEATS} people can speak in the room, others can listen and type. You will need to allow the mic.</div>
    <button class="btn" id="rcgo">Start room</button></div>`;
   document.body.appendChild(o);
@@ -1192,7 +1192,7 @@ async function rmCreate(){
 /* ----- join / leave ----- */
 function rmShell(room){
   const o=document.createElement('div');o.id='room';o.className='rmov dark';
-  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rmleave" aria-label="Leave">\u2039</button><div style="flex:1;min-width:0"><b>${esc(room.name)}</b><small>${esc(room.topic||'Gappe')} \u00b7 \ud83c\udf99\ufe0f ${esc(room.lang||'Hindi')}</small></div><span class="rmlive">\u25cf Live</span></div>
+  o.innerHTML=`<div class="rmtop"><button class="iconbtn" id="rmleave" aria-label="Leave">\u2039</button><div style="flex:1;min-width:0"><b>${esc(room.name)}</b><small>${esc(room.topic||'Chat')} \u00b7 \ud83c\udf99\ufe0f ${esc(room.lang||'Hindi')}</small></div><span class="rmlive">\u25cf Live</span></div>
    <div class="rmseats" id="rmseats"></div><div class="rmlis" id="rmlis"></div><div class="rmchat" id="rmchat"></div>
    <div class="rmbar"><button id="rmmic" class="rmmic" aria-label="Mic"></button><input id="rmi" maxlength="120" placeholder="Type something..." autocomplete="off"><button id="rmsend" class="rmsend" aria-label="Send">\u27a4</button><button id="rmgift" class="rmsend" aria-label="Gift">\ud83c\udf81</button></div><div id="rmpop"></div>`;
   document.body.appendChild(o);
@@ -1525,7 +1525,7 @@ const ZP={
  ads:()=>zinfo('A short brand ad can appear in the middle of long Stage videos. There is no option to choose ads yet. We do not sell your data to advertisers.'),
  monet:()=>{const f=S.followersN,n=myPosts().length;const bar=(a,t,l)=>`<div class="zrow" style="display:block"><b>${l}: ${Math.min(a,t)} / ${t}</b><div class="putop"><i style="width:${Math.min(100,Math.round(a/t*100))}%"></i></div></div>`;
    return zinfo('To be eligible for earnings you need:')+bar(f,500,'Connections')+bar(n,10,'Posts')+zinfo(f>=500&&n>=10?'\ud83c\udf89 You are eligible! The earning system will be added soon.':'Once both are complete, the earning option will open here.')},
- creator:()=>zinfo('This will be preselected when you upload a long video.')+`<div class="small">Category</div><select class="plain" id="zdc">${LONGCATS.map(c=>`<option ${(SG().dcat||'Entertainment')===c?'selected':''}>${c}</option>`).join('')}</select><div class="small">Bhasha</div><select class="plain" id="zdl">${LANGS.map(c=>`<option ${(SG().dlang||'Hindi')===c?'selected':''}>${c}</option>`).join('')}</select>`+zinfo('Who can see it')+zch('dvis',[['public','Public'],['conn','Only Connections'],['priv','Private']],'public')
+ creator:()=>zinfo('This will be preselected when you upload a long video.')+`<div class="small">Category</div><select class="plain" id="zdc">${LONGCATS.map(c=>`<option ${(SG().dcat||'Entertainment')===c?'selected':''}>${c}</option>`).join('')}</select><div class="small">Language</div><select class="plain" id="zdl">${LANGS.map(c=>`<option ${(SG().dlang||'Hindi')===c?'selected':''}>${c}</option>`).join('')}</select>`+zinfo('Who can see it')+zch('dvis',[['public','Public'],['conn','Only Connections'],['priv','Private']],'public')
 };
 /* old zpage keeps the first pages; new pages come from ZP */
 const zpage0=zpage;
