@@ -84,7 +84,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
           && request.resource.data.get('likes', []).toSet().difference(resource.data.get('likes', []).toSet()).hasOnly([request.auth.uid])
           && resource.data.get('likes', []).toSet().difference(request.resource.data.get('likes', []).toSet()).hasOnly([request.auth.uid]);
-        allow delete: if signedIn() && (resource.data.authorId == request.auth.uid || ownsPost(postId));
+        allow delete: if signedIn() && (resource.data.authorId == request.auth.uid || ownsPost(postId) || isAdmin());
       }
     }
 
@@ -117,6 +117,8 @@ service cloud.firestore {
 
     match /reports/{reportId} {
       allow create: if signedIn() && request.resource.data.reporterId == request.auth.uid;
+      allow read: if signedIn() && (isAdmin() || resource.data.reporterId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
     match /rooms/{roomId} {

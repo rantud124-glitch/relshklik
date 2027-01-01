@@ -367,7 +367,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v77</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v78</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -887,7 +887,7 @@ function setSheet(){
   const k=mem.set;
   if(k==='root'){
     const live=i=>!!i[2];
-    return sheet(head('Settings','zclose')+`<a class="zrow" id="zmail" href="mailto:rantu7948@gmail.com?subject=Relsh%20Klik%20-%20Contact" style="text-decoration:none;color:inherit"><span><b>\u2709\ufe0f Contact us</b><small style="display:block;user-select:all">rantu7948@gmail.com</small></span><span class="small" aria-hidden="true">\u203a</span></a>`+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><b>${i[1]}</b></span>${zmark(i,live(i))}</button>`).join('')).join(''));
+    return sheet(head('Settings','zclose')+(isBoss()?`<button class="zrow" data-admrep="1"><span><b>\ud83d\udea9 Reports (owner)</b></span><span class="small" aria-hidden="true">\u203a</span></button>`:'')+`<a class="zrow" id="zmail" href="mailto:rantu7948@gmail.com?subject=Relsh%20Klik%20-%20Contact" style="text-decoration:none;color:inherit"><span><b>\u2709\ufe0f Contact us</b><small style="display:block;user-select:all">rantu7948@gmail.com</small></span><span class="small" aria-hidden="true">\u203a</span></a>`+SET_GROUPS.map(g=>`<div class="zsec">${g[0]}</div>`+g[1].map(i=>`<button class="zrow" data-zo="${i[2]||'s'+i[0]}"><span style="display:flex;gap:6px;align-items:center"><b>${i[1]}</b></span>${zmark(i,live(i))}</button>`).join('')).join(''));
   }
   const all=[];SET_GROUPS.forEach(g=>g[1].forEach(i=>all.push(i)));
   const it=all.find(i=>(i[2]||'s'+i[0])===k)||[0,'Settings'];
@@ -904,6 +904,7 @@ app.addEventListener('click',e=>{
   if(t.closest('#setbtn')){mem.menu=false;mem.set='root';render(true);return}
   if(!mem.set)return;
   if(t.closest('#zclose')){mem.set=false;render(true);return}
+  if(t.closest('[data-admrep]')){mem.set=false;repOpen();return}
   if(t.closest('#zback')){mem.set='root';render(true);return}
   if((b=t.closest('[data-zo]'))){const k=b.dataset.zo;if(k==='del'){mem.set=false;mem.del=true}else mem.set=k;render(true);return}
   if((b=t.closest('[data-zt]'))){const k=b.dataset.zt;zsave({[k]:!SG()[k]});return}
@@ -3550,6 +3551,50 @@ function liteTab(){
 }
 setInterval(()=>{if(S.uid&&(S.tab==='chat'||mem.thread))dotPoll()},30000);
 document.addEventListener('scroll',e=>{const v=e.target;if(v&&v.classList&&v.classList.contains('reels')&&v.scrollTop+v.clientHeight*3>v.scrollHeight)morePosts(90);if(v&&v.id==='view'&&S.tab==='home'&&v.scrollTop+v.clientHeight>v.scrollHeight-700&&pubList.length>=postN)morePosts(postN+30)},true);
+
+/* ---------- RK_ADMIN: owner's report list ---------- */
+const REP_NAME={post:'Post',story:'Story',comment:'Comment',user:'Account',problem:'Problem',copyright:'Copyright',deal:'Brand deal'};
+const repId=v=>/^[\w-]+$/.test(v||'');
+async function repTarget(r){
+  if((r.type==='post'||r.type==='story')&&repId(r.targetId)){
+    let failed=false;
+    for(const col of ['posts','pposts']){try{const d=await getDoc(doc(db,col,r.targetId));if(d.exists()){r.post=d.data();r.col=col;return}}catch(_){failed=true}}
+    r.gone=!failed;r.failed=failed;
+  }
+}
+function repCard(r,i){
+  const who=id=>id?'@'+esc(user(id).handle):'-',p=r.post;
+  const when=r.createdAt||r.at;
+  const media=p?(okImg(p.img)?`<img alt="Reported post" src="${p.img}" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" controls playsinline preload="metadata" style="width:100%;max-height:260px;border-radius:12px"></video>`:'')+(p.cap?`<div>${esc(p.cap)}</div>`:''):'';
+  const act=(p?'<button type="button" class="cbtn" data-radm="post">Remove post</button>':'')+(r.type==='comment'&&(r.targetId||'').split('/').every(repId)?'<button type="button" class="cbtn" data-radm="comment">Remove comment</button>':'')+'<button type="button" class="cbtn on" data-radm="close">Close report</button>';
+  return `<div class="zrow" data-ri="${i}" style="display:block;text-align:left"><b>${esc(REP_NAME[r.type]||r.type||'Report')}</b> <small>${when?ago(when):''}</small>
+    <div class="small" style="text-align:left">From ${who(r.reporterId)}${r.targetUserId?' \u00b7 About '+who(r.targetUserId):r.type==='user'?' \u00b7 About '+who(r.targetId):''}</div>
+    ${r.reason?`<div style="margin:6px 0;word-break:break-word">${esc(r.reason)}</div>`:''}${r.dealId?`<div class="small" style="text-align:left">Deal: ${esc(r.dealId)}</div>`:''}${media}${r.gone?'<div class="small" style="text-align:left">This post is already removed.</div>':''}${r.failed?'<div class="small" style="text-align:left">Could not load this post.</div>':''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${act}</div></div>`;
+}
+async function repOpen(){
+  if(!isBoss())return;
+  let list=[];
+  const o=xov('adm','<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Reports</b></div><div id="replist" style="align-self:stretch;flex:1;overflow:auto;padding:8px">Loading...</div>',async e=>{
+    const b=e.target.closest('[data-radm]');if(!b||b.disabled)return;const a=b.dataset.radm,row=b.closest('[data-ri]'),r=list[row.dataset.ri];
+    if(a!=='close'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';return}
+    b.disabled=true;
+    try{
+      if(a==='post'){await deleteDoc(doc(db,r.col,r.targetId));dropPost(r.targetId)}
+      if(a==='comment'){const [pid,cid]=r.targetId.split('/');await deleteDoc(doc(db,'posts',pid,'comments',cid))}
+      await deleteDoc(doc(db,'reports',r.id));row.remove();toast(a==='close'?'Report closed':'Removed');
+      if(!box.querySelector('[data-ri]'))box.textContent='No reports. All clear.';
+    }catch(er){b.disabled=false;toast(errMsg(er))}
+  });
+  const box=o.querySelector('#replist');
+  try{
+    const s=await getDocs(query(collection(db,'reports'),limit(50)));
+    list=s.docs.map(d=>({id:d.id,...d.data()}));
+    await Promise.all(list.map(r=>Promise.all([repTarget(r),...[r.reporterId,r.targetUserId,r.type==='user'?r.targetId:''].filter(x=>repId(x)&&!S.users[x]).map(x=>uGet(x).catch(()=>{}))])));
+    list.sort((a,b)=>ms(b.createdAt||b.at)-ms(a.createdAt||a.at));
+    box.innerHTML=list.length?list.map(repCard).join(''):'No reports. All clear.';
+  }catch(er){box.textContent='Could not load reports. '+errMsg(er)}
+}
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth,async u=>{
