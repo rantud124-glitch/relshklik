@@ -336,7 +336,7 @@ function pmSheet(){
     return sheet(head('Why are you reporting this?','pmx')+`<div class="reasons">${REASONS.map(r=>`<button class="chip" data-rr="${esc(r)}">${esc(r)}</button>`).join('')}</div><div class="small">Our team reviews reports and removes content that breaks the rules.</div>`);
   }
   const mine=t.kind==='post'&&t.owner===S.uid;
-  return sheet(head('Options','pmx')+(mine?`<button class="mrow warn" id="delpost">Delete this post</button>`:`<button class="mrow" id="rep">Report ${t.kind==='post'?'post':'user'}</button><button class="mrow" id="blk">Block @${esc(user(t.owner).handle)}</button>`));
+  return sheet(head('Options','pmx')+(mine?`<button class="mrow warn" id="delpost">Delete this post</button>`:`<button class="mrow" id="rep">Report ${t.kind==='post'?'post':'user'}</button><button class="mrow" id="blk">Block @${esc(user(t.owner).handle)}</button>`+(isBoss()&&t.kind==='post'?`<button class="mrow warn" id="bossdel">Remove this post (owner)</button>`:'')));
 }
 function aboutSheet(){
   return sheet(head('About Relsh Klik','aboutx')+`<div class="about"><div class="ver"><span>Version</span><b>${VER}</b></div><div class="ver"><span>Released</span><b>${dfmt(REL)}</b></div><div class="ver"><span>Next update (every 2 months)</span><b>${dfmt(NEXT)}</b></div>
@@ -367,7 +367,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v76</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v77</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -504,8 +504,11 @@ async function blockUser(uid){
     if(mem.thread===uid)closeThread();toast('Blocked. You will not see their posts.')}catch(e){toast(errMsg(e))}
   mem.pm=null;render(true);
 }
+/* owner = the one email the database rules also trust */
+const isBoss=()=>ADMIN_MAILS.includes((((auth.currentUser||{}).email)||'').toLowerCase());
+function dropPost(id){Object.keys(extraList).forEach(k=>{extraList[k]=extraList[k].filter(p=>p.id!==id)});storyList=storyList.filter(p=>p.id!==id);prvMerge()}
 async function deletePost(id){
-  try{await deleteDoc(doc(db,cOf(id),id));toast('Post deleted')}catch(e){toast(errMsg(e))}
+  try{await deleteDoc(doc(db,cOf(id),id));dropPost(id);toast('Post deleted')}catch(e){toast(errMsg(e))}
   mem.pm=null;render(true);
 }
 async function deleteAccount(){
@@ -804,6 +807,7 @@ app.addEventListener('click',e=>{
   if((b=t.closest('[data-rr]'))){sendReport(b.dataset.rr);return}
   if(t.closest('#blk')){blockUser(mem.pm.owner);return}
   if(t.closest('#delpost')){deletePost(mem.pm.id);return}
+  if((b=t.closest('#bossdel'))){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove for everyone';return}deletePost(mem.pm.id);return}
   if((b=t.closest('[data-th]'))){if(mem.nc){mem.nc=false}openThread(b.dataset.th);return}
   if(t.closest('[data-back]')){closeThread();return}
   if((b=t.closest('[data-sc]'))){S.cat=b.dataset.sc;S.tab='home';render(true);return}
@@ -2964,7 +2968,7 @@ function stView(id){
   function show(){
     clearTimeout(timer);au.pause();const p=list[n];if(!p){shut();return}cur=p;const hasSong=okVid(p.aud);
     const u=user(p.authorId),mine=p.authorId===S.uid;
-    o.innerHTML=`<div class="stprog">${list.map((x,i)=>`<i class="${i<n?'full':i===n?'run':''}"><em></em></i>`).join('')}</div><div class="sttop">${avatar(u,34)}<b>${esc(u.handle)}<small>${ago(p.createdAt)}</small></b><button class="stdo" data-a="${mine?'del':'rep'}">${mine?'Remove':'Report'}</button><button data-a="x" aria-label="Close">\u2715</button></div>
+    o.innerHTML=`<div class="stprog">${list.map((x,i)=>`<i class="${i<n?'full':i===n?'run':''}"><em></em></i>`).join('')}</div><div class="sttop">${avatar(u,34)}<b>${esc(u.handle)}<small>${ago(p.createdAt)}</small></b><button class="stdo" data-a="${mine?'del':'rep'}">${mine?'Remove':'Report'}</button>${!mine&&isBoss()?'<button class="stdo" data-a="del">Remove</button>':''}<button data-a="x" aria-label="Close">\u2715</button></div>
       <div class="stmid">${okImg(p.img)?`<img alt="Story" src="${p.img}">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" autoplay playsinline></video>`:''}<button class="sthit l" data-a="prev" aria-label="Previous"></button><button class="sthit r" data-a="next" aria-label="Next"></button></div>${hasSong?`<div class="stsong"><span>\u266b ${esc(p.an||'Song')}</span><button data-a="snd" aria-label="Sound">${quiet?'\ud83d\udd07':'\ud83d\udd0a'}</button></div>`:''}${p.cap?`<div class="stcap">${esc(p.cap)}</div>`:''}`;
     stMark(p);
     const bar=o.querySelector('.stprog .run em'),v=o.querySelector('video');
@@ -2980,7 +2984,7 @@ function stView(id){
       clearTimeout(timer);au.pause();const v=o.querySelector('video');if(v)v.pause();const bar=o.querySelector('.stprog .run em');bar.style.animationPlayState='paused';
       if(!b.dataset.sure){b.dataset.sure='1';b.textContent=a==='del'?'Really remove?':'Really report?';timer=setTimeout(show,4000);return}
       try{
-        if(a==='del'){await deleteDoc(doc(db,p._c||'posts',p.id));S.stories=S.stories.filter(x=>x.id!==p.id);toast('Story removed')}
+        if(a==='del'){await deleteDoc(doc(db,p._c||'posts',p.id));S.stories=S.stories.filter(x=>x.id!==p.id);dropPost(p.id);toast('Story removed')}
         else{await addDoc(collection(db,'reports'),{reporterId:S.uid,type:'story',targetId:p.id,targetUserId:p.authorId,reason:'Story report',createdAt:serverTimestamp()});toast('Thanks. We will review this.')}
       }catch(err){toast(errMsg(err))}
       shut();
