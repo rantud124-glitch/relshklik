@@ -367,7 +367,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v78</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v79</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -496,7 +496,7 @@ async function sendMsg(text){
 }
 async function sendReport(reason){
   const t=mem.pm;
-  try{await addDoc(collection(db,'reports'),{reporterId:S.uid,type:t.kind,targetId:t.id,targetUserId:t.owner,reason,createdAt:serverTimestamp()});toast('Thanks. We will review this.')}catch(e){toast(errMsg(e))}
+  try{await addReport({reporterId:S.uid,type:t.kind,targetId:t.id,targetUserId:t.owner,reason,createdAt:serverTimestamp()});toast('Thanks. We will review this.')}catch(e){toast(errMsg(e))}
   mem.pm=null;render(true);
 }
 async function blockUser(uid){
@@ -914,7 +914,7 @@ app.addEventListener('click',e=>{
   if(t.closest('#zwa')){const w=($('zwi').value||'').trim().toLowerCase();if(!w)return;const a=(SG().hw||[]).slice();if(!a.includes(w))a.push(w);zsave({hw:a});return}
   if((b=t.closest('[data-zx]'))){zsave({hw:(SG().hw||[]).filter(x=>x!==b.dataset.zx)});return}
   if(t.closest('#zps')){const v=($('zpt').value||'').trim();if(!v)return;
-    addDoc(collection(db,'reports'),{reporterId:S.uid,type:'problem',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Thank you! Sent');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
+    addReport({reporterId:S.uid,type:'problem',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Thank you! Sent');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
 });
 {const st=document.createElement('style');st.textContent=`
 .zrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 4px;text-align:left;background:none;border:0;color:inherit;font:inherit}
@@ -1565,7 +1565,7 @@ app.addEventListener('click',e=>{
   if((b=t.closest('[data-sk]'))){setDoc(doc(db,'users',S.uid),{sess:{[b.dataset.sk]:{kill:true}}},{merge:true}).then(()=>toast('Logout sent')).catch(er=>toast(errMsg(er)));return}
   if(t.closest('#sk-all')){const o={};Object.keys((S.me&&S.me.sess)||{}).forEach(k=>{if(k!==SDEV)o[k]={kill:true}});setDoc(doc(db,'users',S.uid),{sess:o},{merge:true}).then(()=>toast('Other devices logged out')).catch(er=>toast(errMsg(er)));return}
   if(t.closest('#zexp')){exportData();return}
-  if(t.closest('#zps2')){const v=($('zpt').value||'').trim();if(!v)return;addDoc(collection(db,'reports'),{reporterId:S.uid,type:'copyright',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Report sent');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
+  if(t.closest('#zps2')){const v=($('zpt').value||'').trim();if(!v)return;addReport({reporterId:S.uid,type:'copyright',reason:v.slice(0,400),createdAt:serverTimestamp()}).then(()=>{toast('Report sent');mem.set='root';render(true)}).catch(er=>toast(errMsg(er)));return}
 });
 app.addEventListener('change',e=>{
   if(!mem.set)return;const id=e.target.id;
@@ -1868,7 +1868,7 @@ app.addEventListener('click',async e=>{
   else if(a==='close'){await dsave(x,{status:'closed'})}
   else if(a==='kit'){mem.deal=false;render(true);openKit(x)}
   else if(a==='chat'){mem.deal=false;render(true);openThread(x)}
-  else if(a==='report'){await addDoc(collection(db,'reports'),{type:'deal',dealId:x,reporterId:S.uid,at:Date.now()});toast('Report sent')}
+  else if(a==='report'){await addReport({type:'deal',dealId:x,reporterId:S.uid,at:Date.now()});toast('Report sent')}
   else if(isAdmin()){
     if(a==='saveupi'){const u=(f.aupi||'').trim();if(!u)return toast('Write the UPI ID');await setDoc(doc(db,'config','pay'),{upi:u,name:(f.aname||'').trim()},{merge:true});toast('Saved');await dealLoad()}
     else if(a==='pok'){await dsave(x,{status:'live',paidAt:Date.now(),payNote:''});toast('Project is live')}
@@ -2986,7 +2986,7 @@ function stView(id){
       if(!b.dataset.sure){b.dataset.sure='1';b.textContent=a==='del'?'Really remove?':'Really report?';timer=setTimeout(show,4000);return}
       try{
         if(a==='del'){await deleteDoc(doc(db,p._c||'posts',p.id));S.stories=S.stories.filter(x=>x.id!==p.id);dropPost(p.id);toast('Story removed')}
-        else{await addDoc(collection(db,'reports'),{reporterId:S.uid,type:'story',targetId:p.id,targetUserId:p.authorId,reason:'Story report',createdAt:serverTimestamp()});toast('Thanks. We will review this.')}
+        else{await addReport({reporterId:S.uid,type:'story',targetId:p.id,targetUserId:p.authorId,reason:'Story report',createdAt:serverTimestamp()});toast('Thanks. We will review this.')}
       }catch(err){toast(errMsg(err))}
       shut();
     }
@@ -3109,7 +3109,7 @@ async function cmAct(a,cid){
       await deleteDoc(doc(db,'posts',pid,'comments',cid));mem.cmts=mem.cmts.filter(c=>c.id!==cid);mem.cmo=mem.cmsure=null;toast('Comment deleted');
     }else if(a==='rep'){
       const c=mem.cmts.find(x=>x.id===cid);if(!c)return;
-      await addDoc(collection(db,'reports'),{reporterId:S.uid,type:'comment',targetId:pid+'/'+cid,targetUserId:c.authorId||'',reason:(c.text||'').slice(0,200),createdAt:serverTimestamp()});mem.cmo=null;toast('Thanks. We will review this.');
+      await addReport({reporterId:S.uid,type:'comment',targetId:pid+'/'+cid,targetUserId:c.authorId||'',reason:(c.text||'').slice(0,200),createdAt:serverTimestamp()});mem.cmo=null;toast('Thanks. We will review this.');
     }
   }catch(e){toast(e.code==='permission-denied'?'Not done yet (new Rules need to be published)':errMsg(e))}
   render(true);
@@ -3553,6 +3553,17 @@ setInterval(()=>{if(S.uid&&(S.tab==='chat'||mem.thread))dotPoll()},30000);
 document.addEventListener('scroll',e=>{const v=e.target;if(v&&v.classList&&v.classList.contains('reels')&&v.scrollTop+v.clientHeight*3>v.scrollHeight)morePosts(90);if(v&&v.id==='view'&&S.tab==='home'&&v.scrollTop+v.clientHeight>v.scrollHeight-700&&pubList.length>=postN)morePosts(postN+30)},true);
 
 /* ---------- RK_ADMIN: owner's report list ---------- */
+/* report alarm: a ping with no personal details to the owner's ntfy app */
+const ALARM_TOPIC='rk-alarm-a06e17a3d4754ecc';
+let alarmAt=0;
+function alarmPing(){
+  return fetch('https://ntfy.sh/'+ALARM_TOPIC+'?priority=5&tags=rotating_light&title='+encodeURIComponent('Relsh Klik')+'&click='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:'Nayi report aayi hai. Reports page kholo.'});
+}
+async function addReport(data){
+  const r=await addDoc(collection(db,'reports'),data);
+  if(Date.now()-alarmAt>60000){alarmAt=Date.now();alarmPing().catch(()=>{})}
+  return r;
+}
 const REP_NAME={post:'Post',story:'Story',comment:'Comment',user:'Account',problem:'Problem',copyright:'Copyright',deal:'Brand deal'};
 const repId=v=>/^[\w-]+$/.test(v||'');
 async function repTarget(r){
@@ -3575,7 +3586,13 @@ function repCard(r,i){
 async function repOpen(){
   if(!isBoss())return;
   let list=[];
-  const o=xov('adm','<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Reports</b></div><div id="replist" style="align-self:stretch;flex:1;overflow:auto;padding:8px">Loading...</div>',async e=>{
+  const o=xov('adm','<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Reports</b></div><details style="align-self:stretch;flex:none;padding:0 8px"><summary>\ud83d\udd14 Alarm setup</summary><div class="small" style="text-align:left">ntfy app me "+" dabao aur yeh naam jodo:</div><div style="user-select:all;word-break:break-all;font-weight:700;margin:6px 0">'+ALARM_TOPIC+'</div><button type="button" class="cbtn on" data-alarm="copy">Copy name</button> <button type="button" class="cbtn" data-alarm="test">Test alarm</button></details><div id="replist" style="align-self:stretch;flex:1;overflow:auto;padding:8px">Loading...</div>',async e=>{
+    const al=e.target.closest('[data-alarm]');
+    if(al){
+      if(al.dataset.alarm==='copy'){try{await navigator.clipboard.writeText(ALARM_TOPIC);toast('Copied')}catch(_){toast('Press and hold the name to copy')}}
+      else{try{const x=await alarmPing();toast(x.ok?'Test sent':'Could not send')}catch(_){toast('Could not send')}}
+      return;
+    }
     const b=e.target.closest('[data-radm]');if(!b||b.disabled)return;const a=b.dataset.radm,row=b.closest('[data-ri]'),r=list[row.dataset.ri];
     if(a!=='close'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';return}
     b.disabled=true;
