@@ -367,7 +367,7 @@ function render(force){setG();
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v80</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v81</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -3556,10 +3556,12 @@ document.addEventListener('scroll',e=>{const v=e.target;if(v&&v.classList&&v.cla
 /* report alarm: a ping with no personal details to the owner's ntfy app */
 const ALARM_TOPIC='rk-alarm-a06e17a3d4754ecc';
 let alarmAt=0;
-/* same /publish address that works when opened in the browser; no-cors so the browser cannot refuse the reply */
+/* load the /publish address in a hidden frame: a page load reaches ntfy where fetch() from this app did not */
 function alarmPing(){
-  const url='https://ntfy.sh/'+ALARM_TOPIC+'/publish?message='+encodeURIComponent('Nayi report aayi hai. Reports page kholo.')+'&title='+encodeURIComponent('Relsh Klik')+'&priority=5&tags=rotating_light&click='+encodeURIComponent(location.origin+location.pathname);
-  return fetch(url,{mode:'no-cors',cache:'no-store'}).catch(()=>{new Image().src=url+'&n='+Date.now()});
+  const f=document.createElement('iframe');f.hidden=true;f.setAttribute('aria-hidden','true');
+  f.src='https://ntfy.sh/'+ALARM_TOPIC+'/publish?message='+encodeURIComponent('Nayi report aayi hai. Reports page kholo.')+'&title='+encodeURIComponent('Relsh Klik')+'&priority=5&tags=rotating_light&click='+encodeURIComponent(location.origin+location.pathname);
+  document.body.appendChild(f);setTimeout(()=>f.remove(),20000);
+  return Promise.resolve();
 }
 async function addReport(data){
   const r=await addDoc(collection(db,'reports'),data);
