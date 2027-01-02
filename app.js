@@ -29,7 +29,7 @@ const thumbOf=s=>s.replace('/upload/','/upload/so_0,w_360,h_480,c_fill,f_jpg/').
 const db=initializeFirestore(app0,{experimentalAutoDetectLongPolling:true});
 
 const $=id=>document.getElementById(id);
-const S={uid:null,me:null,users:{},posts:[],following:{},followersN:0,blocked:{},chats:[],tab:'home',cat:'All'};
+const S={uid:null,me:null,users:{},posts:[],following:{},followersN:0,blocked:{},banned:null,chats:[],tab:'home',cat:'All'};
 const mem={step:'boot',busy:false};
 const meta={};            // postId -> {likes,liked,comments}
 let unsubs=[],unsubThread=null,unsubCm=null,pending=false;
@@ -144,11 +144,12 @@ function authBind(){
 
 /* ---------- data ---------- */
 function stopData(){unsubs.forEach(u=>u());unsubs=[];if(unsubThread)unsubThread();if(unsubCm)unsubCm();unsubThread=unsubCm=null;
-  prvStop();S.users={};S.posts=[];S.stories=[];S.following={};S.followersN=0;S.blocked={};S.chats=[];S.notifs=[];S.reqs=[];S.requested={};S.asked={};mem.nsub=false;mem.sessDone=false}
+  prvStop();S.users={};S.posts=[];S.stories=[];S.following={};S.followersN=0;S.blocked={};S.banned=null;S.chats=[];S.notifs=[];S.reqs=[];S.requested={};S.asked={};mem.nsub=false;mem.sessDone=false}
 function startData(){
   stopData();const uid=S.uid,D=(d,s)=>d.data({serverTimestamps:'estimate'});
   const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,e=>{if(e.code!=='permission-denied')toast(errMsg(e))}));
   sub(doc(db,'users',uid),d=>{if(!d.exists())return;S.users[uid]=d.data();if(onlySeen()){dotPaint();return}S.me=S.users[uid];dailyBonus();applyTheme();applyAccess();sessInit();sessCheck();notifStart();kitCheck();prvSync();rr()});
+  sub(doc(db,'banned',uid),d=>{const was=!!S.banned;S.banned=d.exists()?d.data():null;if(S.banned&&window.__xovx)window.__xovx();if(was||S.banned)render(true)});
   postsSub();storiesSub();
   sub(query(collection(db,'posts'),where('authorId','==',uid)),s=>{mineList=s.docs.map(d=>({id:d.id,...D(d)}));prvMerge()});
   sub(collection(db,'users',uid,'following'),s=>{S.following={};s.forEach(d=>{S.following[d.id]=true;delete S.requested[d.id]});prvSync();rr()});
@@ -336,7 +337,7 @@ function pmSheet(){
     return sheet(head('Why are you reporting this?','pmx')+`<div class="reasons">${REASONS.map(r=>`<button class="chip" data-rr="${esc(r)}">${esc(r)}</button>`).join('')}</div><div class="small">Our team reviews reports and removes content that breaks the rules.</div>`);
   }
   const mine=t.kind==='post'&&t.owner===S.uid;
-  return sheet(head('Options','pmx')+(mine?`<button class="mrow warn" id="delpost">Delete this post</button>`:`<button class="mrow" id="rep">Report ${t.kind==='post'?'post':'user'}</button><button class="mrow" id="blk">Block @${esc(user(t.owner).handle)}</button>`+(isBoss()&&t.kind==='post'?`<button class="mrow warn" id="bossdel">Remove this post (owner)</button>`:'')));
+  return sheet(head('Options','pmx')+(mine?`<button class="mrow warn" id="delpost">Delete this post</button>`:`<button class="mrow" id="rep">Report ${t.kind==='post'?'post':'user'}</button><button class="mrow" id="blk">Block @${esc(user(t.owner).handle)}</button>`+(isBoss()&&t.kind==='post'?`<button class="mrow warn" id="bossdel">Remove this post (owner)</button>`:'')+(isBoss()&&t.owner!==S.uid?`<button class="mrow warn" data-ban="block">Block account (owner)</button><button class="mrow warn" data-ban="wipe">Block and delete all their posts</button>`:'')));
 }
 function aboutSheet(){
   return sheet(head('About Relsh Klik','aboutx')+`<div class="about"><div class="ver"><span>Version</span><b>${VER}</b></div><div class="ver"><span>Released</span><b>${dfmt(REL)}</b></div><div class="ver"><span>Next update (every 2 months)</span><b>${dfmt(NEXT)}</b></div>
@@ -363,11 +364,12 @@ addEventListener('resize',setG);
 function render(force){setG();
   const app=$('app');pending=false;liteTab();document.body.classList.toggle('instage',!!S.uid&&!!S.me&&S.tab==='stage'&&!mem.thread);document.body.classList.toggle('inclips',!!S.uid&&!!S.me&&S.tab==='reels'&&!mem.thread);document.body.classList.toggle('sheetopen',!!(mem.sheet||mem.cpost||mem.pm||mem.about||mem.menu||mem.set||mem.inv||mem.play||mem.nf||mem.kit||mem.xshare||mem.edit||mem.del));ensureFab();
   if(!S.uid||!S.me){app.innerHTML=authView();authBind();return}
+  if(S.banned){document.body.classList.remove('instage','inclips','sheetopen');app.innerHTML=bannedView();$('banout').onclick=()=>signOut(auth);return}
   const v=$('view'),sy=v?v.scrollTop:0,key=S.tab+'|'+mem.thread;const rv0=document.querySelector('.reels'),rsy=rv0?rv0.scrollTop:0;
   const t=S.tab,main=t==='home'?homeView():t==='reels'?reelsView():t==='stage'?stageView():t==='chat'?chatView():t==='explore'?exploreView():profileView();
   const nav=[['home','Feed','home'],['reels','Clips','reel'],['chat','Messages','chat'],['explore','Search','search'],['me','Hub','hub']];
   const onTab=n=>n[0]===t||(n[0]==='me'&&t==='stage');
-  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v81</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
+  app.innerHTML=`<div class="top"><div class="tbrand">${LOGO(30)}<span class="logo">Relsh Klik</span><small style="font-size:10px;font-weight:700;color:#12a594;margin-left:6px;align-self:flex-end">v82</small></div><button class="iconbtn" id="notif" aria-label="Notifications">${ic('bell')}${nUnseen()?'<i class="ndot"></i>':''}</button><button class="createbtn" id="plus" aria-label="Create">${ic('plus')}Create</button></div>
    <div class="view" id="view">${main}</div><nav class="nav" aria-label="Main">${nav.map(n=>`<button data-nav="${n[0]}" class="${onTab(n)?'on':''}" aria-label="${n[1]}">${n[0]==='reels'?`<img class="navlogo" src="${HANDIMG}" alt="">`:ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>`+
    (mem.sheet?createSheet():'')+(mem.cpost?cmSheet():'')+(mem.pm?pmSheet():'')+(mem.about?aboutSheet():'')+(mem.menu?menuSheet():'')+(mem.set?setSheet():'')+(mem.inv?invSheet():'')+(mem.play?playSheet():'')+(mem.nf?nfSheet():'')+(mem.kit?kitSheet():'')+(mem.deal?dealSheet():'')+(mem.earn?earnSheet():'')+(mem.geo?geoSheet():'')+(mem.nc?ncSheet():'')+(mem.xshare?xshareSheet():'')+(mem.edit?editSheet():'')+(mem.del?delSheet():'');
   if(mem.sheet)bindCreate();
@@ -807,6 +809,10 @@ app.addEventListener('click',e=>{
   if((b=t.closest('[data-rr]'))){sendReport(b.dataset.rr);return}
   if(t.closest('#blk')){blockUser(mem.pm.owner);return}
   if(t.closest('#delpost')){deletePost(mem.pm.id);return}
+  if((b=t.closest('[data-ban]'))){
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to confirm';return}
+    const who=mem.pm.owner,wipe=b.dataset.ban==='wipe';mem.pm=false;render(true);banUser(who,'',wipe).catch(er=>toast(errMsg(er)));return;
+  }
   if((b=t.closest('#bossdel'))){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove for everyone';return}deletePost(mem.pm.id);return}
   if((b=t.closest('[data-th]'))){if(mem.nc){mem.nc=false}openThread(b.dataset.th);return}
   if(t.closest('[data-back]')){closeThread();return}
@@ -3582,25 +3588,29 @@ function repCard(r,i){
   const when=r.createdAt||r.at;
   const media=p?(okImg(p.img)?`<img alt="Reported post" src="${p.img}" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px">`:okVid(p.vid)?`<video src="${esc(vsrc(p.vid))}" controls playsinline preload="metadata" style="width:100%;max-height:260px;border-radius:12px"></video>`:'')+(p.cap?`<div>${esc(p.cap)}</div>`:''):'';
   const act=(p?'<button type="button" class="cbtn" data-radm="post">Remove post</button>':'')+(r.type==='comment'&&(r.targetId||'').split('/').every(repId)?'<button type="button" class="cbtn" data-radm="comment">Remove comment</button>':'')+'<button type="button" class="cbtn on" data-radm="close">Close report</button>';
+  const bad=repWho(r),ban=bad&&bad!==S.uid?'<button type="button" class="cbtn" data-radm="block">Block account</button><button type="button" class="cbtn" data-radm="wipe">Block + delete posts</button>':'';
   return `<div class="zrow" data-ri="${i}" style="display:block;text-align:left"><b>${esc(REP_NAME[r.type]||r.type||'Report')}</b> <small>${when?ago(when):''}</small>
     <div class="small" style="text-align:left">From ${who(r.reporterId)}${r.targetUserId?' \u00b7 About '+who(r.targetUserId):r.type==='user'?' \u00b7 About '+who(r.targetId):''}</div>
     ${r.reason?`<div style="margin:6px 0;word-break:break-word">${esc(r.reason)}</div>`:''}${r.dealId?`<div class="small" style="text-align:left">Deal: ${esc(r.dealId)}</div>`:''}${media}${r.gone?'<div class="small" style="text-align:left">This post is already removed.</div>':''}${r.failed?'<div class="small" style="text-align:left">Could not load this post.</div>':''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${act}</div></div>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${act}${ban}</div></div>`;
 }
 async function repOpen(){
   if(!isBoss())return;
   let list=[];
-  const o=xov('adm','<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Reports</b></div><details style="align-self:stretch;flex:none;padding:0 8px"><summary>\ud83d\udd14 Alarm setup</summary><div class="small" style="text-align:left">ntfy app me "+" dabao aur yeh naam jodo:</div><div style="user-select:all;word-break:break-all;font-weight:700;margin:6px 0">'+ALARM_TOPIC+'</div><button type="button" class="cbtn on" data-alarm="copy">Copy name</button> <button type="button" class="cbtn" data-alarm="test">Test alarm</button></details><div id="replist" style="align-self:stretch;flex:1;overflow:auto;padding:8px">Loading...</div>',async e=>{
+  const o=xov('adm','<div class="xtop"><button data-x aria-label="Close">\u2715</button><b>Reports</b></div><details style="align-self:stretch;flex:none;padding:0 8px"><summary>\ud83d\udd14 Alarm setup</summary><div class="small" style="text-align:left">ntfy app me "+" dabao aur yeh naam jodo:</div><div style="user-select:all;word-break:break-all;font-weight:700;margin:6px 0">'+ALARM_TOPIC+'</div><button type="button" class="cbtn on" data-alarm="copy">Copy name</button> <button type="button" class="cbtn" data-alarm="test">Test alarm</button></details><div style="align-self:stretch;flex:1;overflow:auto;padding:8px"><div id="replist">Loading...</div><div id="banlist" style="margin-top:18px"></div></div>',async e=>{
     const al=e.target.closest('[data-alarm]');
     if(al){
       if(al.dataset.alarm==='copy'){try{await navigator.clipboard.writeText(ALARM_TOPIC);toast('Copied')}catch(_){toast('Press and hold the name to copy')}}
       else{await alarmPing();toast('Test sent. Check your notification')}
       return;
     }
+    const ub=e.target.closest('[data-unban]');
+    if(ub&&!ub.disabled){ub.disabled=true;try{await deleteDoc(doc(db,'banned',ub.dataset.unban));toast('Account unblocked');await banList(o)}catch(er){ub.disabled=false;toast(errMsg(er))}return}
     const b=e.target.closest('[data-radm]');if(!b||b.disabled)return;const a=b.dataset.radm,row=b.closest('[data-ri]'),r=list[row.dataset.ri];
-    if(a!=='close'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';return}
+    if(a!=='close'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to confirm';return}
     b.disabled=true;
     try{
+      if(a==='block'||a==='wipe'){await banUser(repWho(r),r.reason,a==='wipe');await banList(o);b.disabled=false;delete b.dataset.sure;b.textContent=a==='wipe'?'Block + delete posts':'Block account';return}
       if(a==='post'){await deleteDoc(doc(db,r.col,r.targetId));dropPost(r.targetId)}
       if(a==='comment'){const [pid,cid]=r.targetId.split('/');await deleteDoc(doc(db,'posts',pid,'comments',cid))}
       await deleteDoc(doc(db,'reports',r.id));row.remove();toast(a==='close'?'Report closed':'Removed');
@@ -3608,6 +3618,7 @@ async function repOpen(){
     }catch(er){b.disabled=false;toast(errMsg(er))}
   });
   const box=o.querySelector('#replist');
+  banList(o);
   try{
     const s=await getDocs(query(collection(db,'reports'),limit(50)));
     list=s.docs.map(d=>({id:d.id,...d.data()}));
@@ -3615,6 +3626,36 @@ async function repOpen(){
     list.sort((a,b)=>ms(b.createdAt||b.at)-ms(a.createdAt||a.at));
     box.innerHTML=list.length?list.map(repCard).join(''):'No reports. All clear.';
   }catch(er){box.textContent='Could not load reports. '+errMsg(er)}
+}
+
+/* ---------- RK_BAN: owner can block an account; the database rules enforce it ---------- */
+const repWho=r=>{const id=r.targetUserId||(r.type==='user'?r.targetId:'')||(r.post||{}).authorId;return repId(id)?id:''};
+function bannedView(){
+  return `<div style="padding:40px 20px;text-align:center;display:grid;gap:14px;justify-items:center"><div style="font-size:48px" aria-hidden="true">\u26d4</div><h2>Your account is blocked</h2>
+  <p>The owner has blocked this account for breaking the community rules. You cannot post, message, comment or call.</p>
+  <p>If you think this is a mistake, write to the Grievance Officer:<br><b style="user-select:all">rantu7948@gmail.com</b></p>
+  <a href="privacy.html">Rules and complaints</a><button class="btn" id="banout">Log out</button></div>`;
+}
+async function banUser(id,why,wipe){
+  if(!isBoss()||!repId(id))return;
+  if(id===S.uid){toast('You cannot block yourself');return}
+  if(!S.users[id])await uGet(id).catch(()=>{});
+  await setDoc(doc(db,'banned',id),{at:serverTimestamp(),handle:(S.users[id]||{}).handle||'',reason:String(why||'').slice(0,200)});
+  if(!wipe){toast('Account blocked');return}
+  let n=0,failed=0;
+  for(const col of ['posts','pposts']){
+    try{const s=await getDocs(query(collection(db,col),where('authorId','==',id),limit(300)));
+      for(const d of s.docs){try{await deleteDoc(doc(db,col,d.id));dropPost(d.id);n++}catch(_){failed++}}
+    }catch(_){failed++}
+  }
+  toast(failed?'Account blocked. Some posts could not be deleted':'Account blocked. Deleted '+n+' posts');
+}
+async function banList(o){
+  const box=o.querySelector('#banlist');if(!box)return;
+  try{
+    const s=await getDocs(query(collection(db,'banned'),limit(100)));
+    box.innerHTML='<b>Blocked accounts</b>'+(s.docs.length?s.docs.map(d=>{const h=d.data().handle;return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0"><span>${h?'@'+esc(h):esc(d.id)}</span><button type="button" class="cbtn on" data-unban="${esc(d.id)}">Unblock</button></div>`}).join(''):'<div class="small" style="text-align:left">None</div>');
+  }catch(er){box.textContent='Blocked list needs the new Firebase rules.'}
 }
 
 /* ---------- start ---------- */

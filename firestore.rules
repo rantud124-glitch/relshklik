@@ -5,6 +5,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
     function isAdmin() { return signedIn() && request.auth.token.email == 'rantud124@gmail.com' && request.auth.token.email_verified == true; }
+    function banned() { return exists(/databases/$(database)/documents/banned/$(request.auth.uid)); }
+    function active() { return signedIn() && !banned(); }
     function inChat(chatId) {
       return signedIn() &&
         request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
@@ -37,24 +39,25 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if signedIn();
-      allow create, delete: if isOwner(uid);
-      allow update: if isOwner(uid) || coinGift()
+      allow create: if isOwner(uid) && !banned();
+      allow delete: if isOwner(uid);
+      allow update: if ((isOwner(uid) || coinGift()) && !banned())
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loc']));
 
       match /private/{docId} {
         allow read, write: if isOwner(uid) || isAdmin();
       }
       match /requests/{fromUid} {
-        allow create, update: if isOwner(fromUid);
+        allow create, update: if isOwner(fromUid) && !banned();
         allow read, delete: if isOwner(uid) || isOwner(fromUid);
       }
       match /following/{otherUid} {
         allow read: if signedIn();
-        allow write: if isOwner(uid) || (isOwner(otherUid) && asked(otherUid, uid));
+        allow write: if (isOwner(uid) || (isOwner(otherUid) && asked(otherUid, uid))) && !banned();
       }
       match /followers/{otherUid} {
         allow read: if signedIn();
-        allow create, update: if (isOwner(otherUid) && !isPrivate(uid)) || (isOwner(uid) && asked(uid, otherUid));
+        allow create, update: if ((isOwner(otherUid) && !isPrivate(uid)) || (isOwner(uid) && asked(uid, otherUid))) && !banned();
         allow delete: if isOwner(otherUid) || isOwner(uid);
       }
       match /blocked/{otherUid} {
@@ -62,25 +65,25 @@ service cloud.firestore {
       }
       match /notifs/{nid} {
         allow read, update, delete: if isOwner(uid);
-        allow create: if signedIn();
+        allow create: if active();
       }
     }
 
     match /posts/{postId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if signedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if active() && request.resource.data.authorId == request.auth.uid;
+      allow update: if active() && resource.data.authorId == request.auth.uid;
       allow delete: if signedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
 
       match /likes/{uid} {
         allow read: if signedIn();
-        allow write: if isOwner(uid);
+        allow write: if isOwner(uid) && !banned();
       }
       match /comments/{commentId} {
         allow read: if signedIn();
-        allow create: if signedIn() && request.resource.data.authorId == request.auth.uid && !commentsOff(postId)
+        allow create: if active() && request.resource.data.authorId == request.auth.uid && !commentsOff(postId)
           && !request.resource.data.keys().hasAny(['likes']);
-        allow update: if signedIn()
+        allow update: if active()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
           && request.resource.data.get('likes', []).toSet().difference(resource.data.get('likes', []).toSet()).hasOnly([request.auth.uid])
           && resource.data.get('likes', []).toSet().difference(request.resource.data.get('likes', []).toSet()).hasOnly([request.auth.uid]);
@@ -91,32 +94,33 @@ service cloud.firestore {
     match /pposts/{postId} {
       allow read: if signedIn() && (resource.data.authorId == request.auth.uid || isAdmin()
         || exists(/databases/$(database)/documents/users/$(resource.data.authorId)/followers/$(request.auth.uid)));
-      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if signedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if active() && request.resource.data.authorId == request.auth.uid;
+      allow update: if active() && resource.data.authorId == request.auth.uid;
       allow delete: if signedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
     }
 
     match /chats/{chatId} {
-      allow read, update: if signedIn() && request.auth.uid in resource.data.members;
-      allow create: if signedIn() && request.auth.uid in request.resource.data.members;
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow update: if active() && request.auth.uid in resource.data.members;
+      allow create: if active() && request.auth.uid in request.resource.data.members;
 
       match /messages/{messageId} {
         allow read: if inChat(chatId);
-        allow create: if inChat(chatId) && request.resource.data.senderId == request.auth.uid;
+        allow create: if inChat(chatId) && !banned() && request.resource.data.senderId == request.auth.uid;
       }
     }
 
     match /calls/{callId} {
       allow read, delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+      allow create: if active() && request.resource.data.from == request.auth.uid
         && request.resource.data.to != request.auth.uid
         && !exists(/databases/$(database)/documents/users/$(request.resource.data.to)/blocked/$(request.auth.uid));
-      allow update: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid)
+      allow update: if active() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid)
         && request.resource.data.from == resource.data.from && request.resource.data.to == resource.data.to;
     }
 
     match /reports/{reportId} {
-      allow create: if signedIn() && request.resource.data.reporterId == request.auth.uid;
+      allow create: if active() && request.resource.data.reporterId == request.auth.uid;
       allow read: if signedIn() && (isAdmin() || resource.data.reporterId == request.auth.uid);
       allow delete: if isAdmin();
     }
@@ -124,10 +128,10 @@ service cloud.firestore {
     match /rooms/{roomId} {
       function isHost() { return signedIn() && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId == request.auth.uid; }
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.hostId == request.auth.uid
+      allow create: if active() && request.resource.data.hostId == request.auth.uid
         && request.resource.data.keys().hasOnly(['name', 'topic', 'lang', 'hostId', 'createdAt', 'lastActive'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 100;
-      allow update: if signedIn() && request.resource.data.hostId == resource.data.hostId
+      allow update: if active() && request.resource.data.hostId == resource.data.hostId
         && (resource.data.hostId == request.auth.uid
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActive'])
             && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))));
@@ -136,27 +140,27 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if signedIn();
-        allow create: if isOwner(uid);
-        allow update: if (isOwner(uid) && (resource.data.get('kick', false) == false || request.resource.data.get('kick', false) == true))
+        allow create: if isOwner(uid) && !banned();
+        allow update: if (isOwner(uid) && !banned() && (resource.data.get('kick', false) == false || request.resource.data.get('kick', false) == true))
           || (isHost() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kick']));
         allow delete: if isOwner(uid) || isHost();
       }
       match /messages/{messageId} {
         allow read: if signedIn();
-        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        allow create: if active() && request.resource.data.uid == request.auth.uid
           && request.resource.data.get('text', '').size() <= 200;
         allow delete: if isHost() || isAdmin();
       }
       match /signals/{signalId} {
         allow read, delete: if signedIn() && resource.data.to == request.auth.uid;
-        allow create: if signedIn() && request.resource.data.from == request.auth.uid;
+        allow create: if active() && request.resource.data.from == request.auth.uid;
       }
     }
 
     match /deals/{dealId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.brandId == request.auth.uid && request.resource.data.status == 'pay_wait';
-      allow update: if isAdmin() || (signedIn()
+      allow create: if active() && request.resource.data.brandId == request.auth.uid && request.resource.data.status == 'pay_wait';
+      allow update: if isAdmin() || (active()
         && resource.data.brandId == request.auth.uid
         && request.resource.data.brandId == resource.data.brandId
         && request.resource.data.pay == resource.data.pay
@@ -167,14 +171,21 @@ service cloud.firestore {
 
     match /dealapps/{appId} {
       allow read: if signedIn();
-      allow create: if signedIn()
+      allow create: if active()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'applied'
         && request.resource.data.brandId == get(/databases/$(database)/documents/deals/$(request.resource.data.dealId)).data.brandId;
-      allow update: if isAdmin() || (signedIn()
+      allow update: if isAdmin() || (active()
         && resource.data.brandId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])
         && request.resource.data.status in ['approved', 'rejected', 'done']);
+    }
+
+    match /banned/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && uid != request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     match /config/{docId} {
